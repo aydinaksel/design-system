@@ -18,7 +18,7 @@ where
 {
     view! {
         <!DOCTYPE html>
-        <html lang="en">
+        <html lang="en" data-hydrating="">
             <head>
                 <meta charset="utf-8" />
                 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -34,6 +34,8 @@ where
 }
 
 pub const HYDRATED_ATTRIBUTE: &str = "data-hydrated";
+#[cfg(feature = "hydrate")]
+const HYDRATING_ATTRIBUTE: &str = "data-hydrating";
 
 #[cfg(feature = "hydrate")]
 pub fn hydrate<AppView, AppComponent>(app: AppComponent)
@@ -42,9 +44,10 @@ where
     AppComponent: FnOnce() -> AppView + 'static,
 {
     hydrate_body(app);
-    let marked = document()
-        .document_element()
-        .map(|root| root.set_attribute(HYDRATED_ATTRIBUTE, ""));
+    let marked = document().document_element().map(|root| {
+        root.remove_attribute(HYDRATING_ATTRIBUTE)?;
+        root.set_attribute(HYDRATED_ATTRIBUTE, "")
+    });
     if !matches!(marked, Some(Ok(()))) {
         leptos::logging::warn!("could not mark the document as hydrated");
     }
