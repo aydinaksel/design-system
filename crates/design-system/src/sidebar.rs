@@ -117,6 +117,7 @@ fn PhoneTopBar(drawer_open: RwSignal<bool>, drawer_key: ElementKey) -> impl Into
             </A>
         </div>
     }
+    .into_any()
 }
 
 #[component]
@@ -166,6 +167,7 @@ fn PanelHeader(
             </button>
         </div>
     }
+    .into_any()
 }
 
 #[component]
@@ -222,6 +224,7 @@ pub fn Sidebar(
                 </div>
             </Provider>
         }
+        .into_any()
     };
     let desktop_panel = panel.clone();
     let drawer = move || {
@@ -244,6 +247,7 @@ pub fn Sidebar(
                     {panel(drawer_state)}
                 </dialog>
             }
+            .into_any()
         })
     };
 

@@ -16,6 +16,10 @@ check:
     cargo clippy -p component-gallery --lib --no-default-features --features hydrate \
         --target wasm32-unknown-unknown --target-dir target/front \
         -- --deny warnings
+    cargo build -p component-gallery --release --no-default-features --features ssr \
+        --bin component-gallery-server --target-dir target/release
+    cargo build -p component-gallery --lib --release --no-default-features --features hydrate \
+        --target wasm32-unknown-unknown --target-dir target/release-front
 
 stress seed=`date +%s` *flags='':
     #!/usr/bin/env bash
