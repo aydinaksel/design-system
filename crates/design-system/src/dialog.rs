@@ -7,7 +7,7 @@ use leptos::prelude::*;
 use crate::element_key::ElementKey;
 use crate::icons;
 
-const PANEL_CLASS: &str = "w-full rounded-xl border border-edge bg-surface p-5 text-gray-900 shadow-xl transition-[opacity,scale] duration-200 ease-out backdrop:bg-gray-900/40 focus:outline-none starting:scale-95 starting:opacity-0 motion-reduce:transition-none";
+const PANEL_CLASS: &str = "m-auto w-full rounded-xl border border-edge bg-surface p-5 text-gray-900 shadow-xl scale-95 opacity-0 transition-[opacity,scale,display,overlay] transition-discrete duration-150 ease-in backdrop:bg-gray-900/40 open:scale-100 open:opacity-100 open:duration-200 open:ease-out starting:open:scale-95 starting:open:opacity-0 focus:outline-none motion-reduce:transition-none";
 const CLOSE_BUTTON_CLASS: &str =
     "cursor-pointer rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600";
 
@@ -41,10 +41,59 @@ pub fn use_dialog_close() -> Option<Callback<()>> {
 
 #[cfg(feature = "hydrate")]
 mod browser {
-    use leptos::wasm_bindgen::JsCast;
+    use std::time::Duration;
+
+    use leptos::prelude::{document, set_timeout};
+    use leptos::wasm_bindgen::{JsCast, JsValue};
     use leptos::web_sys::{EventTarget, HtmlDialogElement, HtmlElement, MouseEvent};
 
+    use crate::layout_motion::prefers_reduced_motion;
+
     const AUTOFOCUS_SELECTOR: &str = "[data-autofocus]";
+    const CLOSED_BY_PROPERTY: &str = "closedBy";
+    const EXIT_REMOVAL_DELAY: Duration = Duration::from_millis(400);
+
+    pub(super) fn closes_its_own_backdrop(dialog: &HtmlDialogElement) -> bool {
+        js_sys::Reflect::has(dialog, &JsValue::from_str(CLOSED_BY_PROPERTY)).unwrap_or(false)
+    }
+
+    pub(super) fn close_with_exit_motion(dialog: &HtmlDialogElement) {
+        let scroll_top_pixels = dialog.scroll_top();
+        dialog.close();
+        if prefers_reduced_motion() {
+            return;
+        }
+        let Some(departing) = departing_copy(dialog) else {
+            return;
+        };
+        let Some(body) = document().body() else {
+            return;
+        };
+        if body.append_child(&departing).is_err() {
+            return;
+        }
+        let style = departing.style();
+        style.set_property("transition", "none").unwrap_or_default();
+        departing.show_modal().unwrap_or_default();
+        departing.set_scroll_top(scroll_top_pixels);
+        departing.offset_width();
+        style.remove_property("transition").unwrap_or_default();
+        departing.close();
+        set_timeout(move || departing.remove(), EXIT_REMOVAL_DELAY);
+    }
+
+    fn departing_copy(dialog: &HtmlDialogElement) -> Option<HtmlDialogElement> {
+        let departing = dialog
+            .clone_node_with_deep(true)
+            .ok()?
+            .dyn_into::<HtmlDialogElement>()
+            .ok()?;
+        departing.remove_attribute("open").ok()?;
+        departing.remove_attribute("id").ok()?;
+        departing.set_attribute("inert", "").ok()?;
+        departing.set_attribute("aria-hidden", "true").ok()?;
+        Some(departing)
+    }
 
     pub(super) fn open_modal(dialog: &HtmlDialogElement) {
         if !dialog.open() {
@@ -93,7 +142,7 @@ pub(crate) fn show_modal_while_mounted(
         });
         on_cleanup(move || {
             if let Some(element) = dialog.try_get_untracked().flatten() {
-                element.close();
+                browser::close_with_exit_motion(&element);
             }
         });
     }
@@ -112,10 +161,10 @@ pub(crate) fn closes_on_backdrop_click(
 ) -> impl Fn(MouseEvent) + 'static {
     move |event: MouseEvent| {
         #[cfg(feature = "hydrate")]
-        if dialog
-            .get_untracked()
-            .is_some_and(|element| browser::clicked_the_backdrop(&element, &event))
-        {
+        if dialog.get_untracked().is_some_and(|element| {
+            !browser::closes_its_own_backdrop(&element)
+                && browser::clicked_the_backdrop(&element, &event)
+        }) {
             close();
         }
         #[cfg(not(feature = "hydrate"))]
@@ -189,6 +238,7 @@ pub fn Dialog(
     view! {
         <dialog
             node_ref=dialog
+            closedby="any"
             role=alert.then_some("alertdialog")
             aria-labelledby=title_id.get_value()
             aria-describedby=description_id.get_value()

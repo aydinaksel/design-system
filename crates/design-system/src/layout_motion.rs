@@ -4,7 +4,7 @@ use leptos::web_sys::HtmlElement;
 const SLIDE_TRANSITION: &str = "transform 250ms cubic-bezier(0.4, 0, 0.2, 1)";
 const REDUCED_MOTION_QUERY: &str = "(prefers-reduced-motion: reduce)";
 
-fn prefers_reduced_motion() -> bool {
+pub(crate) fn prefers_reduced_motion() -> bool {
     window()
         .match_media(REDUCED_MOTION_QUERY)
         .ok()

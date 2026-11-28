@@ -76,6 +76,14 @@ serves the gallery at <http://localhost:3005> and rebuilds on every change.
 `nix develop` provides the toolchain. `just check` runs rustfmt, leptosfmt,
 Clippy for the server and the WebAssembly targets, and the tests.
 
+## Waiting on Browsers
+
+Dialogs and the phone drawer set `closedby="any"`, so the browser closes them
+when the backdrop is clicked. Safari does not support it yet, so
+`closes_on_backdrop_click` in `dialog.rs` still measures backdrop clicks in
+browsers without it. Once Safari ships `closedby`, delete
+`closes_on_backdrop_click` and `clicked_the_backdrop`.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).

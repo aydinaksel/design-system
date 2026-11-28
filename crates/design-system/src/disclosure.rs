@@ -12,12 +12,12 @@ pub fn Disclosure(
     children: ChildrenFn,
 ) -> impl IntoView {
     view! {
-        <details class="group/disclosure" open=open_at_start>
+        <details class="group/disclosure details-motion" open=open_at_start>
             <summary class=SUMMARY_CLASS>
                 <span class="min-w-0 flex-1">{move || summary.run()}</span>
                 {icons::icon(icons::LucideGlyph::ChevronDown, CHEVRON_CLASS)}
             </summary>
-            <div class="mt-2">{move || children()}</div>
+            <div class="pt-2">{move || children()}</div>
         </details>
     }
     .into_any()

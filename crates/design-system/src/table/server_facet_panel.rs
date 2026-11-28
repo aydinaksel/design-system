@@ -374,7 +374,11 @@ fn ServerFacetGroup(
     };
 
     view! {
-        <details class="group/facet" prop:open=move || open.get() on:toggle=on_toggle_details>
+        <details
+            class="group/facet details-motion"
+            prop:open=move || open.get()
+            on:toggle=on_toggle_details
+        >
             <summary class=format!(
                 "flex {ROW_HEIGHT_CLASS} w-full cursor-pointer list-none items-center gap-1.5 overflow-hidden pl-2 {OPTION_END_INSET_CLASS} {SCROLLBAR_GUTTER_CLASS} text-left text-sm font-medium text-gray-800 hover:bg-gray-50 [&::-webkit-details-marker]:hidden",
             )>

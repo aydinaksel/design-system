@@ -297,7 +297,7 @@ fn EnlargedImage(
         <dialog
             node_ref=dialog
             aria-label=dialog_label
-            class="m-0 h-dvh max-h-none w-screen max-w-none items-center justify-center border-0 bg-gray-900/90 p-4 backdrop:bg-transparent open:flex sm:p-12"
+            class="m-0 h-dvh max-h-none w-screen max-w-none items-center justify-center border-0 bg-gray-900/90 p-4 opacity-0 backdrop:bg-transparent transition-[opacity,display,overlay] transition-discrete duration-150 ease-in open:flex open:opacity-100 open:duration-200 open:ease-out starting:open:opacity-0 motion-reduce:transition-none sm:p-12"
             on:click=move |_| enlarged.set(None)
             on:cancel=move |event: leptos::ev::Event| {
                 event.prevent_default();

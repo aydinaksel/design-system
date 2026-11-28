@@ -5,6 +5,7 @@ use leptos::prelude::*;
 use leptos_router::components::A;
 use leptos_router::hooks::use_location;
 use leptos_use_cookie::{use_cookie_with_options, SameSite, UseCookieOptions};
+use leptos_use_event_listener::use_event_listener;
 
 use crate::brand::brand;
 use crate::button::{icon_button_class, ButtonSize, ButtonTone};
@@ -18,6 +19,8 @@ const COOKIE_PATH: &str = "/";
 const COOKIE_MAX_AGE_MILLISECONDS: i64 = 365 * 24 * 60 * 60 * 1000;
 const CLOSED_SECTION_SEPARATOR: char = ',';
 const UNNAMED_USER_LABEL: &str = "Account";
+const UNTIL_FOUND: &str = "until-found";
+const BEFORE_MATCH_EVENT: &str = "beforematch";
 
 const ICON_CLASS: &str = "block h-4 w-4 shrink-0";
 const LABEL_CLASS: &str =
@@ -33,7 +36,7 @@ const USER_TRIGGER_CLASS: &str = "flex w-full cursor-pointer items-center gap-3 
 const PANEL_CLASS: &str = "flex h-full w-full flex-col border-r border-edge bg-surface";
 const ASIDE_CLASS: &str = "group/sidebar w-52 shrink-0 overflow-hidden bg-surface duration-200 motion-reduce:duration-0 max-sm:hidden sm:h-full sm:transition-[width]";
 const RAIL_WIDTH_CLASS: &str = "sm:w-12";
-const DRAWER_CLASS: &str = "group/sidebar m-0 h-dvh max-h-none w-52 max-w-none border-0 bg-surface p-0 shadow-lg transition-[translate] duration-200 ease-out backdrop:bg-black/40 starting:-translate-x-full motion-reduce:transition-none";
+const DRAWER_CLASS: &str = "group/sidebar m-0 h-dvh max-h-none w-52 max-w-none border-0 bg-surface p-0 shadow-lg -translate-x-full transition-[translate,display,overlay] transition-discrete duration-150 ease-in backdrop:bg-black/40 open:translate-x-0 open:duration-200 open:ease-out starting:open:-translate-x-full motion-reduce:transition-none";
 
 #[derive(Clone, Copy)]
 struct SidebarState {
@@ -235,6 +238,7 @@ pub fn Sidebar(
                 <dialog
                     node_ref=dialog
                     id=sidebar_id(drawer_key)
+                    closedby="any"
                     aria-label="Navigation"
                     data-rail="false"
                     class=DRAWER_CLASS
@@ -280,6 +284,12 @@ pub fn NavigationSection(
         return children().into_any();
     };
     let open = move || state.rail.get() || !state.section_closed(key);
+    let section_items: NodeRef<leptos::html::Div> = NodeRef::new();
+    drop(use_event_listener(
+        section_items,
+        leptos::ev::Custom::<Event>::new(BEFORE_MATCH_EVENT),
+        move |_| state.toggle_section(key),
+    ));
 
     view! {
         <div role="group" aria-label=title class="mt-3 flex flex-col">
@@ -307,9 +317,14 @@ pub fn NavigationSection(
                 style=move || {
                     format!("grid-template-rows:{}", if open() { "1fr" } else { "0fr" })
                 }
-                inert=move || (!open()).then_some("")
             >
-                <div class="flex min-h-0 flex-col gap-1 overflow-hidden">{children()}</div>
+                <div
+                    node_ref=section_items
+                    class="flex min-h-0 flex-col gap-1 overflow-hidden"
+                    hidden=move || (!open()).then_some(UNTIL_FOUND)
+                >
+                    {children()}
+                </div>
             </div>
         </div>
     }
