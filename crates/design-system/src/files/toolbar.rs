@@ -93,7 +93,7 @@ fn compact_button(
             type="button"
             class=format!(
                 "{} disabled:cursor-not-allowed",
-                button_class(ButtonTone::Secondary, ButtonSize::Compact),
+                button_class(ButtonTone::Secondary, ButtonSize::Standard),
             )
             prop:disabled=move || disabled.get()
             on:click=move |_| on_click.run(())

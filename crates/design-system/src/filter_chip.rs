@@ -28,7 +28,7 @@ pub fn FilterChip(
     #[prop(into)] label: String,
     #[prop(into)] selected: Signal<bool>,
     #[prop(into)] on_toggle: Callback<()>,
-    #[prop(default = ButtonSize::Compact)] size: ButtonSize,
+    #[prop(default = ButtonSize::Standard)] size: ButtonSize,
     #[prop(optional)] count: Option<usize>,
 ) -> impl IntoView {
     let accessible_name = count.map(|count| format!("{label}, {count}"));

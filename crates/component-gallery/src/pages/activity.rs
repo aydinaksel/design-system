@@ -8,7 +8,7 @@ use design_system::{
 };
 use leptos::prelude::*;
 
-const ADD_SIZE: ButtonSize = ButtonSize::Compact;
+const ADD_SIZE: ButtonSize = ButtonSize::Standard;
 const YOU: &str = "Aydin";
 const DATE_FORMAT: &str = "%Y-%m-%d";
 const DAY_LABEL_FORMAT: &str = "%-d %B";
