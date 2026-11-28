@@ -25,6 +25,14 @@ impl Align {
             Align::Center => "text-center",
         }
     }
+
+    pub(crate) fn justify_class(self) -> &'static str {
+        match self {
+            Align::Left => "justify-start",
+            Align::Right => "justify-end",
+            Align::Center => "justify-center",
+        }
+    }
 }
 
 impl CellValue {

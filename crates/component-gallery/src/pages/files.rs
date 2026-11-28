@@ -217,6 +217,7 @@ pub async fn simulate_removal(name: String) -> Result<(), ServerFnError> {
     ))
     .await;
     if name.contains("locked") {
+        crate::deliberate_failure::mark_response_as_deliberate_failure();
         return Err(ServerFnError::new("It is attached to an open invoice."));
     }
     Ok(())

@@ -28,6 +28,15 @@ const MENU_TRIGGER: &str = "[data-check-trigger]";
 const OUTCOME_POLL_MILLISECONDS: u64 = 50;
 const OUTCOME_TIMEOUT_MILLISECONDS: u64 = 5_000;
 const MENU_PANEL: &str = "[data-check-panel]";
+const BACKDROP_CORNER_PIXELS: f64 = 10.0;
+const FILLED_PAGE_BOTTOM_GAP_PIXELS: f64 = 48.0;
+const STILL_PIXELS: f64 = 0.5;
+const CLOSE_FIRST_DISCLOSURE_SCRIPT: &str = "(async () => { const [first, next] = document.querySelectorAll('main details'); first.querySelector('summary').click(); const positions = []; const started = performance.now(); while (performance.now() - started < 700) { await new Promise(resolve => requestAnimationFrame(resolve)); positions.push(next.getBoundingClientRect().top); } return positions; })()";
+const WATCH_FOR_DEPARTING_DIALOG_SCRIPT: &str = "(() => { window.departingDialogSeen = false; new MutationObserver(records => { if (records.some(record => [...record.addedNodes].some(node => node.matches?.('dialog[inert]')))) window.departingDialogSeen = true; }).observe(document.body, { childList: true }); return true; })()";
+const SEARCH_FIELD: &str = "input[aria-label='Search Stones']";
+const SEARCH_TERM: &str = "gr";
+const PEOPLE_SECTION_TOGGLE: &str = "aside [role=group][aria-label=People] button";
+const PEOPLE_SECTION_ITEMS: &str = "aside [role=group][aria-label=People] > div:last-child > div";
 
 type CheckOutcome = Result<(), String>;
 type RunningCheck = Pin<Box<dyn Future<Output = CheckOutcome> + Send>>;
@@ -363,8 +372,11 @@ fn phone_drawer_is_built_only_while_open(session: Arc<PageSession>) -> RunningCh
             "the drawer did not open as a modal with links".to_owned()
         })?;
         press_named(&session, "Escape").await?;
-        let after: u32 =
-            value(&session, "document.querySelectorAll('dialog nav a').length").await?;
+        let after: u32 = value(
+            &session,
+            "document.querySelectorAll('dialog:not([inert]) nav a').length",
+        )
+        .await?;
         ensure(after == 0, || {
             "the drawer's links remain after closing".to_owned()
         })?;
@@ -460,6 +472,267 @@ fn textarea_grows_up_to_its_maximum(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
+fn dialog_closes_on_its_backdrop_and_leaves_nothing_behind(
+    session: Arc<PageSession>,
+) -> RunningCheck {
+    Box::pin(async move {
+        let before: u32 = value(&session, "document.querySelectorAll('dialog').length").await?;
+        click(&session, "main button").await?;
+        let modal: bool = value(&session, "!!document.querySelector('dialog:modal')").await?;
+        ensure(modal, || "the dialog did not open as a modal".to_owned())?;
+        let _: bool = value(&session, WATCH_FOR_DEPARTING_DIALOG_SCRIPT).await?;
+        click_at(&session, BACKDROP_CORNER_PIXELS, BACKDROP_CORNER_PIXELS).await?;
+        wait_until(
+            &session,
+            "!document.querySelector('dialog[open]:not([inert])')",
+            "the backdrop click to close the dialog",
+        )
+        .await?;
+        wait_until(
+            &session,
+            &format!("document.querySelectorAll('dialog').length === {before}"),
+            "the closing dialog to leave the page",
+        )
+        .await?;
+        let departed: bool = value(&session, "window.departingDialogSeen === true").await?;
+        ensure(departed, || {
+            "the dialog closed without an exit animation".to_owned()
+        })?;
+        let focus = focused(&session).await?;
+        ensure(focus == "Rename Item", || {
+            format!("focus returned to {focus:?}")
+        })
+    })
+}
+
+fn controls_wait_for_hydration(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let served: bool = value(
+            &session,
+            "fetch(location.href).then(response => response.text()).then(html => /<html[^>]*data-hydrating/.test(html))",
+        )
+        .await?;
+        ensure(served, || {
+            "the server did not mark the page as hydrating".to_owned()
+        })?;
+        let state: (bool, bool, String) = value(
+            &session,
+            "[document.documentElement.hasAttribute('data-hydrating'), document.documentElement.hasAttribute('data-hydrated'), getComputedStyle(document.querySelector('main button')).pointerEvents]",
+        )
+        .await?;
+        ensure(state == (false, true, "auto".to_owned()), || {
+            format!("after hydration the page was {state:?}")
+        })
+    })
+}
+
+fn table_search_highlights_its_matches(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        replace_text(&session, SEARCH_FIELD, SEARCH_TERM).await?;
+        wait_until(
+            &session,
+            "(CSS.highlights.get('search-match')?.size ?? 0) > 0",
+            "matches to be highlighted",
+        )
+        .await?;
+        let exact: bool = value(
+            &session,
+            &format!("[...CSS.highlights.get('search-match')].every(range => range.toString().toLowerCase() === '{SEARCH_TERM}')"),
+        )
+        .await?;
+        ensure(exact, || {
+            "a highlight covers something other than the term".to_owned()
+        })?;
+        replace_text(&session, SEARCH_FIELD, "").await?;
+        wait_until(
+            &session,
+            "CSS.highlights.get('search-match').size === 0",
+            "clearing the search to remove the highlights",
+        )
+        .await
+    })
+}
+
+fn collapsed_navigation_stays_findable(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        click(&session, PEOPLE_SECTION_TOGGLE).await?;
+        let hidden: Option<String> = value(
+            &session,
+            &format!("document.querySelector('{PEOPLE_SECTION_ITEMS}').getAttribute('hidden')"),
+        )
+        .await?;
+        ensure(hidden.as_deref() == Some("until-found"), || {
+            format!("the collapsed section's items were hidden as {hidden:?}")
+        })?;
+        let _: bool = value(
+            &session,
+            &format!("document.querySelector('{PEOPLE_SECTION_ITEMS}').dispatchEvent(new Event('beforematch'))"),
+        )
+        .await?;
+        wait_until(
+            &session,
+            &format!("!document.querySelector('{PEOPLE_SECTION_ITEMS}').hasAttribute('hidden')"),
+            "a find match to open the section",
+        )
+        .await
+    })
+}
+
+fn sorting_a_client_table_reorders_its_rows(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        click(&session, "main thead th:first-child button").await?;
+        click(&session, "[role=dialog]:popover-open button:nth-child(2)").await?;
+        wait_until(
+            &session,
+            "(() => { const codes = [...document.querySelectorAll('main tbody tr td:first-child')].map(cell => cell.textContent.trim()); return codes.length > 1 && codes.every((code, index) => index === 0 || codes[index - 1].localeCompare(code) >= 0); })()",
+            "the rows to sort descending by code",
+        )
+        .await?;
+        wait_until(
+            &session,
+            "!document.querySelector('main tbody tr[style*=view-transition-name]')",
+            "the view transition to tidy its row names",
+        )
+        .await
+    })
+}
+
+fn jump_after_settling(positions: &[f64]) -> Option<(f64, f64)> {
+    positions.windows(3).find_map(|frames| match *frames {
+        [before, settling, after]
+            if (settling - before).abs() < STILL_PIXELS
+                && (after - settling).abs() > POSITION_TOLERANCE_PIXELS =>
+        {
+            Some((settling, after))
+        }
+        _ => None,
+    })
+}
+
+fn closing_disclosure_moves_what_follows_in_one_motion(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let positions: Vec<f64> = value(&session, CLOSE_FIRST_DISCLOSURE_SCRIPT).await?;
+        match jump_after_settling(&positions) {
+            Some((settled, landed)) => Err(format!(
+                "the next disclosure settled at {settled:.0}px, then jumped to {landed:.0}px"
+            )),
+            None => Ok(()),
+        }
+    })
+}
+
+fn sort_menu_opens_just_below_the_header_row(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        click(&session, "main thead th:first-child button").await?;
+        let placed: (f64, f64) = value(
+            &session,
+            "(async () => { const panel = document.querySelector('[role=dialog]:popover-open'); await Promise.all(panel.getAnimations().map(animation => animation.finished.catch(() => null))); return [document.querySelector('main thead').getBoundingClientRect().bottom, panel.getBoundingClientRect().top]; })()",
+        )
+        .await?;
+        let (header_bottom, panel_top) = placed;
+        ensure_close(
+            panel_top,
+            header_bottom + POPOVER_GAP_PIXELS,
+            "the sort menu's top",
+        )
+    })
+}
+
+fn search_position(
+    session: &PageSession,
+) -> impl Future<Output = Result<(f64, f64, f64), String>> + '_ {
+    value(
+        session,
+        "(() => { const bounds = document.querySelector(\"input[aria-label='Search Stones']\").getBoundingClientRect(); return [bounds.top, bounds.left, bounds.width]; })()",
+    )
+}
+
+fn choosing_a_filter_leaves_the_search_in_place(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let before = search_position(&session).await?;
+        let marked: bool = value(
+            &session,
+            "(() => { const chip = [...document.querySelectorAll('main button')].find(button => button.textContent.trim().startsWith('Material')); chip?.setAttribute('data-check-chip', ''); return !!chip; })()",
+        )
+        .await?;
+        ensure(marked, || "the page has no Material filter".to_owned())?;
+        let chip_below_search: bool = value(
+            &session,
+            "document.querySelector('[data-check-chip]').getBoundingClientRect().top >= document.querySelector(\"input[aria-label='Search Stones']\").getBoundingClientRect().bottom",
+        )
+        .await?;
+        ensure(chip_below_search, || {
+            "the filters share the search's row".to_owned()
+        })?;
+        click(&session, "[data-check-chip]").await?;
+        click(&session, "[role=dialog]:popover-open [role=option]").await?;
+        press_named(&session, "Escape").await?;
+        let after = search_position(&session).await?;
+        ensure(before == after, || {
+            format!("the search moved from {before:?} to {after:?}")
+        })
+    })
+}
+
+fn editing_a_line_keeps_its_height(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let before: f64 = value(
+            &session,
+            "document.querySelector('main tbody tr').getBoundingClientRect().height",
+        )
+        .await?;
+        click(&session, "main tbody tr button[aria-label='Edit Line']").await?;
+        let after: f64 = value(
+            &session,
+            "document.querySelector('main tbody tr[data-line-editor]').getBoundingClientRect().height",
+        )
+        .await?;
+        ensure_close(after, before, "the editing row's height")
+    })
+}
+
+fn line_actions_stay_in_view(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let placed: (f64, f64, bool) = value(
+            &session,
+            "(() => { const scroller = document.querySelector('main [data-sticky-actions]'); const button = scroller.querySelector(\"tbody tr button[aria-label='Edit Line']\"); return [button.getBoundingClientRect().right, scroller.getBoundingClientRect().right, scroller.scrollWidth > scroller.clientWidth]; })()",
+        )
+        .await?;
+        let (button_right, scroller_right, scrolls_sideways) = placed;
+        ensure(scrolls_sideways, || {
+            "the line table does not scroll sideways at this width".to_owned()
+        })?;
+        ensure(button_right <= scroller_right, || {
+            format!(
+                "Edit Line ends at {button_right:.0}px, past the table's edge at {scroller_right:.0}px"
+            )
+        })
+    })
+}
+
+fn filling_table_ends_at_the_window_bottom(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let measured: (f64, f64, f64) = value(
+            &session,
+            "(() => { const page = document.querySelector('main').parentElement; const pager = [...document.querySelectorAll('main span')].find(span => span.textContent.startsWith('Showing')); return [page.scrollHeight - page.clientHeight, pager.getBoundingClientRect().bottom, window.innerHeight]; })()",
+        )
+        .await?;
+        let (page_overflow, pager_bottom, window_height) = measured;
+        ensure(page_overflow <= POSITION_TOLERANCE_PIXELS, || {
+            format!("the page itself scrolls by {page_overflow:.0}px")
+        })?;
+        ensure(
+            window_height - pager_bottom <= FILLED_PAGE_BOTTOM_GAP_PIXELS,
+            || {
+                format!(
+                    "the table stops {:.0}px above the window's bottom",
+                    window_height - pager_bottom
+                )
+            },
+        )
+    })
+}
+
 fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         let start: Vec<bool> = value(
@@ -482,7 +755,7 @@ fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
-const CHECKS: [Check; 14] = [
+const CHECKS: [Check; 25] = [
     Check {
         name: "a menu opens below its trigger",
         path: "/menus",
@@ -566,6 +839,72 @@ const CHECKS: [Check; 14] = [
         path: "/disclosures",
         viewport: DESKTOP,
         run: disclosure_opens_and_closes,
+    },
+    Check {
+        name: "a dialog closes on its backdrop and leaves nothing behind",
+        path: "/dialogs",
+        viewport: DESKTOP,
+        run: dialog_closes_on_its_backdrop_and_leaves_nothing_behind,
+    },
+    Check {
+        name: "controls wait for hydration",
+        path: "/buttons",
+        viewport: DESKTOP,
+        run: controls_wait_for_hydration,
+    },
+    Check {
+        name: "table search highlights its matches",
+        path: "/client-side-table",
+        viewport: DESKTOP,
+        run: table_search_highlights_its_matches,
+    },
+    Check {
+        name: "a collapsed navigation section stays findable",
+        path: "/sidebar/dashboard",
+        viewport: DESKTOP,
+        run: collapsed_navigation_stays_findable,
+    },
+    Check {
+        name: "sorting a client table reorders its rows",
+        path: "/client-side-table",
+        viewport: DESKTOP,
+        run: sorting_a_client_table_reorders_its_rows,
+    },
+    Check {
+        name: "a closing disclosure moves what follows in one motion",
+        path: "/disclosures",
+        viewport: DESKTOP,
+        run: closing_disclosure_moves_what_follows_in_one_motion,
+    },
+    Check {
+        name: "the sort menu opens just below the header row",
+        path: "/client-side-table",
+        viewport: DESKTOP,
+        run: sort_menu_opens_just_below_the_header_row,
+    },
+    Check {
+        name: "choosing a filter leaves the search in place",
+        path: "/client-side-table",
+        viewport: DESKTOP,
+        run: choosing_a_filter_leaves_the_search_in_place,
+    },
+    Check {
+        name: "editing a line keeps its height",
+        path: "/line-items",
+        viewport: DESKTOP,
+        run: editing_a_line_keeps_its_height,
+    },
+    Check {
+        name: "line actions stay in view on a narrow screen",
+        path: "/line-items",
+        viewport: PHONE,
+        run: line_actions_stay_in_view,
+    },
+    Check {
+        name: "a filling table ends at the window's bottom",
+        path: "/client-side-table",
+        viewport: DESKTOP,
+        run: filling_table_ends_at_the_window_bottom,
     },
 ];
 

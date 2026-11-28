@@ -15,6 +15,7 @@ const QUANTITY_IN_UNIT_WIDTH_CHARACTERS: u16 = 13;
 const MONEY_WIDTH_CHARACTERS: u16 = 12;
 const CUSTOM_WIDTH_CHARACTERS: u16 = 12;
 const ACTIONS_WIDTH_CHARACTERS: u16 = 4;
+const DEFAULT_ACTION_BUTTONS: u16 = 1;
 const BADGE_WIDTH_CHARACTERS: u16 = 12;
 const DESCRIPTION_WIDTH_CHARACTERS: u16 = 60;
 const NAME_WIDTH_CHARACTERS: u16 = 40;
@@ -46,6 +47,7 @@ pub struct Column<Row: Send + Sync + 'static> {
     pub header: &'static str,
     pub align: Align,
     pub minimum_width_characters: u16,
+    pub action_buttons: u16,
     pub sortable: bool,
     pub searchable: bool,
     pub filterable: bool,
@@ -63,6 +65,7 @@ impl<Row: Send + Sync + 'static> Clone for Column<Row> {
             header: self.header,
             align: self.align,
             minimum_width_characters: self.minimum_width_characters,
+            action_buttons: self.action_buttons,
             sortable: self.sortable,
             searchable: self.searchable,
             filterable: self.filterable,
@@ -94,6 +97,7 @@ impl<Row: Send + Sync + 'static> Column<Row> {
             header,
             align: Align::Left,
             minimum_width_characters: TEXT_WIDTH_CHARACTERS,
+            action_buttons: 0,
             sortable: false,
             searchable: false,
             filterable: false,
@@ -122,6 +126,7 @@ impl<Row: Send + Sync + 'static> Column<Row> {
             header,
             align: Align::Left,
             minimum_width_characters: BADGE_WIDTH_CHARACTERS,
+            action_buttons: 0,
             sortable: false,
             searchable: false,
             filterable: false,
@@ -152,6 +157,7 @@ impl<Row: Send + Sync + 'static> Column<Row> {
             header,
             align: Align::Right,
             minimum_width_characters: INTEGER_WIDTH_CHARACTERS,
+            action_buttons: 0,
             sortable: false,
             searchable: false,
             filterable: false,
@@ -178,6 +184,7 @@ impl<Row: Send + Sync + 'static> Column<Row> {
             header,
             align: Align::Right,
             minimum_width_characters: QUANTITY_WIDTH_CHARACTERS,
+            action_buttons: 0,
             sortable: false,
             searchable: false,
             filterable: false,
@@ -218,6 +225,7 @@ impl<Row: Send + Sync + 'static> Column<Row> {
                 )
             }),
             minimum_width_characters: QUANTITY_IN_UNIT_WIDTH_CHARACTERS,
+            action_buttons: 0,
             ..Self::quantity(key, header, accessor)
         }
     }
@@ -254,6 +262,7 @@ impl<Row: Send + Sync + 'static> Column<Row> {
             header,
             align: Align::Right,
             minimum_width_characters: MONEY_WIDTH_CHARACTERS,
+            action_buttons: 0,
             sortable: false,
             searchable: false,
             filterable: false,
@@ -310,6 +319,7 @@ impl<Row: Send + Sync + 'static> Column<Row> {
             header,
             align: Align::Left,
             minimum_width_characters: TEXT_WIDTH_CHARACTERS,
+            action_buttons: 0,
             sortable: false,
             searchable: false,
             filterable: false,
@@ -335,12 +345,17 @@ impl<Row: Send + Sync + 'static> Column<Row> {
         }
     }
 
+    pub(crate) fn is_actions(&self) -> bool {
+        self.key == ACTIONS_KEY
+    }
+
     pub fn actions(render: impl Fn(&Row) -> AnyView + Send + Sync + 'static) -> Self {
         Self {
             key: ACTIONS_KEY,
             header: "",
             align: Align::Right,
             minimum_width_characters: ACTIONS_WIDTH_CHARACTERS,
+            action_buttons: DEFAULT_ACTION_BUTTONS,
             sortable: false,
             searchable: false,
             filterable: false,
@@ -363,6 +378,7 @@ impl<Row: Send + Sync + 'static> Column<Row> {
             header,
             align: Align::Left,
             minimum_width_characters: CUSTOM_WIDTH_CHARACTERS,
+            action_buttons: 0,
             sortable: false,
             searchable: false,
             filterable: false,
@@ -407,6 +423,12 @@ impl<Row: Send + Sync + 'static> Column<Row> {
             Some(plain_text) => plain_text(row),
             None => (self.value)(row).display_text(),
         }
+    }
+
+    #[must_use]
+    pub fn action_buttons(mut self, count: u16) -> Self {
+        self.action_buttons = count;
+        self
     }
 
     #[must_use]

@@ -5,7 +5,7 @@ use crate::button::{icon_button_class, ButtonSize, ButtonTone};
 use crate::clipboard::{copy_current_address_with_toast, copy_with_toast};
 use crate::icons;
 use crate::menu::{DropdownMenu, MenuEntry, MenuItem};
-use crate::page_band::banded_page;
+use crate::page_band::{banded_page, BodyHeight};
 use crate::tooltip::Tooltip;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -146,5 +146,10 @@ pub fn DetailPage(
     #[prop(optional, into)] tabs: Option<ViewFn>,
     children: Children,
 ) -> impl IntoView {
-    banded_page(header.run(), tabs, children().into_any())
+    banded_page(
+        header.run(),
+        tabs,
+        children().into_any(),
+        BodyHeight::Natural,
+    )
 }

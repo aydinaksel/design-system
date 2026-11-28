@@ -1,4 +1,6 @@
-use design_system::table::{Column, DataTable, Search};
+use std::sync::Arc;
+
+use design_system::table::{Column, DataTable, RowAttribute, Search};
 use design_system::{PageHeader, Tone};
 use leptos::prelude::*;
 
@@ -63,6 +65,7 @@ fn stone_availability(stone: &Stone) -> (&'static str, Tone) {
 #[component]
 pub fn ClientSideTablePage() -> impl IntoView {
     let stones = Resource::new(|| (), |()| load_all_stones());
+    let row_key: RowAttribute<Stone> = Arc::new(|stone: &Stone| stone.code.clone());
     let rows = Signal::derive(move || {
         stones
             .get()
@@ -70,11 +73,13 @@ pub fn ClientSideTablePage() -> impl IntoView {
     });
 
     view! {
-        <main class="mx-auto max-w-screen-2xl px-6 py-8">
+        <main class="mx-auto max-w-screen-2xl px-6 py-8 sm:flex sm:h-full sm:flex-col">
             <PageHeader title="Client-Side Table" />
             <DataTable
                 rows=rows
                 columns=stone_columns()
+                row_key=row_key
+                fill_height=true
                 search=Search::InMemory
                 search_placeholder="Search Stones"
                 empty_message="No stones found."

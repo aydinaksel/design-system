@@ -14,8 +14,10 @@ use crate::icons;
 use crate::loading_state::LoadingState;
 use crate::menu::{focus_on_hover, ICON_CLASS, ITEM_CLASS};
 use crate::popover::{use_popover, Popover, PopoverAlign, PopoverContent, PopoverTrigger};
+use crate::search_highlight::highlight_search_matches;
 use crate::tabs::PageView;
 use crate::tooltip::Tooltip;
+use crate::view_transition::with_view_transition;
 
 use super::calendar_view::CalendarView;
 use super::cell_value::{Align, CellValue};
@@ -103,7 +105,9 @@ fn sort_direction_label(ascending: bool) -> &'static str {
 }
 
 const SORT_MENU_WIDTH_CLASS: &str = "w-44";
-const HEADER_TRIGGER_CLASS: &str = "-mx-1.5 -my-0.5 inline-flex cursor-pointer select-none items-center rounded-md px-1.5 py-0.5 hover:bg-gray-100 aria-expanded:bg-gray-100 focus-ring";
+const HEADER_TRIGGER_CLASS: &str =
+    "group/sort flex h-9 w-full cursor-pointer select-none items-center focus:outline-none";
+const HEADER_LABEL_PILL_CLASS: &str = "-mx-1.5 inline-flex items-center rounded-md px-1.5 py-0.5 group-hover/sort:bg-gray-100 group-aria-expanded/sort:bg-gray-100 group-focus-visible/sort:outline-2 group-focus-visible/sort:outline-offset-2 group-focus-visible/sort:outline-focus";
 pub(super) const FOOTER_ACTION_CLASS: &str = "cursor-pointer rounded-sm hover:underline focus-ring";
 const CLICKABLE_ROW_CLASS: &str = "cursor-pointer hover:bg-row-hover";
 const SELECTABLE_LINK_ROW_CLASS: &str =
@@ -220,10 +224,48 @@ fn click_asks_for_row_selection(event: &leptos::ev::MouseEvent) -> bool {
 }
 
 const CELL_PADDING_WIDTH: &str = "2rem";
+const ACTION_BUTTON_WIDTH: &str = "2rem";
+const ACTION_BUTTON_GAP_WIDTH: &str = "0.125rem";
+const ACTIONS_CELL_PADDING_WIDTH: &str = "1rem";
+const ACTIONS_CELL_PADDING_CLASS: &str = "px-2";
+const CELL_PADDING_CLASS: &str = "px-4";
+
+fn column_width<Row: Send + Sync>(column: &Column<Row>) -> String {
+    match column.action_buttons {
+        0 => format!(
+            "calc({}ch + {CELL_PADDING_WIDTH})",
+            column.rendered_width_characters()
+        ),
+        buttons => format!(
+            "max(calc({buttons} * {ACTION_BUTTON_WIDTH} + {} * {ACTION_BUTTON_GAP_WIDTH} + {ACTIONS_CELL_PADDING_WIDTH}), calc({}ch + {ACTIONS_CELL_PADDING_WIDTH}))",
+            buttons.saturating_sub(1),
+            column.rendered_width_characters()
+        ),
+    }
+}
+
+fn cell_padding_class<Row: Send + Sync>(column: &Column<Row>) -> &'static str {
+    if column.action_buttons > 0 {
+        ACTIONS_CELL_PADDING_CLASS
+    } else {
+        CELL_PADDING_CLASS
+    }
+}
 const REFRESH_COVER_CLASS: &str = "absolute z-20 items-center justify-center bg-gray-50";
 
 pub const BODY_HEIGHT_CLASS: &str = "h-[calc(100vh-18rem)]";
 pub(crate) const BODY_MAX_HEIGHT_CLASS: &str = "max-h-[calc(100vh-18rem)]";
+const FILL_COLUMN_CLASS: &str = "sm:flex sm:min-h-0 sm:flex-1 sm:flex-col";
+const FILL_ROW_CLASS: &str = "flex items-start gap-6 sm:min-h-0 sm:flex-1 sm:items-stretch";
+const FILL_HEIGHT_CLASS: &str = "sm:h-auto sm:max-h-none sm:min-h-0 sm:flex-1";
+
+fn fill_class(bounded_class: &str, fill_height: bool) -> String {
+    if fill_height {
+        format!("{bounded_class} {FILL_HEIGHT_CLASS}")
+    } else {
+        bounded_class.to_owned()
+    }
+}
 pub(crate) const HEADER_RULE_CLASS: &str = "shadow-[inset_0_-1px_0_0_var(--color-edge)]";
 pub(crate) const HEADER_ROW_HEIGHT_CLASS: &str = "h-9";
 pub(crate) const ROW_HEIGHT_CLASS: &str = "h-10";
@@ -293,6 +335,7 @@ pub fn DataTable<Row>(
     #[prop(optional)] layout: Layout<Row>,
     #[prop(optional)] sticky_first_column: bool,
     #[prop(optional, into)] column_choices: MaybeProp<String>,
+    #[prop(optional)] fill_height: bool,
 ) -> impl IntoView
 where
     Row: Clone + Send + Sync + 'static,
@@ -370,6 +413,8 @@ where
         on_retry,
         sticky_first_column,
         column_choices,
+        rows_body: NodeRef::new(),
+        fill_height,
     };
     let contents = move || {
         view! {
@@ -386,12 +431,14 @@ where
             />
         }
     };
+    let loading_class = fill_class(BODY_HEIGHT_CLASS, fill_height);
     let body = Transition(TransitionProps {
-        fallback: ViewFnOnce::from(|| view! { <LoadingState class=BODY_HEIGHT_CLASS /> }),
+        fallback: ViewFnOnce::from(move || view! { <LoadingState class=loading_class /> }),
         set_pending: pending_setter_outside_server_rendering(set_refreshing),
         children: TypedChildren::to_children(contents),
     });
-    view! { <div>{toolbar_row} {body}</div> }.into_any()
+    let root_class = fill_height.then_some(FILL_COLUMN_CLASS);
+    view! { <div class=root_class>{toolbar_row} {body}</div> }.into_any()
 }
 
 type Navigate = Arc<dyn Fn(&str, NavigateOptions) + Send + Sync>;
@@ -459,6 +506,8 @@ struct TableState<Row: Send + Sync + 'static> {
     on_retry: Option<Callback<()>>,
     sticky_first_column: bool,
     column_choices: Option<ColumnChoices<Row>>,
+    rows_body: NodeRef<leptos::html::Tbody>,
+    fill_height: bool,
 }
 
 impl<Row: Send + Sync + 'static> Clone for TableState<Row> {
@@ -479,6 +528,8 @@ impl<Row: Send + Sync + 'static> Clone for TableState<Row> {
             on_retry: self.on_retry,
             sticky_first_column: self.sticky_first_column,
             column_choices: self.column_choices.clone(),
+            rows_body: self.rows_body,
+            fill_height: self.fill_height,
         }
     }
 }
@@ -521,6 +572,18 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         match self.server_query {
             Some(query) => query.with(|query| !query.search.is_empty()),
             None => self.search_text.with(|search| !search.is_empty()),
+        }
+    }
+
+    fn body_height_class(&self) -> String {
+        fill_class(BODY_HEIGHT_CLASS, self.fill_height)
+    }
+
+    fn answered_search(&self) -> Signal<String> {
+        let search_text = self.search_text.clone();
+        match self.server_query {
+            Some(query) => Signal::derive(move || query.with(|query| query.search.clone())),
+            None => Signal::derive(move || search_text.get()),
         }
     }
 
@@ -635,7 +698,8 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                 .into_iter()
                 .map(|(_, column)| {
                     let class = format!(
-                        "{ROW_HEIGHT_CLASS} px-4 py-2.5 text-gray-700 {} truncate",
+                        "{ROW_HEIGHT_CLASS} {} py-2.5 text-gray-700 {} truncate",
+                        cell_padding_class(column),
                         column.align.text_class()
                     );
                     let title = column.plain_text_of(&row);
@@ -820,6 +884,19 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         })
     }
 
+    fn sticky_actions_width(&self) -> Option<String> {
+        let actions = self.columns.last().filter(|column| column.is_actions())?;
+        Some(format!("--sticky-actions-width: {}", column_width(actions)))
+    }
+
+    fn frame_style(&self) -> Option<String> {
+        let parts: Vec<String> = [self.sticky_column_width(), self.sticky_actions_width()]
+            .into_iter()
+            .flatten()
+            .collect();
+        (!parts.is_empty()).then(|| parts.join("; "))
+    }
+
     fn column_widths(&self) -> AnyView {
         let selection_column = self
             .selection
@@ -831,10 +908,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                 .shown_columns()
                 .into_iter()
                 .map(|(_, column)| {
-                    let style = format!(
-                        "width: calc({}ch + {CELL_PADDING_WIDTH})",
-                        column.rendered_width_characters()
-                    );
+                    let style = format!("width: {}", column_width(column));
                     view! { <col style=style /> }
                 })
                 .collect_view()
@@ -957,13 +1031,17 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                 class=ITEM_CLASS
                 on:mousemove=|event: leptos::ev::MouseEvent| focus_on_hover(&event)
                 on:click=move |_| {
-                    state.sort_state.set(Some((index, ascending)));
-                    let column_key = state.column_key_at(index);
-                    if let Some((query, column_key)) = state.server_query.zip(column_key) {
-                        query.update(|query| query.set_sort(column_key.to_string(), ascending));
-                    }
                     if let Some(popover) = popover {
                         popover.close();
+                    }
+                    let sort = Some((index, ascending));
+                    let column_key = state.column_key_at(index);
+                    if let Some((query, column_key)) = state.server_query.zip(column_key) {
+                        state.sort_state.set(sort);
+                        query.update(|query| query.set_sort(column_key.to_string(), ascending));
+                    } else {
+                        let sort_state = state.sort_state.clone();
+                        with_view_transition(state.rows_body, move || sort_state.set(sort));
                     }
                 }
             >
@@ -1024,6 +1102,11 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         }
         let menu_state = self.clone();
         let menu = move || menu_state.sort_menu(index);
+        let trigger_class = format!(
+            "{HEADER_TRIGGER_CLASS} {} {}",
+            column.align.justify_class(),
+            crate::typography::LABEL_CLASS,
+        );
         view! {
             <th
                 class=format!(
@@ -1033,10 +1116,9 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                 title=column.header
             >
                 <Popover align=menu_alignment(column.align)>
-                    <PopoverTrigger class=format!(
-                        "{HEADER_TRIGGER_CLASS} {}",
-                        crate::typography::LABEL_CLASS,
-                    )>{label}</PopoverTrigger>
+                    <PopoverTrigger class=trigger_class>
+                        <span class=HEADER_LABEL_PILL_CLASS>{label}</span>
+                    </PopoverTrigger>
                     <PopoverContent class=SORT_MENU_WIDTH_CLASS unpadded=true>
                         {menu.clone()}
                     </PopoverContent>
@@ -1180,14 +1262,27 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         pending: Signal<bool>,
         trailing_rows: Option<ViewFn>,
     ) -> AnyView {
-        let sticky_column_width = self.sticky_column_width();
-        let sticky_marker = sticky_column_width.is_some().then_some("");
+        let sticky_marker = self.sticky_column_width().is_some().then_some("");
+        let sticky_actions_marker = self.sticky_actions_width().is_some().then_some("");
+        let frame_style = self.frame_style();
+        let frame_class = if self.fill_height {
+            format!("table-frame relative {FILL_COLUMN_CLASS}")
+        } else {
+            "table-frame relative".to_owned()
+        };
+        let scroller_class = format!(
+            "{SCROLLER_CLASS} {}",
+            fill_class(BODY_MAX_HEIGHT_CLASS, self.fill_height)
+        );
         let selectable_marker = self.selection.is_some().then_some("");
+        highlight_search_matches(self.rows_body, self.answered_search());
         view! {
-            <div class="table-frame relative" style=sticky_column_width>
+            <div class=frame_class style=frame_style>
                 <div
-                    class=format!("{SCROLLER_CLASS} {BODY_MAX_HEIGHT_CLASS}")
+                    class=scroller_class
+                    data-view-transition-clip=""
                     data-sticky-first-column=sticky_marker
+                    data-sticky-actions=sticky_actions_marker
                     data-selectable-rows=selectable_marker
                 >
                     <table class=TABLE_CLASS>
@@ -1196,6 +1291,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                             <tr>{self.header()}</tr>
                         </thead>
                         <tbody
+                            node_ref=self.rows_body
                             class="divide-y divide-divider"
                             aria-busy=move || is_pending(pending).to_string()
                         >
@@ -1245,7 +1341,9 @@ where
     let placeholder_state = state.clone();
     let placeholder_body_state = body_state.clone();
     let placeholder = move || match placeholder_body_state.get() {
-        BodyState::Loading => view! { <LoadingState class=BODY_HEIGHT_CLASS /> }.into_any(),
+        BodyState::Loading => {
+            view! { <LoadingState class=placeholder_state.body_height_class() /> }.into_any()
+        }
         BodyState::Failed => placeholder_state.failure_state(pending),
         BodyState::Empty => placeholder_state.empty_state(empty_message),
         BodyState::Rows => ().into_any(),
@@ -1268,14 +1366,27 @@ where
         (None, Layout::Cards(card_for_row)) => state.card_body(card_for_row, pending),
         (None, Layout::Table) => state.table_body(row_key, pending, trailing_rows),
     };
+    let fills = state.fill_height;
+    let (outer_class, row_class, column_class) = if fills {
+        (
+            FILL_COLUMN_CLASS,
+            FILL_ROW_CLASS,
+            "min-w-0 flex-1 sm:flex sm:min-h-0 sm:flex-col",
+        )
+    } else {
+        ("", "flex items-start gap-6", "min-w-0 flex-1")
+    };
+    let body_class = move || match (body_state.get() == BodyState::Rows, fills) {
+        (false, _) => "hidden",
+        (true, true) => FILL_COLUMN_CLASS,
+        (true, false) => "",
+    };
     view! {
-        <div>
-            <div class="flex items-start gap-6">
+        <div class=outer_class>
+            <div class=row_class>
                 {sidebar}
-                <div class="min-w-0 flex-1">
-                    {placeholder}
-                    <div class:hidden=move || body_state.get() != BodyState::Rows>{body}</div>
-                    {pager}
+                <div class=column_class>
+                    {placeholder} <div class=body_class>{body}</div> {pager}
                 </div>
             </div>
         </div>

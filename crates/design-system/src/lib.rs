@@ -57,6 +57,7 @@ mod placement;
 pub mod popover;
 pub mod qr_code;
 pub mod radio_group;
+mod search_highlight;
 pub mod search_input;
 pub mod shell;
 pub mod sidebar;
@@ -67,6 +68,7 @@ pub mod tone;
 pub mod tooltip;
 pub mod totals_bar;
 pub mod typography;
+mod view_transition;
 
 pub use activity_feed::{people_summary, ActivityBody, ActivityEntry, ActivityFeed, ActivityKind};
 pub use activity_form::{ActivityDraft, ActivityFormDialog};

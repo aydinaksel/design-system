@@ -11,12 +11,12 @@ use super::url_query::UrlTableQuery;
 
 const DEFAULT_SEARCH_PLACEHOLDER: &str = "Search";
 const TYPING_PAUSE_MILLISECONDS: f64 = 300.0;
-const SEARCH_BOX_CLASS: &str = "min-w-0 flex-1 sm:w-80 sm:flex-none";
+const SEARCH_BOX_CLASS: &str = "min-w-0 flex-1 sm:max-w-sm";
 const TOOLBAR_CLASS: &str = "mb-4 flex flex-col gap-3";
 const TABS_CLASS: &str = "border-b border-edge";
-const CONTROLS_ROW_CLASS: &str = "flex flex-wrap items-center justify-between gap-2";
-const NARROWING_CONTROLS_CLASS: &str = "flex min-w-0 flex-1 flex-wrap items-center gap-2";
+const CONTROLS_ROW_CLASS: &str = "flex flex-wrap items-center gap-2";
 const DISPLAY_CONTROLS_CLASS: &str = "ml-auto flex flex-wrap items-center gap-2";
+const FACETS_ROW_CLASS: &str = "max-sm:-my-1 max-sm:overflow-x-auto max-sm:py-1 max-sm:[&>div]:w-max max-sm:[&>div]:flex-nowrap";
 
 pub(super) struct TableToolbar {
     pub views: Option<&'static [PageView]>,
@@ -42,22 +42,20 @@ impl TableToolbar {
             controls,
             ..
         } = self;
-        let narrows = filter_toggle.is_some()
+        let has_controls_row = filter_toggle.is_some()
             || search_box.is_some()
-            || facets.is_some()
-            || filters.is_some();
-        let controls_row = (narrows || controls.is_some()).then(|| {
+            || filters.is_some()
+            || controls.is_some();
+        let controls_row = has_controls_row.then(|| {
             let display_controls = controls
                 .map(|controls| view! { <div class=DISPLAY_CONTROLS_CLASS>{controls}</div> });
             view! {
                 <div class=CONTROLS_ROW_CLASS>
-                    <div class=NARROWING_CONTROLS_CLASS>
-                        {filter_toggle} {search_box} {filters} {facets}
-                    </div>
-                    {display_controls}
+                    {filter_toggle} {search_box} {filters} {display_controls}
                 </div>
             }
         });
+        let facets_row = facets.map(|facets| view! { <div class=FACETS_ROW_CLASS>{facets}</div> });
         let tabs = views.map(|views| {
             view! {
                 <div class=TABS_CLASS>
@@ -67,10 +65,10 @@ impl TableToolbar {
                 </div>
             }
         });
-        if tabs.is_none() && controls_row.is_none() {
+        if tabs.is_none() && controls_row.is_none() && facets_row.is_none() {
             return ().into_any();
         }
-        view! { <div class=TOOLBAR_CLASS>{tabs} {controls_row}</div> }.into_any()
+        view! { <div class=TOOLBAR_CLASS>{tabs} {controls_row} {facets_row}</div> }.into_any()
     }
 
     fn placeholder(&self) -> String {

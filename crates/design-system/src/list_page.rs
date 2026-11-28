@@ -1,11 +1,12 @@
 use leptos::prelude::*;
 
 use crate::menu::{DropdownMenu, MenuEntry};
-use crate::page_band::banded_page;
+use crate::page_band::{banded_page, BodyHeight};
 use crate::page_header::PageHeader;
 use crate::tabs::{PageView, ViewTabs};
 
 const ACTIONS_LABEL: &str = "Actions";
+const FILLED_MAIN_CLASS: &str = "sm:flex sm:h-full sm:flex-col";
 
 #[expect(
     clippy::must_use_candidate,
@@ -20,6 +21,7 @@ pub fn ListPage(
     #[prop(optional, into)]
     actions: Option<Callback<(), Vec<MenuEntry>>>,
     #[prop(optional)] views: Option<&'static [PageView]>,
+    #[prop(optional)] fill_height: bool,
     children: Children,
 ) -> impl IntoView {
     let actions_menu = move || {
@@ -37,5 +39,15 @@ pub fn ListPage(
         None => view! { <PageHeader title=title>{actions_menu}</PageHeader> }.into_any(),
     };
     let tabs = views.map(|views| ViewFn::from(move || view! { <ViewTabs views=views /> }));
-    view! { <main>{banded_page(header, tabs, children().into_any())}</main> }.into_any()
+    let (main_class, body_height) = if fill_height {
+        (FILLED_MAIN_CLASS, BodyHeight::FillsThePage)
+    } else {
+        ("", BodyHeight::Natural)
+    };
+    view! {
+        <main class=main_class>
+            {banded_page(header, tabs, children().into_any(), body_height)}
+        </main>
+    }
+    .into_any()
 }
