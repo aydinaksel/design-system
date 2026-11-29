@@ -376,17 +376,15 @@ fn ServerFacetGroup(
 
     view! {
         <details
-            class="group/facet details-motion"
+            class="group/expander details-motion"
             prop:open=move || open.get()
             on:toggle=on_toggle_details
         >
             <summary class=format!(
                 "flex h-table-row w-full cursor-pointer list-none items-center gap-1.5 overflow-hidden pl-2 {OPTION_END_INSET_CLASS} {SCROLLBAR_GUTTER_CLASS} text-left text-sm font-medium text-gray-800 hover:bg-gray-50 [&::-webkit-details-marker]:hidden",
             )>
-                {icons::icon(
-                    icons::LucideGlyph::ChevronRight,
-                    "h-4 w-4 shrink-0 text-gray-400 transition-transform group-open/facet:rotate-90",
-                )} <span class="flex-1 min-w-0 truncate">{facet.label}</span>
+                {icons::expand_indicator(icons::ExpandMotion::TurnsDown, icons::IconSize::Standard)}
+                <span class="flex-1 min-w-0 truncate">{facet.label}</span>
                 {move || count_badge(selected_count(query, column_key))}
             </summary>
             {body}

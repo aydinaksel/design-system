@@ -286,19 +286,16 @@ pub fn NavigationSection(
             <div class="relative">
                 <button
                     type="button"
-                    class="flex justify-between items-center px-2 w-full h-7 text-xs font-medium text-gray-500 whitespace-nowrap rounded-lg transition-opacity duration-200 cursor-pointer hover:text-gray-900 focus-ring-inset sm:group-data-[rail=true]/sidebar:pointer-events-none sm:group-data-[rail=true]/sidebar:opacity-0"
+                    class="flex justify-between items-center px-2 w-full h-7 text-xs font-medium text-gray-500 whitespace-nowrap rounded-lg transition-opacity duration-200 cursor-pointer hover:text-gray-900 focus-ring-inset group/expander sm:group-data-[rail=true]/sidebar:pointer-events-none sm:group-data-[rail=true]/sidebar:opacity-0"
                     aria-expanded=move || open().to_string()
                     tabindex=move || state.rail.get().then_some("-1")
                     on:click=move |_| state.toggle_section(key)
                 >
                     <span>{title}</span>
-                    <span class=move || {
-                        if open() {
-                            "transition-transform duration-200"
-                        } else {
-                            "-rotate-90 transition-transform duration-200"
-                        }
-                    }>{icons::icon(LucideGlyph::ChevronDown, "block h-3.5 w-3.5")}</span>
+                    {icons::expand_indicator(
+                        icons::ExpandMotion::TurnsDown,
+                        icons::IconSize::Small,
+                    )}
                 </button>
                 <div
                     class="absolute inset-x-1 top-1/2 h-px opacity-0 transition-opacity duration-200 pointer-events-none bg-edge sm:group-data-[rail=true]/sidebar:opacity-100"

@@ -875,6 +875,19 @@ fn busy_button_widens_smoothly(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
+fn expand_indicators_follow_their_state(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let rotations: Vec<String> = value(
+            &session,
+            "(async () => { const indicators = [...document.querySelectorAll('main details > summary > span[aria-hidden]')]; await Promise.all(indicators.flatMap(indicator => indicator.getAnimations()).map(animation => animation.finished.catch(() => null))); await new Promise(resolve => setTimeout(resolve, 250)); return indicators.map(indicator => getComputedStyle(indicator).rotate); })()",
+        )
+        .await?;
+        ensure(rotations == ["180deg", "none"], || {
+            format!("the open and closed disclosures' chevrons were turned {rotations:?}")
+        })
+    })
+}
+
 fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         let start: Vec<bool> = value(
@@ -897,7 +910,7 @@ fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
-const CHECKS: [Check; 30] = [
+const CHECKS: [Check; 31] = [
     Check {
         name: "a menu opens below its trigger",
         path: "/menus",
@@ -1077,6 +1090,12 @@ const CHECKS: [Check; 30] = [
         path: "/buttons",
         viewport: DESKTOP,
         run: busy_button_widens_smoothly,
+    },
+    Check {
+        name: "expand indicators follow their state",
+        path: "/disclosures",
+        viewport: DESKTOP,
+        run: expand_indicators_follow_their_state,
     },
 ];
 

@@ -78,6 +78,42 @@ pub fn icon(glyph: LucideGlyph, class: impl Into<String>) -> AnyView {
     view! { <Icon glyph=glyph class=class /> }.into_any()
 }
 
+#[must_use]
+pub fn line_icon(glyph: LucideGlyph, size: IconSize, colour: &'static str) -> AnyView {
+    view! {
+        <span aria-hidden="true" class=format!("flex h-lh shrink-0 items-center {colour}")>
+            <Icon glyph=glyph class=String::from(size) />
+        </span>
+    }
+    .into_any()
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ExpandMotion {
+    FlipsUp,
+    TurnsDown,
+}
+
+#[must_use]
+pub fn expand_indicator(motion: ExpandMotion, size: IconSize) -> AnyView {
+    let (glyph, class) = match motion {
+        ExpandMotion::FlipsUp => (
+            LucideGlyph::ChevronDown,
+            "flex h-lh shrink-0 items-center text-gray-400 transition-[rotate,color] duration-200 motion-reduce:transition-none group-hover/expander:text-gray-600 group-open/expander:rotate-180 group-aria-expanded/expander:rotate-180",
+        ),
+        ExpandMotion::TurnsDown => (
+            LucideGlyph::ChevronRight,
+            "flex h-lh shrink-0 items-center text-gray-400 transition-[rotate,color] duration-200 motion-reduce:transition-none group-hover/expander:text-gray-600 group-open/expander:rotate-90 group-aria-expanded/expander:rotate-90",
+        ),
+    };
+    view! {
+        <span aria-hidden="true" class=class>
+            <Icon glyph=glyph class=String::from(size) />
+        </span>
+    }
+    .into_any()
+}
+
 pub fn spinner(class: impl Into<String>) -> AnyView {
     let class = format!("animate-spin {}", class.into());
     view! { <Icon glyph=LucideGlyph::LoaderCircle class=class /> }.into_any()

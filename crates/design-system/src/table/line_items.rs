@@ -354,7 +354,7 @@ fn issue_view<Draft: Send + Sync + 'static>(
     view! {
         <div class="space-y-1.5">
             <p class=ISSUE_CLASS>
-                {icons::icon(icons::LucideGlyph::TriangleAlert, "mt-px h-3.5 w-3.5 shrink-0")}
+                {icons::line_icon(icons::LucideGlyph::TriangleAlert, icons::IconSize::Small, "")}
                 <span>{message}</span>
             </p>
             {has_fixes.then(|| view! { <div class="flex flex-wrap gap-1.5">{fixes}</div> })}
