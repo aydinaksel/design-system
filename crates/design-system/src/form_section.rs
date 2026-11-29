@@ -10,7 +10,7 @@ use crate::fields::{
     ALIGNED_WITH_CONTROL_TEXT_CLASS, LABEL_COLUMN_CLASS, ROW_CLASS, SECTION_WIDTH_CLASS,
 };
 use crate::tooltip::HelpTerm;
-use crate::typography::{heading_element, HeadingLevel, LABEL_CLASS, SECTION_HEADING_ROW_CLASS};
+use crate::typography::{heading_element, HeadingLevel, SECTION_HEADING_ROW_CLASS};
 
 const SUBMITTING_LABEL: &str = "Saving\u{2026}";
 const CANCEL_LABEL: &str = "Cancel";
@@ -39,7 +39,7 @@ pub fn FormSection(
     let heading = title.zip(heading_id.clone()).map(|(title, id)| {
         view! {
             <div class=SECTION_HEADING_ROW_CLASS>
-                {heading_element(heading_level, Some(id), LABEL_CLASS, title)}
+                {heading_element(heading_level, Some(id), "text-label", title)}
             </div>
         }
     });

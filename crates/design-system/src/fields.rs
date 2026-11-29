@@ -27,7 +27,7 @@ use crate::icons;
 use crate::loading_state::LoadingState;
 use crate::tone::Tone;
 use crate::tooltip::{HelpTerm, Tooltip};
-use crate::typography::{heading_element, LABEL_CLASS, SECTION_HEADING_ROW_CLASS};
+use crate::typography::{heading_element, SECTION_HEADING_ROW_CLASS};
 
 type PendingNavigation = StoredValue<Option<SendWrapper<HtmlAnchorElement>>>;
 type AfterDiscard = StoredValue<Option<Callback<()>>>;
@@ -732,7 +732,7 @@ pub fn FieldSection(
     let heading = (title.is_some() || actions.is_some() || edit_controls.is_some()).then(|| {
         let heading = title
             .zip(heading_id.clone())
-            .map(|(title, id)| heading_element(heading_level, Some(id), LABEL_CLASS, title));
+            .map(|(title, id)| heading_element(heading_level, Some(id), "text-label", title));
         view! {
             <div class=SECTION_HEADING_ROW_CLASS>
                 {heading}

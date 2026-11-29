@@ -11,7 +11,7 @@ use crate::focus_loss::while_mounted;
 use crate::button::{icon_button_class, ButtonSize, ButtonTone};
 use crate::controls::{
     field_control_id, field_description_id, field_interaction, mark_interacted,
-    user_validity_handler, with_field_error, CONTROL_CLASS,
+    user_validity_handler, with_field_error,
 };
 use crate::element_key::ElementKey;
 use crate::icons;
@@ -665,7 +665,7 @@ pub fn Combobox(
                     aria-invalid=move || invalid.get().to_string()
                     placeholder=placeholder
                     autocomplete="off"
-                    class=CONTROL_CLASS
+                    class="form-control"
                     prop:value=query
                     on:input=move |event: Event| {
                         let value = event_target_value(&event);

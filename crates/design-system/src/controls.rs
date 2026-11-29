@@ -5,8 +5,6 @@ use leptos::web_sys::Element;
 
 use crate::focus_loss::while_mounted;
 
-pub(crate) const CONTROL_CLASS: &str = "block w-full rounded-lg border border-control-edge bg-surface px-3 py-[var(--control-padding-block,0.4375rem)] text-sm text-gray-900 shadow-sm transition-colors placeholder:text-gray-400 hover:border-control-edge-hover focus:border-focus focus:outline-none focus:ring-1 focus:ring-focus disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-50 disabled:text-gray-500 aria-[invalid=true]:border-red-400 aria-[invalid=true]:focus:border-red-500 aria-[invalid=true]:focus:ring-red-500";
-
 #[derive(Clone, Debug)]
 pub(crate) struct FieldElementIds {
     pub(crate) control: String,
@@ -121,7 +119,7 @@ pub fn Input(
             aria-invalid=move || invalid.get().to_string()
             placeholder=placeholder
             autocomplete="off"
-            class=CONTROL_CLASS
+            class="form-control"
             prop:value=move || value.get()
             prop:disabled=move || disabled.get()
             on:input=move |event| value.set(event_target_value(&event))
@@ -158,7 +156,7 @@ pub fn Textarea(
             placeholder=placeholder
             rows=rows
             class=format!(
-                "{CONTROL_CLASS} field-sizing-content max-h-80 resize-y supports-[field-sizing:content]:resize-none",
+                "form-control field-sizing-content max-h-80 resize-y supports-[field-sizing:content]:resize-none",
             )
             style=format!("min-height: calc({rows}lh + {TEXTAREA_PADDING_AND_BORDER})")
             prop:value=move || value.get()

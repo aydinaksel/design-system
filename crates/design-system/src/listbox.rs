@@ -7,7 +7,6 @@ use leptos_use_timeout_fn::use_timeout_fn;
 
 use crate::controls::{
     field_control_id, field_description_id, field_interaction, mark_interacted, with_field_error,
-    CONTROL_CLASS,
 };
 use crate::element_key::ElementKey;
 use crate::icons;
@@ -219,7 +218,7 @@ pub fn Listbox(
                     open.get().then(|| highlighted.get().map(option_id)).flatten()
                 }
                 aria-invalid=move || invalid.get().to_string()
-                class=format!("{CONTROL_CLASS} relative cursor-pointer pr-9 text-left")
+                class="relative pr-9 text-left cursor-pointer form-control"
                 prop:disabled=move || disabled.get()
                 on:click=move |_| {
                     if open.get_untracked() {

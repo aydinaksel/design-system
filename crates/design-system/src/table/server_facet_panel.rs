@@ -11,11 +11,8 @@ use crate::multi_select_list::{
     MultiSelectList, MultiSelectOption, OPTION_END_INSET_CLASS, SCROLLBAR_GUTTER_CLASS,
 };
 use crate::tooltip::Tooltip;
-use crate::typography::LABEL_CLASS;
 
-use super::data_table::{
-    BODY_MAX_HEIGHT_CLASS, HEADER_ROW_HEIGHT_CLASS, HEADER_RULE_CLASS, ROW_HEIGHT_CLASS,
-};
+use super::data_table::{BODY_MAX_HEIGHT_CLASS, HEADER_RULE_CLASS};
 use super::url_query::UrlTableQuery;
 use table_query::LoadedFacetValues;
 use table_query::TableQuery;
@@ -187,13 +184,13 @@ impl FacetControls {
             "flex {BODY_MAX_HEIGHT_CLASS} flex-col overflow-hidden rounded-xl border border-edge bg-surface"
         );
         let header_class = format!(
-            "flex {HEADER_ROW_HEIGHT_CLASS} shrink-0 items-center justify-between gap-2 bg-gray-50 pl-3 pr-2 {HEADER_RULE_CLASS}"
+            "flex h-table-header shrink-0 items-center justify-between gap-2 bg-gray-50 pl-3 pr-2 {HEADER_RULE_CLASS}"
         );
         view! {
             <div class="hidden sm:block sm:w-64 sm:shrink-0">
                 <div class=panel_class>
                     <div class=header_class>
-                        <h2 class=LABEL_CLASS>"Filters"</h2>
+                        <h2 class="text-label">"Filters"</h2>
                         <div class="flex gap-2 items-center">
                             {clear_all_button(self.query)} <Tooltip label="Hide Filters">
                                 <button
@@ -384,7 +381,7 @@ fn ServerFacetGroup(
             on:toggle=on_toggle_details
         >
             <summary class=format!(
-                "flex {ROW_HEIGHT_CLASS} w-full cursor-pointer list-none items-center gap-1.5 overflow-hidden pl-2 {OPTION_END_INSET_CLASS} {SCROLLBAR_GUTTER_CLASS} text-left text-sm font-medium text-gray-800 hover:bg-gray-50 [&::-webkit-details-marker]:hidden",
+                "flex h-table-row w-full cursor-pointer list-none items-center gap-1.5 overflow-hidden pl-2 {OPTION_END_INSET_CLASS} {SCROLLBAR_GUTTER_CLASS} text-left text-sm font-medium text-gray-800 hover:bg-gray-50 [&::-webkit-details-marker]:hidden",
             )>
                 {icons::icon(
                     icons::LucideGlyph::ChevronRight,

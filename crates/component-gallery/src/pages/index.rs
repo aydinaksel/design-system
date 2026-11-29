@@ -1,6 +1,5 @@
 use design_system::icons;
 use design_system::PageHeader;
-use design_system::LABEL_CLASS;
 use leptos::prelude::*;
 use leptos_router::components::A;
 
@@ -28,7 +27,7 @@ fn group_view(group: &Group) -> AnyView {
     let links = group.entries.iter().copied().map(entry_link).collect_view();
     view! {
         <section class="space-y-3">
-            <h2 class=LABEL_CLASS>{group.title}</h2>
+            <h2 class="text-label">{group.title}</h2>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{links}</div>
         </section>
     }

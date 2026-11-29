@@ -7,7 +7,6 @@ use crate::filter_chip::FilterChip;
 use crate::icons::{self, LucideGlyph};
 use crate::markdown::{markdown_plain_text, MarkdownText};
 use crate::menu::RowActions;
-use crate::typography::LABEL_CLASS;
 
 const SEPARATOR: &str = " \u{b7} ";
 const ALL_LABEL: &str = "All";
@@ -361,7 +360,7 @@ fn day_view(
         .collect_view();
     view! {
         <section class="space-y-2">
-            <h3 class=LABEL_CLASS>{day}</h3>
+            <h3 class="text-label">{day}</h3>
             <ul class="overflow-hidden rounded-xl border divide-y divide-divider border-edge bg-surface">
                 {rows}
             </ul>

@@ -21,6 +21,9 @@
   --color-divider: var(--color-gray-100);
   --color-focus: var(--color-accent-600);
   --color-row-hover: var(--color-accent-50);
+
+  --spacing-table-row: 2.5rem;
+  --spacing-table-header: 2.25rem;
   --color-chart-1: #2a78d6;
   --color-chart-2: #eb6834;
   --color-chart-3: #1baf7a;
@@ -397,4 +400,12 @@ dialog[open]::backdrop {
     background-color: var(--color-gray-50);
     box-shadow: inset 0 1px 0 0 var(--color-edge);
   }
+}
+
+@utility text-label {
+  @apply text-xs font-medium tracking-wide text-gray-500 uppercase;
+}
+
+@utility form-control {
+  @apply block w-full rounded-lg border border-control-edge bg-surface px-3 py-[var(--control-padding-block,0.4375rem)] text-sm text-gray-900 shadow-sm transition-colors placeholder:text-gray-400 hover:border-control-edge-hover focus:border-focus focus:outline-none focus:ring-1 focus:ring-focus disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-50 disabled:text-gray-500 aria-[invalid=true]:border-red-400 aria-[invalid=true]:focus:border-red-500 aria-[invalid=true]:focus:ring-red-500;
 }

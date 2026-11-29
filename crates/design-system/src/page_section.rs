@@ -1,7 +1,7 @@
 use leptos::prelude::*;
 
 use crate::element_key::ElementKey;
-use crate::typography::{heading_element, HeadingLevel, LABEL_CLASS, SECTION_HEADING_ROW_CLASS};
+use crate::typography::{heading_element, HeadingLevel, SECTION_HEADING_ROW_CLASS};
 
 #[expect(
     clippy::must_use_candidate,
@@ -15,7 +15,7 @@ pub fn PageSection(
     children: Children,
 ) -> impl IntoView {
     let heading_id = format!("page-section-{}-heading", ElementKey::next());
-    let heading = heading_element(heading_level, Some(heading_id.clone()), LABEL_CLASS, title);
+    let heading = heading_element(heading_level, Some(heading_id.clone()), "text-label", title);
     view! {
         <section aria-labelledby=heading_id class="w-full">
             <div class=SECTION_HEADING_ROW_CLASS>
