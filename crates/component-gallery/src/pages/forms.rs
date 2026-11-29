@@ -12,7 +12,7 @@ use leptos::prelude::*;
 
 use super::overlays::PRIORITIES;
 
-const COMBOBOX_CHOICES: [(&str, &str); 5] = [
+pub(crate) const COMBOBOX_CHOICES: [(&str, &str); 5] = [
     ("C00012", "Acme Stone Supply"),
     ("C00187", "Brightline Interiors"),
     ("C00341", "Harbor Tile Company"),
@@ -370,7 +370,7 @@ fn labelled(label: &'static str, control: AnyView) -> AnyView {
     .into_any()
 }
 
-fn matching_customers(search: &str) -> Vec<ComboboxOption> {
+pub(crate) fn matching_customers(search: &str) -> Vec<ComboboxOption> {
     let search = search.to_lowercase();
     COMBOBOX_CHOICES
         .iter()

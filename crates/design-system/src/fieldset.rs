@@ -13,6 +13,7 @@ use crate::element_key::ElementKey;
 pub fn Fieldset(
     #[prop(optional, into)] legend: Option<String>,
     #[prop(optional, into)] disabled: Signal<bool>,
+    #[prop(optional)] columns: FieldsetColumns,
     children: Children,
 ) -> impl IntoView {
     let fieldset_number = ElementKey::next();
@@ -39,10 +40,26 @@ pub fn Fieldset(
             class="space-y-5 min-w-0 motion-safe:transition-opacity data-disabled:opacity-60"
         >
             {legend_view}
-            {children()}
+            <div class=columns.class()>{children()}</div>
         </fieldset>
     }
     .into_any()
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum FieldsetColumns {
+    #[default]
+    One,
+    Two,
+}
+
+impl FieldsetColumns {
+    const fn class(self) -> &'static str {
+        match self {
+            Self::One => "space-y-5",
+            Self::Two => "grid gap-5 sm:grid-cols-2",
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -116,7 +133,11 @@ impl FormErrors {
         }
     }
 
-    fn register(self, key: ElementKey, invalid: Signal<bool>) {
+    pub(crate) fn revealed(self) -> Signal<bool> {
+        self.revealed.into()
+    }
+
+    pub(crate) fn register(self, key: ElementKey, invalid: Signal<bool>) {
         self.fields.update(|fields| fields.push((key, invalid)));
         on_cleanup(move || {
             self.fields
@@ -200,6 +221,7 @@ pub fn Field(
     #[prop(into)] label: String,
     #[prop(optional, into)] description: Option<ViewFn>,
     #[prop(optional, into)] error: Signal<Option<FieldError>>,
+    #[prop(optional)] wide: bool,
     children: Children,
 ) -> impl IntoView {
     let field_number = ElementKey::next();
@@ -228,7 +250,7 @@ pub fn Field(
         }
     });
     view! {
-        <div>
+        <div class=wide.then_some("sm:col-span-2")>
             <label id=label_id for=control_id class="block text-sm font-medium text-gray-900">
                 {label}
             </label>

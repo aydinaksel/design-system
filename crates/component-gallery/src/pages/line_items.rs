@@ -10,6 +10,7 @@ use design_system::{Field, Fieldset, Input, InputKind, Listbox, ListboxOption, T
 use leptos::prelude::*;
 
 const FAKE_SAVE_MILLISECONDS: u64 = 700;
+const LOCKED_MESSAGE: &str = "Choose a customer before adding lines.";
 const THOUSANDTHS_PER_UNIT: u64 = 1000;
 const PENCE_PER_POUND: u64 = 100;
 const DISCONTINUED_STONE: &str = "Discontinued Blue Limestone";
@@ -443,10 +444,14 @@ fn columns() -> Vec<Column<StoneLine>> {
 }
 
 pub(crate) fn line_items() -> AnyView {
-    line_items_editor(RwSignal::new(first_lines()))
+    line_items_editor(RwSignal::new(first_lines()), Signal::stored(true), false)
 }
 
-pub(crate) fn line_items_editor(lines: RwSignal<Vec<StoneLine>>) -> AnyView {
+pub(crate) fn line_items_editor(
+    lines: RwSignal<Vec<StoneLine>>,
+    editable: Signal<bool>,
+    opens_next_line: bool,
+) -> AnyView {
     let rows = Signal::derive(move || Some(Ok(lines.get())));
     let row_key: RowAttribute<StoneLine> = Arc::new(|line: &StoneLine| line.letter.to_string());
     let on_save = Callback::new(
@@ -469,6 +474,9 @@ pub(crate) fn line_items_editor(lines: RwSignal<Vec<StoneLine>>) -> AnyView {
             details=Arc::new(line_details)
             on_save=on_save
             on_delete=on_delete
+            editable=editable
+            opens_next_line=opens_next_line
+            locked_message=LOCKED_MESSAGE
             sticky_first_column=true
         />
     }

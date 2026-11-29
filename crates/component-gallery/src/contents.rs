@@ -8,8 +8,8 @@ use crate::pages::files::FilesPage;
 use crate::pages::quick_filters::QuickFiltersPage;
 use crate::pages::tables::TablesPage;
 use crate::pages::{
-    actions, activity, cell_editing, content, detail_page, forms, line_items, overlays,
-    period_filter, popovers, row_selection,
+    actions, activity, cell_editing, content, detail_page, forms, line_items, new_document,
+    overlays, period_filter, popovers, row_selection,
 };
 
 #[derive(Clone, Copy)]
@@ -282,7 +282,14 @@ const CONTENT: [Entry; 7] = [
     },
 ];
 
-const PAGES: [Entry; 2] = [
+const PAGES: [Entry; 3] = [
+    Entry {
+        href: "/new-document",
+        title: "New Document",
+        summary: "A document's details and lines, created with one button.",
+        glyph: LucideGlyph::FilePlus,
+        presentation: Presentation::Page(new_document::new_document_page),
+    },
     Entry {
         href: "/detail-page",
         title: "Detail Page",

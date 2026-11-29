@@ -308,6 +308,7 @@ pub fn DataTable<Row>(
     #[prop(optional)] selection: Option<RowSelection<Row>>,
     #[prop(optional)] row_replacement: Option<RowReplacement<Row>>,
     #[prop(optional)] trailing_rows: Option<ViewFn>,
+    #[prop(optional, into)] trailing_rows_shown: Signal<bool>,
     #[prop(optional)] hides_row_count: bool,
     /// Asks for the rows again after they failed to load. With it, the
     /// failure state offers Try Again.
@@ -416,6 +417,7 @@ where
                 total_rows
                 pending=refreshing.into()
                 trailing_rows
+                trailing_rows_shown
                 layout
                 calendar
             />
@@ -1311,6 +1313,7 @@ fn TableContents<Row>(
     layout: Layout<Row>,
     calendar: Option<(&'static str, UrlTableQuery)>,
     trailing_rows: Option<ViewFn>,
+    trailing_rows_shown: Signal<bool>,
 ) -> impl IntoView
 where
     Row: Clone + Send + Sync + 'static,
@@ -1320,7 +1323,11 @@ where
     let body_state = ArcMemo::new(move |_| match body_state_reader.current_rows() {
         None => BodyState::Loading,
         Some(Err(_)) if shows_empty_state => BodyState::Failed,
-        Some(Ok(_)) if shows_empty_state && body_state_reader.visible_rows().is_empty() => {
+        Some(Ok(_))
+            if shows_empty_state
+                && !trailing_rows_shown.get()
+                && body_state_reader.visible_rows().is_empty() =>
+        {
             BodyState::Empty
         }
         Some(_) => BodyState::Rows,

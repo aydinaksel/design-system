@@ -14,6 +14,7 @@ use crate::controls::FieldElementIds;
 use crate::dialog::DialogSize;
 use crate::element_key::ElementKey;
 use crate::field_values::missing_value;
+use crate::fieldset::FormErrors;
 use crate::form_dialog::FormDialog;
 use crate::icons;
 use crate::menu::RowActions;
@@ -38,6 +39,7 @@ const OVERRIDE_LABEL: &str = "Override";
 const USE_CALCULATED_LABEL: &str = "Use Calculated";
 const CALCULATED_LABEL: &str = "Calculated";
 const DISCARD_TITLE: &str = "Discard Changes?";
+const OPEN_LINE_MESSAGE: &str = "Save or discard the line you are editing first.";
 const DISCARD_QUESTION: &str = "The line you are editing has changes that are not saved.";
 const DISCARD_LABEL: &str = "Discard Changes";
 const DELETE_QUESTION: &str = "This removes the line from the order.";
@@ -85,6 +87,7 @@ pub struct LineSave<Draft: Send + Sync + 'static> {
     error: RwSignal<Option<String>>,
     rejected: RwSignal<Vec<LineIssue<Draft>>>,
     revealed: RwSignal<bool>,
+    next_line: StoredValue<Option<Callback<()>>>,
 }
 
 impl<Draft: Send + Sync + 'static> Clone for LineSave<Draft> {
@@ -97,8 +100,13 @@ impl<Draft: Send + Sync + 'static> Copy for LineSave<Draft> {}
 
 impl<Draft: Send + Sync + 'static> LineSave<Draft> {
     pub fn succeeded(self) {
+        let saved_new_line = self.editing.get_untracked() == Some(EditTarget::New);
         self.saving.set(false);
         self.editing.set(None);
+        let next_line = self.next_line.get_value().filter(|_| saved_new_line);
+        if let Some(next_line) = next_line {
+            next_line.run(());
+        }
     }
 
     pub fn failed(self, message: impl Into<String>) {
@@ -668,6 +676,23 @@ where
         }
     }
 
+    fn open_next_line_after_saving(&self, new_draft: Arc<dyn Fn() -> Draft + Send + Sync>) {
+        let editor = self.clone();
+        self.save_state
+            .next_line
+            .set_value(Some(Callback::new(move |()| {
+                editor.start(EditTarget::New, new_draft(), EditPlace::Row);
+            })));
+    }
+
+    fn adding_in_row(&self) -> Signal<bool> {
+        let editing = self.editing;
+        let place = self.place;
+        Signal::derive(move || {
+            editing.get() == Some(EditTarget::New) && place.get() == EditPlace::Row
+        })
+    }
+
     fn row_slots(&self, row_key: RowAttribute<Row>) -> (RowReplacement<Row>, ViewFn) {
         let editing = self.editing;
         let place = self.place;
@@ -678,8 +703,10 @@ where
             (editing_this_row && editing_in_row()).then(|| replacing_editor.editing_rows(Some(row)))
         });
         let new_line_editor = self.clone();
+        let adding_in_row = self.adding_in_row();
         let trailing_rows = ViewFn::from(move || {
-            (editing.get() == Some(EditTarget::New) && editing_in_row())
+            adding_in_row
+                .get()
                 .then(|| new_line_editor.editing_rows(None))
         });
         (row_replacement, trailing_rows)
@@ -933,6 +960,7 @@ pub fn LineItems<Row, Draft>(
     /// edited but none can be added.
     #[prop(optional)]
     existing_lines_only: bool,
+    #[prop(optional)] opens_next_line: bool,
     #[prop(optional, into)] empty_message: Signal<String>,
     #[prop(optional)] sticky_first_column: bool,
     #[prop(optional)] search: Search,
@@ -951,6 +979,7 @@ where
         error: RwSignal::new(None),
         rejected,
         revealed: RwSignal::new(false),
+        next_line: StoredValue::new(None),
     };
     let editing = save_state.editing;
     Effect::watch(
@@ -966,12 +995,15 @@ where
     let touched: RwSignal<HashSet<&'static str>> = RwSignal::new(HashSet::new());
     let calculated_keys: RwSignal<HashSet<&'static str>> = RwSignal::new(HashSet::new());
     let revealed = save_state.revealed;
-    let shown_issues = visible_issues(issues, revealed, touched, calculated_keys);
+    let baseline: RwSignal<Option<Draft>> = RwSignal::new(None);
+    let open_line_blocks_form = join_enclosing_form(editing, draft, baseline);
+    let reveal_issues = Signal::derive(move || revealed.get() || open_line_blocks_form.get());
+    let shown_issues = visible_issues(issues, reveal_issues, touched, calculated_keys);
     let without_columns: LineEditor<Row, Draft> = LineEditor {
         columns: Arc::from(Vec::new()),
         editing,
         draft,
-        baseline: RwSignal::new(None),
+        baseline,
         switching: RwSignal::new(None),
         place: RwSignal::new(EditPlace::Row),
         details,
@@ -999,14 +1031,12 @@ where
     let confirming = editor.confirming;
     let discarding_editor = editor.clone();
     let on_discard = Callback::new(move |()| discarding_editor.discard_and_switch());
+    if opens_next_line {
+        editor.open_next_line_after_saving(Arc::clone(&new_draft));
+    }
     let add_button =
         (!existing_lines_only).then(|| editor.add_button(editable, new_draft, add_label));
-    let locked_note = move || {
-        (!editable.get())
-            .then(|| locked_message.clone())
-            .flatten()
-            .map(|message| view! { <p class="text-sm text-gray-500">{message}</p> })
-    };
+    let notes = line_notes(editable, locked_message, open_line_blocks_form);
 
     view! {
         <div>
@@ -1016,13 +1046,14 @@ where
                 row_key=row_key
                 row_replacement=row_replacement
                 trailing_rows=trailing_rows
+                trailing_rows_shown=editor.adding_in_row()
                 empty_message=empty_message
                 hides_row_count=true
                 sticky_first_column=sticky_first_column
                 search=search
                 search_placeholder=search_placeholder
             />
-            <div class="flex gap-3 items-center mt-3 empty:hidden">{add_button} {locked_note}</div>
+            <div class="flex gap-3 items-center mt-3 empty:hidden">{add_button} {notes}</div>
             {line_dialog}
             <ConfirmDialog
                 open=confirming
@@ -1033,6 +1064,50 @@ where
                 on_confirm=on_discard
             />
         </div>
+    }
+    .into_any()
+}
+
+fn join_enclosing_form<Draft: PartialEq + Send + Sync + 'static>(
+    editing: RwSignal<Option<EditTarget>>,
+    draft: RwSignal<Draft>,
+    baseline: RwSignal<Option<Draft>>,
+) -> Signal<bool> {
+    let form_errors = use_context::<FormErrors>();
+    let form_revealed = form_errors.map_or_else(|| Signal::stored(false), FormErrors::revealed);
+    let line_changed = Signal::derive(move || {
+        editing.with(Option::is_some)
+            && baseline.with(|baseline| draft.with(|draft| baseline.as_ref() != Some(draft)))
+    });
+    if let Some(form_errors) = form_errors {
+        form_errors.register(ElementKey::next(), line_changed);
+    }
+    Signal::derive(move || form_revealed.get() && line_changed.get())
+}
+
+fn line_notes(
+    editable: Signal<bool>,
+    locked_message: Option<String>,
+    open_line_blocks_form: Signal<bool>,
+) -> AnyView {
+    let locked_note = move || {
+        (!editable.get())
+            .then(|| locked_message.clone())
+            .flatten()
+            .map(|message| view! { <p class="text-sm text-gray-500">{message}</p> })
+    };
+    let open_line_note = move || {
+        open_line_blocks_form.get().then(|| {
+            view! {
+                <p role="alert" class="text-sm text-red-600">
+                    {OPEN_LINE_MESSAGE}
+                </p>
+            }
+        })
+    };
+    view! {
+        {locked_note}
+        {open_line_note}
     }
     .into_any()
 }
@@ -1055,7 +1130,7 @@ fn current_row_draft<Row: Send + Sync + 'static, Draft>(
 
 fn visible_issues<Draft: Send + Sync + 'static>(
     issues: Signal<Vec<LineIssue<Draft>>>,
-    revealed: RwSignal<bool>,
+    revealed: Signal<bool>,
     touched: RwSignal<HashSet<&'static str>>,
     calculated_keys: RwSignal<HashSet<&'static str>>,
 ) -> Signal<Vec<LineIssue<Draft>>> {

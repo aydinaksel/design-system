@@ -12,6 +12,7 @@ pub mod files;
 pub mod forms;
 pub mod index;
 pub mod line_items;
+pub mod new_document;
 pub mod overlays;
 pub mod period_filter;
 pub mod popovers;

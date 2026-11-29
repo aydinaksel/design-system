@@ -251,7 +251,7 @@ fn files_tab() -> AnyView {
 
 fn tab_content(tab: usize, lines: RwSignal<Vec<StoneLine>>, saved: OrderFields) -> AnyView {
     match tab {
-        1 => line_items_editor(lines),
+        1 => line_items_editor(lines, Signal::stored(true), false),
         2 => activity_feed(),
         3 => files_tab(),
         _ => overview_tab(lines, saved),

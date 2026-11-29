@@ -22,6 +22,7 @@ pub mod date_picker;
 pub mod detail_header;
 pub mod dialog;
 pub mod disclosure;
+pub mod document_form;
 pub mod editing;
 mod element_key;
 pub mod empty_state;
@@ -105,6 +106,7 @@ pub use date_picker::DatePicker;
 pub use detail_header::{DetailHeader, DetailPage, DocumentStatus, IdentifierKind};
 pub use dialog::{use_dialog_close, Dialog, DialogSize};
 pub use disclosure::Disclosure;
+pub use document_form::DocumentForm;
 pub use editing::FieldSave;
 pub use empty_state::EmptyState;
 pub use field_actions::FieldAction;
@@ -114,7 +116,7 @@ pub use field_values::{
 pub use fields::{
     FieldEditor, FieldGrid, FieldRow, FieldSection, HeadingLevel, SaveRejection, SectionEditing,
 };
-pub use fieldset::{Field, FieldError, FieldFix, Fieldset};
+pub use fieldset::{Field, FieldError, FieldFix, Fieldset, FieldsetColumns};
 pub use files::{
     file_arranger, file_cell, file_remover, file_uploader, Arrangement, FileArranger, FileCategory,
     FileGrid, FileKind, FileLayout, FileList, FilePicker, FileRemover, FileSection, FileUploader,
