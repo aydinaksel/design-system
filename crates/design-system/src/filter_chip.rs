@@ -3,18 +3,15 @@ use leptos::prelude::*;
 use crate::button::{button_icon_class, ButtonSize, SHARED_CLASS};
 use crate::icons;
 
-const UNSELECTED_CLASS: &str =
-    "border border-control-edge bg-surface text-gray-700 shadow-sm hover:bg-gray-50";
 pub(crate) const SELECTED_CLASS: &str =
     "border border-accent-300 bg-accent-50 text-accent-700 shadow-sm hover:bg-accent-100";
-const UNSELECTED_COUNT_CLASS: &str = "text-xs font-normal tabular-nums text-gray-500";
 pub(crate) const SELECTED_COUNT_CLASS: &str = "text-xs font-normal tabular-nums text-accent-600";
 
 fn chip_class(selected: bool, size: ButtonSize) -> String {
     let tone = if selected {
         SELECTED_CLASS
     } else {
-        UNSELECTED_CLASS
+        "border border-control-edge bg-surface text-gray-700 shadow-sm hover:bg-gray-50"
     };
     format!("{SHARED_CLASS} {} {tone}", size.class())
 }
@@ -37,7 +34,7 @@ pub fn FilterChip(
             if selected.get() {
                 SELECTED_COUNT_CLASS
             } else {
-                UNSELECTED_COUNT_CLASS
+                "text-xs font-normal tabular-nums text-gray-500"
             }
         };
         view! { <span class=class>{count}</span> }

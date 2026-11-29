@@ -12,12 +12,6 @@ use crate::fields::{
 use crate::tooltip::HelpTerm;
 use crate::typography::{heading_element, HeadingLevel, LABEL_CLASS, SECTION_HEADING_ROW_CLASS};
 
-const CARD_CLASS: &str = "rounded-xl border border-edge bg-surface";
-const FOOTER_CLASS: &str = "flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-b-[calc(var(--radius-xl)-1px)] border-t border-edge bg-gray-50 px-4 py-2";
-const ERROR_CLASS: &str = "text-sm text-red-600";
-const CONTROL_COLUMN_CLASS: &str =
-    "flex min-w-0 flex-1 pb-1.5 pt-1 text-sm @sm:justify-end @sm:py-0";
-const CONTROL_CLASS: &str = "min-w-0 max-w-sm flex-1 text-left";
 const SUBMITTING_LABEL: &str = "Saving\u{2026}";
 const CANCEL_LABEL: &str = "Cancel";
 const FOOTER_BUTTON_SIZE: ButtonSize = ButtonSize::Compact;
@@ -59,7 +53,7 @@ pub fn FormSection(
     let error_text = move || {
         error.get().map(|message| {
             view! {
-                <p role="alert" class=ERROR_CLASS>
+                <p role="alert" class="text-sm text-red-600">
                     {message}
                 </p>
             }
@@ -76,14 +70,14 @@ pub fn FormSection(
         <section aria-labelledby=heading_id class=SECTION_WIDTH_CLASS>
             {heading}
             <form
-                class=CARD_CLASS
+                class="rounded-xl border border-edge bg-surface"
                 novalidate
                 on:submit=move |event: SubmitEvent| {
                     submit_without_reloading(&event, || on_submit.run(()));
                 }
             >
                 <div>{children()}</div>
-                <div class=FOOTER_CLASS>
+                <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-b-[calc(var(--radius-xl)-1px)] border-t border-edge bg-gray-50 px-4 py-2">
                     <div aria-live="polite">{error_text}</div>
                     <div class="ml-auto flex gap-2">
                         {cancel}
@@ -141,8 +135,8 @@ pub fn FormRow(
             >
                 {label_text}
             </label>
-            <div class=CONTROL_COLUMN_CLASS>
-                <div class=CONTROL_CLASS>
+            <div class="flex min-w-0 flex-1 pb-1.5 pt-1 text-sm @sm:justify-end @sm:py-0">
+                <div class="min-w-0 max-w-sm flex-1 text-left">
                     <Provider value=element_ids>{children()}</Provider>
                 </div>
             </div>

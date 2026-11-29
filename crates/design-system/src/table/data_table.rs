@@ -104,28 +104,14 @@ fn sort_direction_label(ascending: bool) -> &'static str {
     }
 }
 
-const SORT_MENU_WIDTH_CLASS: &str = "w-44";
-const HEADER_TRIGGER_CLASS: &str =
-    "group/sort flex h-9 w-full cursor-pointer select-none items-center focus:outline-none";
-const HEADER_LABEL_PILL_CLASS: &str = "-mx-1.5 inline-flex items-center rounded-md px-1.5 py-0.5 group-hover/sort:bg-gray-100 group-aria-expanded/sort:bg-gray-100 group-focus-visible/sort:outline-2 group-focus-visible/sort:outline-offset-2 group-focus-visible/sort:outline-focus";
-pub(super) const FOOTER_ACTION_CLASS: &str = "cursor-pointer rounded-sm hover:underline focus-ring";
-const CLICKABLE_ROW_CLASS: &str = "cursor-pointer hover:bg-row-hover";
-const SELECTABLE_LINK_ROW_CLASS: &str =
-    "cursor-pointer bg-surface hover:bg-row-hover data-selected:bg-accent-50";
-const PICKABLE_ROW_CLASS: &str = "cursor-pointer bg-surface hover:bg-gray-50 data-selected:bg-accent-50 data-selected:hover:bg-accent-100";
 const SELECTION_COLUMN_WIDTH: &str = "2.75rem";
 const SELECTION_CELL_CLASS: &str = "pl-4 pr-0 text-left leading-none";
 const SELECTION_SUMMARY_CLASS: &str = "flex items-center gap-2 text-sm text-gray-500 tabular-nums";
-const SUMMARY_DIVIDER_CLASS: &str = "border-l border-edge pl-4";
 const SELECT_ROW_LABEL: &str = "Select Row";
 const SELECT_EVERY_ROW_LABEL: &str = "Select All Rows";
 const FOOTER_CELL_CLASS: &str = "truncate px-4 text-sm font-semibold tabular-nums text-gray-900";
 const FOOTER_LABEL: &str = "Total";
-const FOOTER_ROW_CLASS: &str =
-    "sticky bottom-0 z-10 bg-gray-50 shadow-[inset_0_1px_0_0_var(--color-edge)]";
 const ROW_IDENTITY_SEPARATOR: char = '\u{1e}';
-const SCROLLER_CLASS: &str = "@container table-scroller w-full max-w-full overflow-auto rounded-xl border border-edge bg-surface text-sm tabular-nums";
-const TABLE_CLASS: &str = "w-full table-fixed";
 const CELL_SEPARATOR: &str = "\u{1f}";
 
 #[derive(Clone, Copy)]
@@ -227,8 +213,6 @@ const CELL_PADDING_WIDTH: &str = "2rem";
 const ACTION_BUTTON_WIDTH: &str = "2rem";
 const ACTION_BUTTON_GAP_WIDTH: &str = "0.125rem";
 const ACTIONS_CELL_PADDING_WIDTH: &str = "1rem";
-const ACTIONS_CELL_PADDING_CLASS: &str = "px-2";
-const CELL_PADDING_CLASS: &str = "px-4";
 
 fn column_width<Row: Send + Sync>(column: &Column<Row>) -> String {
     match column.action_buttons {
@@ -246,22 +230,19 @@ fn column_width<Row: Send + Sync>(column: &Column<Row>) -> String {
 
 fn cell_padding_class<Row: Send + Sync>(column: &Column<Row>) -> &'static str {
     if column.action_buttons > 0 {
-        ACTIONS_CELL_PADDING_CLASS
+        "px-2"
     } else {
-        CELL_PADDING_CLASS
+        "px-4"
     }
 }
-const REFRESH_COVER_CLASS: &str = "absolute z-20 items-center justify-center bg-gray-50";
 
 pub const BODY_HEIGHT_CLASS: &str = "h-[calc(100vh-18rem)]";
 pub(crate) const BODY_MAX_HEIGHT_CLASS: &str = "max-h-[calc(100vh-18rem)]";
 const FILL_COLUMN_CLASS: &str = "sm:flex sm:min-h-0 sm:flex-1 sm:flex-col";
-const FILL_ROW_CLASS: &str = "flex items-start gap-6 sm:min-h-0 sm:flex-1 sm:items-stretch";
-const FILL_HEIGHT_CLASS: &str = "sm:h-auto sm:max-h-none sm:min-h-0 sm:flex-1";
 
 fn fill_class(bounded_class: &str, fill_height: bool) -> String {
     if fill_height {
-        format!("{bounded_class} {FILL_HEIGHT_CLASS}")
+        format!("{bounded_class} sm:h-auto sm:max-h-none sm:min-h-0 sm:flex-1")
     } else {
         bounded_class.to_owned()
     }
@@ -296,7 +277,9 @@ pub(super) fn refresh_cover(pending: Signal<bool>, shape_class: &'static str) ->
             aria-label="Loading"
             class=move || {
                 let visibility = if is_pending(pending) { "flex" } else { "hidden" };
-                format!("{REFRESH_COVER_CLASS} {shape_class} {visibility}")
+                format!(
+                    "absolute z-20 items-center justify-center bg-gray-50 {shape_class} {visibility}",
+                )
             }
         >
             {icons::spinner("h-6 w-6 text-gray-400")}
@@ -749,7 +732,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         };
         view! {
             <tr
-                class=format!("{CLICKABLE_ROW_CLASS} {extra}")
+                class=format!("cursor-pointer hover:bg-row-hover {extra}")
                 data-row-link=""
                 on:click=self.navigation_on_click(target)
             >
@@ -797,7 +780,9 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         let Some(target) = target else {
             return view! {
                 <tr
-                    class=format!("{PICKABLE_ROW_CLASS} {extra_class}")
+                    class=format!(
+                        "cursor-pointer bg-surface hover:bg-gray-50 data-selected:bg-accent-50 data-selected:hover:bg-accent-100 {extra_class}",
+                    )
                     data-selectable-row=""
                     data-selected=selected_marker
                     on:mousedown=move |event: leptos::ev::MouseEvent| {
@@ -819,7 +804,9 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         };
         view! {
             <tr
-                class=format!("{SELECTABLE_LINK_ROW_CLASS} {extra_class}")
+                class=format!(
+                    "cursor-pointer bg-surface hover:bg-row-hover data-selected:bg-accent-50 {extra_class}",
+                )
                 data-row-link=""
                 data-selectable-row=""
                 data-selected=selected_marker
@@ -927,7 +914,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
             return None;
         }
         let class = if follows_row_count {
-            format!("{SELECTION_SUMMARY_CLASS} {SUMMARY_DIVIDER_CLASS}")
+            format!("{SELECTION_SUMMARY_CLASS} border-l border-edge pl-4")
         } else {
             SELECTION_SUMMARY_CLASS.to_owned()
         };
@@ -937,7 +924,9 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                     {format!("{selected_count} selected")}
                     <button
                         type="button"
-                        class=format!("text-accent-600 {FOOTER_ACTION_CLASS}")
+                        class=format!(
+                            "text-accent-600 cursor-pointer rounded-sm hover:underline focus-ring",
+                        )
                         on:click=move |_| selection.clear()
                     >
                         "Clear"
@@ -1103,7 +1092,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         let menu_state = self.clone();
         let menu = move || menu_state.sort_menu(index);
         let trigger_class = format!(
-            "{HEADER_TRIGGER_CLASS} {} {}",
+            "group/sort flex h-9 w-full cursor-pointer select-none items-center focus:outline-none {} {}",
             column.align.justify_class(),
             crate::typography::LABEL_CLASS,
         );
@@ -1117,9 +1106,11 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
             >
                 <Popover align=menu_alignment(column.align)>
                     <PopoverTrigger class=trigger_class>
-                        <span class=HEADER_LABEL_PILL_CLASS>{label}</span>
+                        <span class="-mx-1.5 inline-flex items-center rounded-md px-1.5 py-0.5 group-hover/sort:bg-gray-100 group-aria-expanded/sort:bg-gray-100 group-focus-visible/sort:outline-2 group-focus-visible/sort:outline-offset-2 group-focus-visible/sort:outline-focus">
+                            {label}
+                        </span>
                     </PopoverTrigger>
-                    <PopoverContent class=SORT_MENU_WIDTH_CLASS unpadded=true>
+                    <PopoverContent class="w-44" unpadded=true>
                         {menu.clone()}
                     </PopoverContent>
                 </Popover>
@@ -1248,7 +1239,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         let selection_cell = self.selection.is_some().then(|| view! { <td></td> });
         Some(
             view! {
-                <tfoot class=FOOTER_ROW_CLASS>
+                <tfoot class="sticky bottom-0 z-10 bg-gray-50 shadow-[inset_0_1px_0_0_var(--color-edge)]">
                     <tr>{selection_cell} {cells}</tr>
                 </tfoot>
             }
@@ -1271,7 +1262,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
             "table-frame relative".to_owned()
         };
         let scroller_class = format!(
-            "{SCROLLER_CLASS} {}",
+            "@container table-scroller w-full max-w-full overflow-auto rounded-xl border border-edge bg-surface text-sm tabular-nums {}",
             fill_class(BODY_MAX_HEIGHT_CLASS, self.fill_height)
         );
         let selectable_marker = self.selection.is_some().then_some("");
@@ -1285,7 +1276,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                     data-sticky-actions=sticky_actions_marker
                     data-selectable-rows=selectable_marker
                 >
-                    <table class=TABLE_CLASS>
+                    <table class="w-full table-fixed">
                         <colgroup>{self.column_widths()}</colgroup>
                         <thead class=format!("sticky top-0 z-10 bg-gray-50 {HEADER_RULE_CLASS}")>
                             <tr>{self.header()}</tr>
@@ -1370,7 +1361,7 @@ where
     let (outer_class, row_class, column_class) = if fills {
         (
             FILL_COLUMN_CLASS,
-            FILL_ROW_CLASS,
+            "flex items-start gap-6 sm:min-h-0 sm:flex-1 sm:items-stretch",
             "min-w-0 flex-1 sm:flex sm:min-h-0 sm:flex-col",
         )
     } else {

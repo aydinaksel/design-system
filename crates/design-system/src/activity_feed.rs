@@ -9,23 +9,6 @@ use crate::markdown::{markdown_plain_text, MarkdownText};
 use crate::menu::RowActions;
 use crate::typography::LABEL_CLASS;
 
-const DAYS_CLASS: &str = "space-y-6";
-const DAY_CLASS: &str = "space-y-2";
-const DAY_CARD_CLASS: &str =
-    "divide-y divide-divider overflow-hidden rounded-xl border border-edge bg-surface";
-const OPENABLE_ENTRY_CLASS: &str = "transition-colors hover:bg-row-hover";
-const SUMMARY_CLASS: &str = "flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left";
-const OPEN_BUTTON_CLASS: &str = "flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
-const ICON_TILE_CLASS: &str =
-    "flex size-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-600";
-const EVENT_TILE_CLASS: &str = "flex size-9 shrink-0 items-center justify-center text-gray-400";
-const ICON_CLASS: &str = "size-4";
-const SUBJECT_CLASS: &str = "truncate text-sm font-medium text-gray-900";
-const EVENT_SUBJECT_CLASS: &str = "truncate text-sm text-gray-600";
-const META_CLASS: &str = "shrink-0 text-xs tabular-nums text-gray-500";
-const PREVIEW_CLASS: &str = "mt-0.5 truncate text-sm text-gray-500";
-const BODY_TEXT_CLASS: &str = "whitespace-pre-line text-sm text-gray-700";
-const CHIPS_CLASS: &str = "flex flex-wrap items-center gap-2";
 const SEPARATOR: &str = " \u{b7} ";
 const ALL_LABEL: &str = "All";
 const DELETE_QUESTION: &str = "This removes the entry for everyone.";
@@ -164,7 +147,9 @@ impl ActivityBody {
 
     fn full_view(self) -> AnyView {
         match self {
-            Self::Text(text) => view! { <p class=BODY_TEXT_CLASS>{text}</p> }.into_any(),
+            Self::Text(text) => {
+                view! { <p class="whitespace-pre-line text-sm text-gray-700">{text}</p> }.into_any()
+            }
             Self::Markdown(text) => view! { <MarkdownText text=text /> }.into_any(),
         }
     }
@@ -237,18 +222,18 @@ struct EntryChanges {
 
 fn icon_tile(kind: ActivityKind) -> AnyView {
     let class = if kind == ActivityKind::Event {
-        EVENT_TILE_CLASS
+        "flex size-9 shrink-0 items-center justify-center text-gray-400"
     } else {
-        ICON_TILE_CLASS
+        "flex size-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-600"
     };
-    view! { <div class=class>{icons::icon(kind.glyph(), ICON_CLASS)}</div> }.into_any()
+    view! { <div class=class>{icons::icon(kind.glyph(), "size-4")}</div> }.into_any()
 }
 
 fn summary_view(entry: &ActivityEntry) -> AnyView {
     let subject_class = if entry.kind == ActivityKind::Event {
-        EVENT_SUBJECT_CLASS
+        "truncate text-sm text-gray-600"
     } else {
-        SUBJECT_CLASS
+        "truncate text-sm font-medium text-gray-900"
     };
     let subject = entry.subject.clone();
     let full_subject = entry.subject.clone();
@@ -257,7 +242,7 @@ fn summary_view(entry: &ActivityEntry) -> AnyView {
         .as_ref()
         .map(ActivityBody::preview)
         .filter(|preview| !preview.is_empty())
-        .map(|preview| view! { <p class=PREVIEW_CLASS>{preview}</p> });
+        .map(|preview| view! { <p class="mt-0.5 truncate text-sm text-gray-500">{preview}</p> });
     view! {
         {icon_tile(entry.kind)}
         <div class="min-w-0 flex-1">
@@ -266,7 +251,7 @@ fn summary_view(entry: &ActivityEntry) -> AnyView {
             </p>
             {preview}
         </div>
-        <span class=META_CLASS>{entry.row_meta()}</span>
+        <span class="shrink-0 text-xs tabular-nums text-gray-500">{entry.row_meta()}</span>
     }
     .into_any()
 }
@@ -301,13 +286,13 @@ fn entry_actions(
 fn entry_view(entry: ActivityEntry, opened: RwSignal<Option<ActivityEntry>>) -> AnyView {
     let summary = summary_view(&entry);
     if !entry.opens() {
-        return view! { <li class=SUMMARY_CLASS>{summary}</li> }.into_any();
+        return view! { <li class="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left">{summary}</li> }.into_any();
     }
     view! {
-        <li class=OPENABLE_ENTRY_CLASS>
+        <li class="transition-colors hover:bg-row-hover">
             <button
                 type="button"
-                class=OPEN_BUTTON_CLASS
+                class="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
                 on:click=move |_| opened.set(Some(entry.clone()))
             >
                 {summary}
@@ -374,9 +359,11 @@ fn day_view(
         .map(|entry| entry_view(entry, opened))
         .collect_view();
     view! {
-        <section class=DAY_CLASS>
+        <section class="space-y-2">
             <h3 class=LABEL_CLASS>{day}</h3>
-            <ul class=DAY_CARD_CLASS>{rows}</ul>
+            <ul class="divide-y divide-divider overflow-hidden rounded-xl border border-edge bg-surface">
+                {rows}
+            </ul>
         </section>
     }
     .into_any()
@@ -468,7 +455,7 @@ pub fn ActivityFeed(
             .into_iter()
             .map(|(day, members)| day_view(day, members, opened))
             .collect_view();
-        view! { <div class=DAYS_CLASS>{days}</div> }.into_any()
+        view! { <div class="space-y-6">{days}</div> }.into_any()
     };
     let close_dialog = Callback::new(move |()| opened.set(None));
     let dialog = move || {
@@ -479,7 +466,7 @@ pub fn ActivityFeed(
     view! {
         <div class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class=CHIPS_CLASS>{filter_chips(entries, chosen)}</div>
+                <div class="flex flex-wrap items-center gap-2">{filter_chips(entries, chosen)}</div>
                 <div class="flex items-center gap-2">{actions}</div>
             </div>
             {feed}

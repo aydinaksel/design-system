@@ -10,16 +10,12 @@ use crate::icons;
 use crate::popover::{Popover, PopoverContent, PopoverState, PopoverTrigger};
 use crate::tooltip::Tooltip;
 
-const WEEKDAY_CLASS: &str =
-    "flex h-8 w-9 items-center justify-center text-xs font-medium text-gray-400";
 const MONTH_STEP_CLASS: &str = "cursor-pointer rounded p-1.5 text-gray-600 hover:bg-gray-100";
 const DAY_BUTTON: &str =
     "flex h-9 w-9 items-center justify-center rounded-full text-sm cursor-pointer";
 const DATE_FORMAT: &str = "%Y-%m-%d";
 const DEFAULT_PLACEHOLDER: &str = "Select Date";
 const DEFAULT_CLEAR_LABEL: &str = "Clear Date";
-const INVALID_TRIGGER_CLASS: &str = "border-red-400";
-const TRIGGER_WIDTH_CLASS: &str = "min-w-40";
 
 fn parsed_date(text: &str) -> Option<NaiveDate> {
     NaiveDate::parse_from_str(text.trim(), DATE_FORMAT).ok()
@@ -46,11 +42,11 @@ pub fn DatePicker(
     let selected_date = Signal::derive(move || value.with(|text| parsed_date(text)));
     let trigger_class = Signal::derive(move || {
         let base = format!(
-            "{} {TRIGGER_WIDTH_CLASS}",
+            "{} min-w-40",
             button_class(ButtonTone::Secondary, ButtonSize::Standard)
         );
         if invalid.get() {
-            format!("{base} {INVALID_TRIGGER_CLASS}")
+            format!("{base} border-red-400")
         } else {
             base
         }
@@ -179,7 +175,11 @@ fn CalendarPanel(
                     {icons::icon(icons::LucideGlyph::ChevronRight, "h-4 w-4")}
                 </button>
             </div>
-            <div class="grid grid-cols-7 justify-items-center">{weekday_labels(WEEKDAY_CLASS)}</div>
+            <div class="grid grid-cols-7 justify-items-center">
+                {weekday_labels(
+                    "flex h-8 w-9 items-center justify-center text-xs font-medium text-gray-400",
+                )}
+            </div>
             <div class="grid grid-cols-7 justify-items-center gap-y-0.5">{day_cells}</div>
             <div class="mt-2 flex justify-center border-t border-divider pt-2">
                 <button

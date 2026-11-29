@@ -18,11 +18,7 @@ use crate::popover::{
 };
 use crate::tone::Tone;
 
-const TRIGGER_CLASS: &str = "group -mx-1.5 -my-0.5 inline-flex max-w-[calc(100%+0.75rem)] cursor-pointer items-center rounded-md px-1.5 py-0.5 text-left focus-ring";
-const VALUE_CLASS: &str = "truncate border-b border-dotted border-gray-400 group-hover:border-solid group-hover:border-accent-600 group-hover:text-accent-700";
-const EMPTY_VALUE_CLASS: &str = "text-gray-400 group-hover:text-accent-700";
 const EMPTY_VALUE_LABEL: &str = "+ Add";
-const CONTENT_WIDTH_CLASS: &str = "w-72";
 
 type Display<Value> = Arc<dyn Fn(&Value) -> String + Send + Sync>;
 type EditorView<Value> = Arc<dyn Fn(RwSignal<Value>) -> AnyView + Send + Sync>;
@@ -238,7 +234,7 @@ where
         };
         let trigger_class = Signal::derive(move || {
             format!(
-                "{TRIGGER_CLASS} {}",
+                "group -mx-1.5 -my-0.5 inline-flex max-w-[calc(100%+0.75rem)] cursor-pointer items-center rounded-md px-1.5 py-0.5 text-left focus-ring {}",
                 if flashing.get() {
                     "motion-safe:animate-field-saved"
                 } else {
@@ -249,9 +245,13 @@ where
         let trigger_content = move || {
             let text = displayed_text();
             if text.trim().is_empty() {
-                view! { <span class=EMPTY_VALUE_CLASS>{EMPTY_VALUE_LABEL}</span> }.into_any()
+                view! { <span class="text-gray-400 group-hover:text-accent-700">{EMPTY_VALUE_LABEL}</span> }.into_any()
             } else {
-                view! { <span class=VALUE_CLASS>{text}</span> }.into_any()
+                view! {
+                    <span class="truncate border-b border-dotted border-gray-400 group-hover:border-solid group-hover:border-accent-600 group-hover:text-accent-700">
+                        {text}
+                    </span>
+                }.into_any()
             }
         };
         let description = move || match visible_error.get() {
@@ -283,7 +283,7 @@ where
                 <PopoverTrigger class=trigger_class attr:aria-label=trigger_label>
                     {trigger_content}
                 </PopoverTrigger>
-                <PopoverContent class=CONTENT_WIDTH_CLASS>
+                <PopoverContent class="w-72">
                     <form
                         node_ref=content
                         novalidate

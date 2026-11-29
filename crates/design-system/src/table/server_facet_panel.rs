@@ -33,8 +33,6 @@ impl ServerFacet {
     }
 }
 
-const HEADER_ICON_BUTTON_CLASS: &str =
-    "cursor-pointer rounded p-1 text-gray-400 hover:bg-gray-200 hover:text-gray-700";
 const CLEAR_ALL_SIZE: ButtonSize = ButtonSize::Dense;
 
 fn selected_count(query: UrlTableQuery, column_key: &str) -> usize {
@@ -197,7 +195,7 @@ impl FacetControls {
                             {clear_all_button(self.query)} <Tooltip label="Hide Filters">
                                 <button
                                     type="button"
-                                    class=HEADER_ICON_BUTTON_CLASS
+                                    class="cursor-pointer rounded p-1 text-gray-400 hover:bg-gray-200 hover:text-gray-700"
                                     aria-label="Hide Filters"
                                     on:click=move |_| self.collapsed.set(true)
                                 >

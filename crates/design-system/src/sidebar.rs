@@ -25,18 +25,6 @@ const BEFORE_MATCH_EVENT: &str = "beforematch";
 const ICON_CLASS: &str = "block h-4 w-4 shrink-0";
 const LABEL_CLASS: &str =
     "truncate transition-opacity duration-200 sm:group-data-[rail=true]/sidebar:opacity-0";
-const TOP_BAR_BRAND_CLASS: &str =
-    "whitespace-nowrap text-sm font-semibold tracking-tight text-gray-900";
-const BRAND_CLASS: &str = "absolute left-4 whitespace-nowrap text-sm font-semibold tracking-tight text-gray-900 transition-opacity duration-200 sm:group-data-[rail=true]/sidebar:pointer-events-none sm:group-data-[rail=true]/sidebar:opacity-0";
-const ACTIVE_ITEM_CLASS: &str = "flex items-center gap-3 overflow-hidden whitespace-nowrap rounded-lg p-2 text-sm font-medium bg-gray-100 text-gray-900 focus-ring-inset";
-const INACTIVE_ITEM_CLASS: &str = "flex items-center gap-3 overflow-hidden whitespace-nowrap rounded-lg p-2 text-sm text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus-ring-inset";
-const SECTION_TOGGLE_CLASS: &str = "flex h-7 w-full cursor-pointer items-center justify-between whitespace-nowrap rounded-lg px-2 text-xs font-medium text-gray-500 transition-opacity duration-200 hover:text-gray-900 sm:group-data-[rail=true]/sidebar:pointer-events-none sm:group-data-[rail=true]/sidebar:opacity-0 focus-ring-inset";
-const SECTION_DIVIDER_CLASS: &str = "pointer-events-none absolute inset-x-1 top-1/2 h-px bg-edge opacity-0 transition-opacity duration-200 sm:group-data-[rail=true]/sidebar:opacity-100";
-const USER_TRIGGER_CLASS: &str = "flex w-full cursor-pointer items-center gap-3 overflow-hidden whitespace-nowrap rounded-lg p-2 text-left text-sm text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus-ring-inset";
-const PANEL_CLASS: &str = "flex h-full w-full flex-col border-r border-edge bg-surface";
-const ASIDE_CLASS: &str = "group/sidebar w-52 shrink-0 overflow-hidden bg-surface duration-200 motion-reduce:duration-0 max-sm:hidden sm:h-full sm:transition-[width]";
-const RAIL_WIDTH_CLASS: &str = "sm:w-12";
-const DRAWER_CLASS: &str = "group/sidebar m-0 h-dvh max-h-none w-52 max-w-none border-0 bg-surface p-0 shadow-lg -translate-x-full transition-[translate,display,overlay] transition-discrete duration-150 ease-in backdrop:bg-black/40 open:translate-x-0 open:duration-200 open:ease-out starting:open:-translate-x-full motion-reduce:transition-none";
 
 #[derive(Clone, Copy)]
 struct SidebarState {
@@ -91,8 +79,8 @@ pub fn is_active(pathname: &str, href: &str) -> bool {
 }
 
 fn aside_class(rail: bool) -> String {
-    let width = if rail { RAIL_WIDTH_CLASS } else { "" };
-    format!("{ASIDE_CLASS} {width}")
+    let width = if rail { "sm:w-12" } else { "" };
+    format!("group/sidebar w-52 shrink-0 overflow-hidden bg-surface duration-200 motion-reduce:duration-0 max-sm:hidden sm:h-full sm:transition-[width] {width}")
 }
 
 fn sidebar_id(key: ElementKey) -> String {
@@ -115,7 +103,10 @@ fn PhoneTopBar(drawer_open: RwSignal<bool>, drawer_key: ElementKey) -> impl Into
             >
                 {icons::icon(LucideGlyph::Menu, ICON_CLASS)}
             </button>
-            <A href=brand.home_href attr:class=TOP_BAR_BRAND_CLASS>
+            <A
+                href=brand.home_href
+                attr:class="whitespace-nowrap text-sm font-semibold tracking-tight text-gray-900"
+            >
                 {brand.name}
             </A>
         </div>
@@ -136,7 +127,7 @@ fn PanelHeader(
         <div class="relative flex h-12 shrink-0 items-center border-b border-edge px-2.5">
             <A
                 href=brand.home_href
-                attr:class=BRAND_CLASS
+                attr:class="absolute left-4 whitespace-nowrap text-sm font-semibold tracking-tight text-gray-900 transition-opacity duration-200 sm:group-data-[rail=true]/sidebar:pointer-events-none sm:group-data-[rail=true]/sidebar:opacity-0"
                 attr:tabindex=move || state.rail.get().then_some("-1")
                 on:click=move |_| state.close_drawer()
             >
@@ -213,7 +204,7 @@ pub fn Sidebar(
         let footer = footer.clone();
         view! {
             <Provider value=state>
-                <div class=PANEL_CLASS>
+                <div class="flex h-full w-full flex-col border-r border-edge bg-surface">
                     <PanelHeader state collapsed set_collapsed_cookie aside_key />
                     <nav class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden p-2">
                         {children()}
@@ -241,7 +232,7 @@ pub fn Sidebar(
                     closedby="any"
                     aria-label="Navigation"
                     data-rail="false"
-                    class=DRAWER_CLASS
+                    class="group/sidebar m-0 h-dvh max-h-none w-52 max-w-none border-0 bg-surface p-0 shadow-lg -translate-x-full transition-[translate,display,overlay] transition-discrete duration-150 ease-in backdrop:bg-black/40 open:translate-x-0 open:duration-200 open:ease-out starting:open:-translate-x-full motion-reduce:transition-none"
                     on:cancel=move |event: Event| {
                         event.prevent_default();
                         drawer_open.set(false);
@@ -296,7 +287,7 @@ pub fn NavigationSection(
             <div class="relative">
                 <button
                     type="button"
-                    class=SECTION_TOGGLE_CLASS
+                    class="flex h-7 w-full cursor-pointer items-center justify-between whitespace-nowrap rounded-lg px-2 text-xs font-medium text-gray-500 transition-opacity duration-200 hover:text-gray-900 sm:group-data-[rail=true]/sidebar:pointer-events-none sm:group-data-[rail=true]/sidebar:opacity-0 focus-ring-inset"
                     aria-expanded=move || open().to_string()
                     tabindex=move || state.rail.get().then_some("-1")
                     on:click=move |_| state.toggle_section(key)
@@ -310,7 +301,10 @@ pub fn NavigationSection(
                         }
                     }>{icons::icon(LucideGlyph::ChevronDown, "block h-3.5 w-3.5")}</span>
                 </button>
-                <div class=SECTION_DIVIDER_CLASS aria-hidden="true"></div>
+                <div
+                    class="pointer-events-none absolute inset-x-1 top-1/2 h-px bg-edge opacity-0 transition-opacity duration-200 sm:group-data-[rail=true]/sidebar:opacity-100"
+                    aria-hidden="true"
+                ></div>
             </div>
             <div
                 class="grid transition-[grid-template-rows] duration-200"
@@ -345,9 +339,9 @@ pub fn NavigationItem(
     let pathname = use_location().pathname;
     let class = move || {
         if is_active(&pathname.get(), href) {
-            ACTIVE_ITEM_CLASS
+            "flex items-center gap-3 overflow-hidden whitespace-nowrap rounded-lg p-2 text-sm font-medium bg-gray-100 text-gray-900 focus-ring-inset"
         } else {
-            INACTIVE_ITEM_CLASS
+            "flex items-center gap-3 overflow-hidden whitespace-nowrap rounded-lg p-2 text-sm text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus-ring-inset"
         }
     };
 
@@ -393,7 +387,12 @@ pub fn SidebarUser(
     let in_rail = Signal::derive(move || state.is_some_and(|state| state.rail.get()));
     view! {
         <Tooltip label=tooltip_label side=TooltipSide::Beside enabled=in_rail>
-            {menu(USER_TRIGGER_CLASS, None, content, entries)}
+            {menu(
+                "flex w-full cursor-pointer items-center gap-3 overflow-hidden whitespace-nowrap rounded-lg p-2 text-left text-sm text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus-ring-inset",
+                None,
+                content,
+                entries,
+            )}
         </Tooltip>
     }
     .into_any()

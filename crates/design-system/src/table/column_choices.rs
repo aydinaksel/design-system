@@ -13,10 +13,8 @@ use crate::popover::{Popover, PopoverAlign, PopoverContent, PopoverTrigger};
 use super::column::Column;
 use super::facet_row::CHEVRON_CLASS;
 
-const MENU_WIDTH_CLASS: &str = "w-64";
 const MENU_LABEL: &str = "Columns";
 const SEARCH_PLACEHOLDER: &str = "Search Columns";
-const TRIGGER_ICON_CLASS: &str = "h-4 w-4 shrink-0 opacity-70";
 
 pub type ColumnOverrides = BTreeMap<String, bool>;
 pub type SavedColumnChoices = BTreeMap<String, ColumnOverrides>;
@@ -241,10 +239,10 @@ impl<Row: Send + Sync + 'static> ColumnChoices<Row> {
                     ButtonTone::Secondary,
                     ButtonSize::Standard,
                 )>
-                    {icons::icon(icons::LucideGlyph::Columns3, TRIGGER_ICON_CLASS)} {MENU_LABEL}
-                    {icons::icon(icons::LucideGlyph::ChevronDown, CHEVRON_CLASS)}
+                    {icons::icon(icons::LucideGlyph::Columns3, "h-4 w-4 shrink-0 opacity-70")}
+                    {MENU_LABEL} {icons::icon(icons::LucideGlyph::ChevronDown, CHEVRON_CLASS)}
                 </PopoverTrigger>
-                <PopoverContent class=MENU_WIDTH_CLASS unpadded=true>
+                <PopoverContent class="w-64" unpadded=true>
                     {content.clone()}
                 </PopoverContent>
             </Popover>

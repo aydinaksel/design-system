@@ -9,8 +9,6 @@ use super::scale::ValueFormat;
 use super::{legend, line_key, AxisLabel, ChartSeries, KeyedValue};
 
 const LONGEST_BAR_PERCENT: f64 = 82.0;
-const ROW_CLASS: &str = "group/stack relative grid grid-cols-[minmax(0,11rem)_1fr] items-center gap-3 rounded-sm py-1 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
-const SEGMENT_CLASS: &str = "h-full min-w-px first:rounded-l-[4px] last:rounded-r-[4px] transition-opacity group-hover/stack:opacity-80 group-focus-visible/stack:opacity-80";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum StackMode {
@@ -99,7 +97,10 @@ fn stacked_row(
         .map(|part| {
             view! {
                 <span
-                    class=format!("{SEGMENT_CLASS} {}", part.color.background_class())
+                    class=format!(
+                        "h-full min-w-px first:rounded-l-[4px] last:rounded-r-[4px] transition-opacity group-hover/stack:opacity-80 group-focus-visible/stack:opacity-80 {}",
+                        part.color.background_class(),
+                    )
                     style=format!("flex: {} 1 0", part.value)
                 ></span>
             }
@@ -119,7 +120,7 @@ fn stacked_row(
     });
     view! {
         <div
-            class=ROW_CLASS
+            class="group/stack relative grid grid-cols-[minmax(0,11rem)_1fr] items-center gap-3 rounded-sm py-1 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             tabindex="0"
             on:pointerenter=move |_| hover.show()
             on:pointerleave=move |_| hover.hide()

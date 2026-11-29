@@ -7,10 +7,6 @@ use leptos::prelude::*;
 use crate::element_key::ElementKey;
 use crate::icons;
 
-const PANEL_CLASS: &str = "m-auto w-full rounded-xl border border-edge bg-surface p-5 text-gray-900 shadow-xl scale-95 opacity-0 transition-[opacity,scale,display,overlay] transition-discrete duration-150 ease-in backdrop:bg-gray-900/40 open:scale-100 open:opacity-100 open:duration-200 open:ease-out starting:open:scale-95 starting:open:opacity-0 focus:outline-none motion-reduce:transition-none";
-const CLOSE_BUTTON_CLASS: &str =
-    "cursor-pointer rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600";
-
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DialogSize {
     Small,
@@ -203,7 +199,7 @@ pub fn Dialog(
         view! {
             <button
                 type="button"
-                class=CLOSE_BUTTON_CLASS
+                class="cursor-pointer rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
                 aria-label="Close"
                 on:click=move |_| on_close.run(())
             >
@@ -242,7 +238,10 @@ pub fn Dialog(
             role=alert.then_some("alertdialog")
             aria-labelledby=title_id.get_value()
             aria-describedby=description_id.get_value()
-            class=format!("{PANEL_CLASS} {}", size.panel_class())
+            class=format!(
+                "m-auto w-full rounded-xl border border-edge bg-surface p-5 text-gray-900 shadow-xl scale-95 opacity-0 transition-[opacity,scale,display,overlay] transition-discrete duration-150 ease-in backdrop:bg-gray-900/40 open:scale-100 open:opacity-100 open:duration-200 open:ease-out starting:open:scale-95 starting:open:opacity-0 focus:outline-none motion-reduce:transition-none {}",
+                size.panel_class(),
+            )
             on:cancel=on_cancel
             on:click=on_click
         >

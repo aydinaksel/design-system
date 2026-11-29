@@ -10,10 +10,6 @@ use crate::element_key::ElementKey;
 use crate::native_popover::{LightDismiss, NativePopover, PanelAlignment, PANEL_MOTION_CLASS};
 
 const GAP_PIXELS: u32 = 6;
-const DEFAULT_WIDTH_CLASS: &str = "w-72";
-const PANEL_CLASS: &str = "max-w-[calc(100vw-1rem)] whitespace-normal rounded-xl border border-edge bg-surface text-left text-sm text-gray-900 shadow-lg focus:outline-none";
-const PADDED_PANEL_CLASS: &str = "p-3";
-const UNPADDED_PANEL_CLASS: &str = "overflow-hidden";
 const AUTOFOCUS_SELECTOR: &str = "[data-autofocus]";
 const TABBABLE_SELECTOR: &str = "a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
@@ -252,18 +248,14 @@ pub fn PopoverTrigger(
 
 #[component]
 pub fn PopoverContent(
-    #[prop(into, default = Signal::stored(DEFAULT_WIDTH_CLASS.to_owned()))] class: Signal<String>,
+    #[prop(into, default = Signal::stored("w-72".to_owned()))] class: Signal<String>,
     #[prop(optional)] unpadded: bool,
     children: ChildrenFn,
 ) -> impl IntoView {
     let Some(context) = use_context::<PopoverContext>() else {
         return ().into_any();
     };
-    let padding_class = if unpadded {
-        UNPADDED_PANEL_CLASS
-    } else {
-        PADDED_PANEL_CLASS
-    };
+    let padding_class = if unpadded { "overflow-hidden" } else { "p-3" };
     let state = context.state;
     let popover = state.popover;
     let on_keydown = move |event: KeyboardEvent| {
@@ -302,7 +294,10 @@ pub fn PopoverContent(
             aria-labelledby=move || state.titled.get().then(|| state.title_id())
             aria-describedby=move || state.described.get().then(|| state.description_id())
             class=move || {
-                format!("{PANEL_CLASS} {PANEL_MOTION_CLASS} {padding_class} {}", class.get())
+                format!(
+                    "max-w-[calc(100vw-1rem)] whitespace-normal rounded-xl border border-edge bg-surface text-left text-sm text-gray-900 shadow-lg focus:outline-none {PANEL_MOTION_CLASS} {padding_class} {}",
+                    class.get(),
+                )
             }
             style=popover.panel_style(GAP_PIXELS)
             on:keydown=on_keydown

@@ -3,10 +3,6 @@ use leptos::prelude::*;
 use crate::controls::{field_control_id, field_description_id, field_label_id};
 use crate::element_key::ElementKey;
 
-const RADIO_CLASS: &str = "mt-0.5 size-4 shrink-0 cursor-pointer appearance-none rounded-full border border-control-edge bg-surface transition-all hover:border-control-edge-hover checked:border-[5px] checked:border-accent-600 checked:hover:border-accent-700 focus-ring disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:checked:border-control-edge motion-reduce:transition-none";
-const OPTION_LABEL_CLASS: &str = "block text-sm font-medium text-gray-900";
-const OPTION_DESCRIPTION_CLASS: &str = "block text-xs text-gray-500";
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RadioOption {
     pub value: String,
@@ -98,7 +94,7 @@ pub fn RadioGroup(
                 let option_disabled = option.disabled;
                 let description = option.description.map(|description| {
                     view! {
-                        <span id=description_id.clone() class=OPTION_DESCRIPTION_CLASS>
+                        <span id=description_id.clone() class="block text-xs text-gray-500">
                             {description}
                         </span>
                     }
@@ -110,13 +106,15 @@ pub fn RadioGroup(
                             name=name.clone()
                             value=option.value
                             aria-describedby=description_id.clone()
-                            class=RADIO_CLASS
+                            class="mt-0.5 size-4 shrink-0 cursor-pointer appearance-none rounded-full border border-control-edge bg-surface transition-all hover:border-control-edge-hover checked:border-[5px] checked:border-accent-600 checked:hover:border-accent-700 focus-ring disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:checked:border-control-edge motion-reduce:transition-none"
                             prop:checked=move || selected.with(|current| *current == checked_value)
                             prop:disabled=move || disabled.get() || option_disabled
                             on:change=move |_| selected.set(value.clone())
                         />
                         <span class="min-w-0">
-                            <span class=OPTION_LABEL_CLASS>{option.label}</span>
+                            <span class="block text-sm font-medium text-gray-900">
+                                {option.label}
+                            </span>
                             {description}
                         </span>
                     </label>

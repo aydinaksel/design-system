@@ -23,44 +23,24 @@ use super::cell_value::Align;
 use super::column::Column;
 use super::data_table::{DataTable, RowAttribute, RowReplacement, Search};
 
-const HINT_CLASS: &str = "mt-1.5 text-xs text-gray-500 empty:hidden";
 const ACTIONS_KEY: &str = "actions";
-const EDITING_ROW_CLASS: &str = "bg-accent-50/40 [--control-padding-block:0.3125rem]";
-const EDITING_CELL_CLASS: &str = "px-1 py-1 align-top";
-const RIGHT_ALIGNED_EDITING_CLASS: &str = "[&_input]:text-right [&_.line-shown]:justify-end [&_.line-calculated]:flex-row-reverse [&_.line-calculated]:justify-start [&_.line-overridden]:flex-row-reverse";
-const STATIC_CELL_CLASS: &str = "truncate px-4 py-2.5 align-top text-gray-700";
 const ISSUES_TINT_CLASS: &str =
     "bg-[color-mix(in_srgb,var(--color-accent-50)_40%,var(--color-surface))]";
-const ISSUES_CLASS: &str = "space-y-2 px-4 pb-4 pt-3";
-const PINNED_ISSUES_CLASS: &str = "sticky left-(--sticky-column-width) max-w-[calc(100cqw-var(--sticky-column-width))] space-y-2 px-4 pb-4 pt-3";
 const ISSUE_CLASS: &str = "flex items-start gap-1.5 text-xs text-red-600";
-const ISSUE_ICON_CLASS: &str = "mt-px h-3.5 w-3.5 shrink-0";
-const CALCULATED_CLASS: &str =
-    "line-calculated flex h-8 items-center justify-between gap-1 px-3 text-sm tabular-nums";
-const OVERRIDDEN_CLASS: &str = "line-overridden flex items-center gap-1";
-const CALCULATED_VALUE_CLASS: &str = "text-gray-500";
-const SHOWN_CLASS: &str =
-    "line-shown flex h-8 items-center px-3 text-sm tabular-nums text-gray-900";
 const ICON_CLASS: &str = "h-4 w-4";
-const SAVE_ICON_CLASS: &str = "h-4 w-4 text-accent-600";
 const ACTION_SIZE: ButtonSize = ButtonSize::Compact;
 const FIX_SIZE: ButtonSize = ButtonSize::Dense;
 const ADD_SIZE: ButtonSize = ButtonSize::Compact;
 const SAVE_LABEL: &str = "Save Line";
 const CANCEL_LABEL: &str = "Cancel";
 const MORE_LABEL: &str = "More";
-const MORE_ICON_CLASS: &str = "h-4 w-4 text-gray-500";
-const DIALOG_FIELDS_CLASS: &str = "grid gap-4 sm:grid-cols-2";
-const DIALOG_LABEL_CLASS: &str = "block text-sm font-medium text-gray-900";
 const EDIT_LINE_TITLE: &str = "Edit Line";
-const DIALOG_ISSUES_CLASS: &str = "space-y-2 rounded-lg bg-accent-50/40 p-3";
 const OVERRIDE_LABEL: &str = "Override";
 const USE_CALCULATED_LABEL: &str = "Use Calculated";
 const CALCULATED_LABEL: &str = "Calculated";
 const DISCARD_TITLE: &str = "Discard Changes?";
 const DISCARD_QUESTION: &str = "The line you are editing has changes that are not saved.";
 const DISCARD_LABEL: &str = "Discard Changes";
-const ACTIONS_CELL_CLASS: &str = "px-2 py-1 align-top";
 const DELETE_QUESTION: &str = "This removes the line from the order.";
 const NOT_CALCULATED: &str = "\u{2014}";
 
@@ -215,7 +195,11 @@ impl<Draft: Clone + Send + Sync + 'static> LineForm<Draft> {
 
     #[must_use]
     pub fn shown(&self, key: &'static str, value: Signal<String>) -> LineCell {
-        let view = view! { <div class=SHOWN_CLASS>{move || value.get()}</div> };
+        let view = view! {
+            <div class="line-shown flex h-8 items-center px-3 text-sm tabular-nums text-gray-900">
+                {move || value.get()}
+            </div>
+        };
         (key, view.into_any())
     }
 
@@ -238,7 +222,10 @@ impl<Draft: Clone + Send + Sync + 'static> LineForm<Draft> {
         let override_class = icon_button_class(ButtonTone::Ghost, ButtonSize::Dense);
         let reset_class = override_class.clone();
         let view = view! {
-            <div class=OVERRIDDEN_CLASS class:hidden=move || !overridden.get()>
+            <div
+                class="line-overridden flex items-center gap-1"
+                class:hidden=move || !overridden.get()
+            >
                 <div class="min-w-0 flex-1">{control}</div>
                 <Tooltip label=USE_CALCULATED_LABEL>
                     <button
@@ -251,9 +238,12 @@ impl<Draft: Clone + Send + Sync + 'static> LineForm<Draft> {
                     </button>
                 </Tooltip>
             </div>
-            <div class=CALCULATED_CLASS class:hidden=move || overridden.get()>
+            <div
+                class="line-calculated flex h-8 items-center justify-between gap-1 px-3 text-sm tabular-nums"
+                class:hidden=move || overridden.get()
+            >
                 <Tooltip label=CALCULATED_LABEL>
-                    <span class=CALCULATED_VALUE_CLASS>
+                    <span class="text-gray-500">
                         {move || calculated.get().unwrap_or_else(|| NOT_CALCULATED.to_owned())}
                     </span>
                 </Tooltip>
@@ -302,7 +292,7 @@ impl<Draft: Clone + Send + Sync + 'static> LineForm<Draft> {
         };
         let hint_view = hint.zip(hint_id).map(|(hint, id)| {
             view! {
-                <p id=id class=HINT_CLASS>
+                <p id=id class="mt-1.5 text-xs text-gray-500 empty:hidden">
                     {move || hint.run()}
                 </p>
             }
@@ -365,7 +355,7 @@ fn issue_view<Draft: Send + Sync + 'static>(
     view! {
         <div class="space-y-1.5">
             <p class=ISSUE_CLASS>
-                {icons::icon(icons::LucideGlyph::TriangleAlert, ISSUE_ICON_CLASS)}
+                {icons::icon(icons::LucideGlyph::TriangleAlert, "mt-px h-3.5 w-3.5 shrink-0")}
                 <span>{message}</span>
             </p>
             {has_fixes.then(|| view! { <div class="flex flex-wrap gap-1.5">{fixes}</div> })}
@@ -543,7 +533,7 @@ where
                         on:mousedown=|event: MouseEvent| event.prevent_default()
                         on:click=move |_| mover.move_to_dialog()
                     >
-                        {icons::icon(icons::LucideGlyph::Ellipsis, MORE_ICON_CLASS)}
+                        {icons::icon(icons::LucideGlyph::Ellipsis, "h-4 w-4 text-gray-500")}
                     </button>
                 </Tooltip>
             }
@@ -553,7 +543,7 @@ where
             if saving.get() {
                 icons::spinner(ICON_CLASS)
             } else {
-                icons::icon(icons::LucideGlyph::Check, SAVE_ICON_CLASS)
+                icons::icon(icons::LucideGlyph::Check, "h-4 w-4 text-accent-600")
             }
         };
         view! {
@@ -593,19 +583,23 @@ where
         saved: Option<&Row>,
     ) -> AnyView {
         if column.key == ACTIONS_KEY {
-            return view! { <td class=ACTIONS_CELL_CLASS>{self.save_controls()}</td> }.into_any();
+            return view! { <td class="px-2 py-1 align-top">{self.save_controls()}</td> }
+                .into_any();
         }
         let position = cells.iter().position(|(key, _)| *key == column.key);
         if let Some((_, cell)) = position.map(|index| cells.swap_remove(index)) {
             let alignment = match column.align {
-                Align::Right => RIGHT_ALIGNED_EDITING_CLASS,
+                Align::Right => "[&_input]:text-right [&_.line-shown]:justify-end [&_.line-calculated]:flex-row-reverse [&_.line-calculated]:justify-start [&_.line-overridden]:flex-row-reverse",
                 Align::Left | Align::Center => "",
             };
-            let class = format!("{EDITING_CELL_CLASS} {alignment}");
+            let class = format!("px-1 py-1 align-top {alignment}");
             return view! { <td class=class>{cell}</td> }.into_any();
         }
         let content = saved.map_or_else(missing_value, |row| (column.render)(row));
-        let class = format!("{STATIC_CELL_CLASS} {}", column.align.text_class());
+        let class = format!(
+            "truncate px-4 py-2.5 align-top text-gray-700 {}",
+            column.align.text_class()
+        );
         view! { <td class=class>{content}</td> }.into_any()
     }
 
@@ -638,7 +632,7 @@ where
                 let (_, cell) = cells.swap_remove(index);
                 Some(view! {
                     <div>
-                        <p aria-hidden="true" class=DIALOG_LABEL_CLASS>
+                        <p aria-hidden="true" class="block text-sm font-medium text-gray-900">
                             {column.header}
                         </p>
                         <div class="mt-1.5">{cell}</div>
@@ -664,7 +658,7 @@ where
                     })
                     .collect_view();
                 view! {
-                    <div role="alert" class=DIALOG_ISSUES_CLASS>
+                    <div role="alert" class="space-y-2 rounded-lg bg-accent-50/40 p-3">
                         {issue_views}
                     </div>
                 }
@@ -722,7 +716,7 @@ where
                 error=save_state.error
                 submit_label=SAVE_LABEL
             >
-                <div class=DIALOG_FIELDS_CLASS>{fields}</div>
+                <div class="grid gap-4 sm:grid-cols-2">{fields}</div>
                 {details}
                 {issues}
             </FormDialog>
@@ -743,9 +737,9 @@ where
         };
         let column_count = spanned_columns.to_string();
         let issues_class = if frozen {
-            PINNED_ISSUES_CLASS
+            "sticky left-(--sticky-column-width) max-w-[calc(100cqw-var(--sticky-column-width))] space-y-2 px-4 pb-4 pt-3"
         } else {
-            ISSUES_CLASS
+            "space-y-2 px-4 pb-4 pt-3"
         };
         move || {
             let listed = issues.get();
@@ -803,7 +797,12 @@ where
         };
         let cells = untrack(|| self.editing_cells(saved));
         view! {
-            <tr node_ref=row class=EDITING_ROW_CLASS data-line-editor="" on:keydown=on_keydown>
+            <tr
+                node_ref=row
+                class="bg-accent-50/40 [--control-padding-block:0.3125rem]"
+                data-line-editor=""
+                on:keydown=on_keydown
+            >
                 {cells}
             </tr>
             {self.issues_row()}

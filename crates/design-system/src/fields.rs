@@ -33,8 +33,6 @@ type PendingNavigation = StoredValue<Option<SendWrapper<HtmlAnchorElement>>>;
 type AfterDiscard = StoredValue<Option<Callback<()>>>;
 
 pub(crate) const SECTION_WIDTH_CLASS: &str = "@container w-full max-w-xl";
-const FIELD_GRID_CLASS: &str =
-    "grid items-start gap-6 grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]";
 pub(crate) const LABEL_COLUMN_CLASS: &str = "pt-1.5 text-sm text-gray-500 @sm:w-48 @sm:shrink-0";
 pub(crate) const ALIGNED_WITH_CONTROL_TEXT_CLASS: &str = "@sm:py-2";
 pub(crate) const ROW_CLASS: &str = "relative flex flex-col px-4 py-1.5 first:rounded-t-[calc(var(--radius-xl)-1px)] after:pointer-events-none after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-divider last:after:hidden @sm:flex-row @sm:items-center @sm:gap-4 motion-safe:transition-colors";
@@ -218,7 +216,13 @@ struct EditingScope(RwSignal<Option<ActiveEditor>>);
 )]
 #[component]
 pub fn FieldGrid(children: Children) -> impl IntoView {
-    let grid = move || view! { <div class=FIELD_GRID_CLASS>{children()}</div> };
+    let grid = move || {
+        view! {
+            <div class="grid items-start gap-6 grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]">
+                {children()}
+            </div>
+        }
+    };
     if use_context::<EditingScope>().is_some() {
         return grid().into_any();
     }
@@ -630,8 +634,6 @@ fn status_view(state: RwSignal<SectionState>, announcement: String) -> impl Into
     }
 }
 
-const SECTION_LOADING_HEIGHT_CLASS: &str = "h-48";
-
 #[expect(
     clippy::too_many_lines,
     reason = "one widget: the header, the rows, the footer and the saving overlay share the edit state"
@@ -770,9 +772,7 @@ pub fn FieldSection(
             on:keydown=on_keydown
         >
             {heading}
-            {move || {
-                loading.get().then(|| view! { <LoadingState class=SECTION_LOADING_HEIGHT_CLASS /> })
-            }}
+            {move || { loading.get().then(|| view! { <LoadingState class="h-48" /> }) }}
             <form class=card_class novalidate on:submit=on_submit>
                 <div class="relative">
                     <dl

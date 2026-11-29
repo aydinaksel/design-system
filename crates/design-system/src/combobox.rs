@@ -23,12 +23,7 @@ use crate::tooltip::Tooltip;
 const LIGHT_DISMISS: LightDismiss = LightDismiss::Off;
 const DEBOUNCE_MILLISECONDS: f64 = 300.0;
 const MINIMUM_SEARCH_CHARS: usize = 2;
-const OPTION_CLASS: &str =
-    "flex cursor-pointer items-baseline justify-between gap-4 rounded-lg px-3 py-1.5 text-gray-700";
-const HIGHLIGHTED_OPTION_CLASS: &str = "flex cursor-pointer items-baseline justify-between gap-4 rounded-lg bg-gray-100 px-3 py-1.5 text-gray-900";
 const MESSAGE_CLASS: &str = "px-3 py-1.5 text-gray-500";
-const GROUP_HEADING_CLASS: &str = "px-3 pb-1 pt-1.5 text-xs font-medium text-gray-500";
-const GROUP_SEPARATOR_CLASS: &str = "my-1 h-px bg-edge";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ComboboxOption {
@@ -588,7 +583,11 @@ pub fn Combobox(
                         role="option"
                         aria-selected=move || is_highlighted().to_string()
                         class=move || {
-                            if is_highlighted() { HIGHLIGHTED_OPTION_CLASS } else { OPTION_CLASS }
+                            if is_highlighted() {
+                                "flex cursor-pointer items-baseline justify-between gap-4 rounded-lg bg-gray-100 px-3 py-1.5 text-gray-900"
+                            } else {
+                                "flex cursor-pointer items-baseline justify-between gap-4 rounded-lg px-3 py-1.5 text-gray-700"
+                            }
                         }
                         on:mousemove=move |_| {
                             if highlighted.get_untracked() != Some(index) {
@@ -620,11 +619,14 @@ pub fn Combobox(
             .enumerate()
             .map(|(position, group)| {
                 let separator = (position > 0).then(|| {
-                    view! { <div aria-hidden="true" class=GROUP_SEPARATOR_CLASS></div> }
+                    view! { <div aria-hidden="true" class="my-1 h-px bg-edge"></div> }
                 });
                 let heading_view = group.heading.clone().map(|heading| {
                     view! {
-                        <div aria-hidden="true" class=GROUP_HEADING_CLASS>
+                        <div
+                            aria-hidden="true"
+                            class="px-3 pb-1 pt-1.5 text-xs font-medium text-gray-500"
+                        >
                             {heading}
                         </div>
                     }

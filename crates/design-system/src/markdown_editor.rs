@@ -12,16 +12,8 @@ use crate::icons;
 use crate::markdown::MarkdownText;
 use crate::tooltip::Tooltip;
 
-const EDITOR_CLASS: &str = "rounded-lg border border-control-edge bg-surface shadow-sm focus-within:border-focus focus-within:ring-1 focus-within:ring-focus";
-const TOOLBAR_CLASS: &str =
-    "flex items-center justify-between gap-2 border-b border-divider px-1.5 py-1";
-const TEXTAREA_CLASS: &str = "block field-sizing-content min-h-40 max-h-96 w-full resize-y supports-[field-sizing:content]:resize-none rounded-b-lg border-0 bg-transparent px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-0";
-const PREVIEW_CLASS: &str = "min-h-40 px-3 py-2";
-const EMPTY_PREVIEW_CLASS: &str = "text-sm text-gray-400";
 const EMPTY_PREVIEW: &str = "Nothing to preview yet.";
-const ACTIVE_MODE_CLASS: &str = "bg-gray-100 text-gray-900";
 const MODE_SIZE: ButtonSize = ButtonSize::Dense;
-const FORMAT_ICON_CLASS: &str = "h-4 w-4";
 #[cfg(any(feature = "hydrate", test))]
 const LINK_PLACEHOLDER_TEXT: &str = "link";
 #[cfg(any(feature = "hydrate", test))]
@@ -150,7 +142,7 @@ fn mode_button(
     let class = move || {
         let base = button_class(ButtonTone::Subtle, MODE_SIZE);
         if active.get() {
-            format!("{base} {ACTIVE_MODE_CLASS}")
+            format!("{base} bg-gray-100 text-gray-900")
         } else {
             base
         }
@@ -181,7 +173,7 @@ fn formatting_buttons(textarea: NodeRef<Textarea>, value: RwSignal<String>) -> A
                         on:mousedown=|event| event.prevent_default()
                         on:click=move |_| apply_formatting(textarea, value, formatting)
                     >
-                        {icons::icon(formatting.glyph(), FORMAT_ICON_CLASS)}
+                        {icons::icon(formatting.glyph(), "h-4 w-4")}
                     </button>
                 </Tooltip>
             }
@@ -208,14 +200,14 @@ pub fn MarkdownEditor(
     let writing = Signal::derive(move || !previewing.get());
     let preview = move || {
         if value.with(|text| text.trim().is_empty()) {
-            view! { <p class=EMPTY_PREVIEW_CLASS>{EMPTY_PREVIEW}</p> }.into_any()
+            view! { <p class="text-sm text-gray-400">{EMPTY_PREVIEW}</p> }.into_any()
         } else {
             view! { <MarkdownText text=value /> }.into_any()
         }
     };
     view! {
-        <div class=EDITOR_CLASS>
-            <div class=TOOLBAR_CLASS>
+        <div class="rounded-lg border border-control-edge bg-surface shadow-sm focus-within:border-focus focus-within:ring-1 focus-within:ring-focus">
+            <div class="flex items-center justify-between gap-2 border-b border-divider px-1.5 py-1">
                 <div class="flex items-center gap-1">
                     {mode_button("Write", writing, move || previewing.set(false))}
                     {mode_button("Preview", previewing.into(), move || previewing.set(true))}
@@ -229,7 +221,7 @@ pub fn MarkdownEditor(
                 id=field_control_id()
                 aria-describedby=field_description_id()
                 aria-invalid=move || invalid.get().to_string()
-                class=TEXTAREA_CLASS
+                class="block field-sizing-content min-h-40 max-h-96 w-full resize-y supports-[field-sizing:content]:resize-none rounded-b-lg border-0 bg-transparent px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-0"
                 class:hidden=move || previewing.get()
                 placeholder=placeholder
                 prop:value=move || value.get()
@@ -237,7 +229,7 @@ pub fn MarkdownEditor(
                 on:change=move |event: Event| on_user_validity(&event)
                 on:blur=while_mounted(move |event: FocusEvent| on_leave(&event))
             ></textarea>
-            <div class=PREVIEW_CLASS class:hidden=move || !previewing.get()>
+            <div class="min-h-40 px-3 py-2" class:hidden=move || !previewing.get()>
                 {preview}
             </div>
         </div>

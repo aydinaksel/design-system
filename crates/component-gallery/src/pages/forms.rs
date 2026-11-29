@@ -92,7 +92,6 @@ const STONE_COLORS: [&str; 12] = [
     "Beige", "Black", "Blue", "Brown", "Cream", "Green", "Grey", "Gold", "Pink", "Red", "Silver",
     "White",
 ];
-const MULTI_SELECT_PANEL_CLASS: &str = "w-64 rounded-xl border border-edge bg-surface";
 
 fn multi_select_list(label: &'static str, options: Vec<MultiSelectOption>) -> AnyView {
     let selected = RwSignal::new(BTreeSet::new());
@@ -104,7 +103,7 @@ fn multi_select_list(label: &'static str, options: Vec<MultiSelectOption>) -> An
         });
     });
     view! {
-        <div class=MULTI_SELECT_PANEL_CLASS>
+        <div class="w-64 rounded-xl border border-edge bg-surface">
             <MultiSelectList
                 options=Signal::stored(options)
                 selected=selected

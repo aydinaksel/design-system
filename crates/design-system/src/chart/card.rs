@@ -13,14 +13,11 @@ pub struct ChartMetric {
     pub color: ChartColor,
 }
 
-const METRIC_CLASS: &str = "flex flex-1 cursor-pointer flex-col justify-center gap-1 border-t border-edge px-6 py-4 text-left transition-colors even:border-l hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus aria-pressed:bg-gray-50 sm:border-t-0 sm:border-l sm:px-8 sm:py-6";
-const TITLE_CLASS: &str = "text-base font-semibold text-gray-900";
-
 fn metric_button(index: usize, metric: ChartMetric, selected: RwSignal<usize>) -> impl IntoView {
     view! {
         <button
             type="button"
-            class=METRIC_CLASS
+            class="flex flex-1 cursor-pointer flex-col justify-center gap-1 border-t border-edge px-6 py-4 text-left transition-colors even:border-l hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus aria-pressed:bg-gray-50 sm:border-t-0 sm:border-l sm:px-8 sm:py-6"
             aria-pressed=move || (selected.get() == index).to_string()
             on:click=move |_| selected.set(index)
         >
@@ -120,7 +117,12 @@ pub fn ChartCard(
         >
             <header class="flex flex-col items-stretch border-b border-edge sm:flex-row">
                 <div class="flex flex-1 flex-col justify-center gap-1 px-6 py-4">
-                    {heading_element(heading_level, Some(heading_id), TITLE_CLASS, title)}
+                    {heading_element(
+                        heading_level,
+                        Some(heading_id),
+                        "text-base font-semibold text-gray-900",
+                        title,
+                    )}
                     {subtitle
                         .map(|text| {
                             view! {

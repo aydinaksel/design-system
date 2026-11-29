@@ -1,18 +1,12 @@
 use lepticons::{Icon, LucideGlyph};
 use leptos::prelude::*;
 
-const BOX_CLASS: &str = "peer size-4 cursor-pointer appearance-none rounded border border-control-edge bg-surface transition-colors hover:border-control-edge-hover checked:border-accent-600 checked:bg-accent-600 checked:hover:border-accent-700 checked:hover:bg-accent-700 focus-ring disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:checked:border-control-edge disabled:checked:bg-gray-300";
-const TICK_CLASS: &str =
-    "pointer-events-none absolute size-3 text-white invisible peer-checked:visible";
 const TICK_STROKE_WIDTH: &str = "3.5";
 const MARK_CLASS: &str =
     "inline-flex size-4 shrink-0 items-center justify-center rounded border transition-colors";
 const UNCHECKED_MARK_CLASS: &str = "border-control-edge bg-surface";
 const CHECKED_MARK_CLASS: &str = "border-accent-600 bg-accent-600";
 const MARK_TICK_CLASS: &str = "size-3 text-white";
-const MIXED_BAR_CLASS: &str = "h-0.5 w-2 rounded-full bg-white";
-const CHECK_BUTTON_CLASS: &str =
-    "inline-flex size-4 cursor-pointer items-center justify-center rounded align-middle focus-ring";
 
 pub(crate) fn checkbox_mark(checked: Signal<bool>) -> AnyView {
     let class = move || {
@@ -70,7 +64,7 @@ impl CheckState {
     fn mark(self) -> Option<AnyView> {
         match self {
             Self::Unchecked => None,
-            Self::Mixed => Some(view! { <span class=MIXED_BAR_CLASS></span> }.into_any()),
+            Self::Mixed => Some(view! { <span class="h-0.5 w-2 rounded-full bg-white"></span> }.into_any()),
             Self::Checked => Some(
                 view! { <Icon glyph=LucideGlyph::Check class=MARK_TICK_CLASS stroke_width=TICK_STROKE_WIDTH /> }
                     .into_any(),
@@ -90,7 +84,7 @@ pub(crate) fn check_button(
             role="checkbox"
             aria-checked=move || state.get().spoken()
             aria-label=label
-            class=CHECK_BUTTON_CLASS
+            class="inline-flex size-4 cursor-pointer items-center justify-center rounded align-middle focus-ring"
             on:click=on_click
         >
             <span
@@ -120,12 +114,16 @@ pub fn Checkbox(
         <span class="relative inline-flex size-4 shrink-0 items-center justify-center">
             <input
                 type="checkbox"
-                class=BOX_CLASS
+                class="peer size-4 cursor-pointer appearance-none rounded border border-control-edge bg-surface transition-colors hover:border-control-edge-hover checked:border-accent-600 checked:bg-accent-600 checked:hover:border-accent-700 checked:hover:bg-accent-700 focus-ring disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:checked:border-control-edge disabled:checked:bg-gray-300"
                 prop:checked=move || checked.get()
                 prop:disabled=move || disabled.get()
                 on:change=move |_| on_toggle.run(())
             />
-            <Icon glyph=LucideGlyph::Check class=TICK_CLASS stroke_width=TICK_STROKE_WIDTH />
+            <Icon
+                glyph=LucideGlyph::Check
+                class="pointer-events-none absolute size-3 text-white invisible peer-checked:visible"
+                stroke_width=TICK_STROKE_WIDTH
+            />
         </span>
     }
     .into_any()

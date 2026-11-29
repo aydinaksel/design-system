@@ -6,8 +6,6 @@ use super::scale::ValueFormat;
 use super::{AxisLabel, ChartSeries};
 use crate::typography::{heading_element, HeadingLevel};
 
-const PANEL_TITLE_CLASS: &str = "text-sm font-medium text-gray-900";
-
 fn shared_maximum(series: &[ChartSeries]) -> f64 {
     series
         .iter()
@@ -25,7 +23,7 @@ fn panel(
     let title = line.label.clone();
     view! {
         <section class="min-w-0 space-y-4">
-            {heading_element(title_level, None, PANEL_TITLE_CLASS, title.clone())}
+            {heading_element(title_level, None, "text-sm font-medium text-gray-900", title.clone())}
             <LineChart
                 labels=labels
                 series=vec![line]

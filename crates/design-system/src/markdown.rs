@@ -1,8 +1,6 @@
 use leptos::prelude::*;
 use pulldown_cmark::{html, CowStr, Event, Options, Parser, Tag, TagEnd};
 
-const MARKDOWN_CLASS: &str = "space-y-2 text-sm text-gray-800 [&_a]:text-accent-600 [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-edge [&_blockquote]:pl-3 [&_blockquote]:text-gray-600 [&_code]:rounded [&_code]:bg-gray-100 [&_code]:px-1 [&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-5 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-5";
-const ARTICLE_CLASS: &str = "max-w-prose text-base leading-7 text-gray-800 [&>*+*]:mt-4 [&>h1]:text-2xl [&>h1]:font-bold [&>h1]:tracking-tight [&>h1]:text-gray-900 [&>h2]:mt-10 [&>h2]:text-lg [&>h2]:font-semibold [&>h2]:text-gray-900 [&>h3]:mt-8 [&>h3]:font-semibold [&>h3]:text-gray-900 [&_a]:text-accent-600 [&_a]:underline [&_strong]:font-semibold [&_strong]:text-gray-900 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:mt-1 [&_li]:pl-1 [&_blockquote]:border-l-2 [&_blockquote]:border-edge [&_blockquote]:pl-4 [&_blockquote]:text-gray-600 [&_code]:rounded [&_code]:bg-gray-100 [&_code]:px-1 [&_code]:text-sm [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:border [&_pre]:border-edge [&_pre]:bg-gray-50 [&_pre]:p-4 [&_pre]:leading-6 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_img]:mx-auto [&_img]:my-6 [&_img]:block [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-lg [&_img]:border [&_img]:border-edge [&_hr]:my-10 [&_hr]:border-edge";
 const SAFE_LINK_SCHEMES: [&str; 3] = ["https:", "http:", "mailto:"];
 const NEUTRAL_LINK: &str = "#";
 
@@ -85,7 +83,12 @@ pub fn markdown_plain_text(text: &str) -> String {
 )]
 #[component]
 pub fn MarkdownText(#[prop(into)] text: Signal<String>) -> impl IntoView {
-    view! { <div class=MARKDOWN_CLASS inner_html=move || markdown_html(&text.get())></div> }
+    view! {
+        <div
+            class="space-y-2 text-sm text-gray-800 [&_a]:text-accent-600 [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-edge [&_blockquote]:pl-3 [&_blockquote]:text-gray-600 [&_code]:rounded [&_code]:bg-gray-100 [&_code]:px-1 [&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-5 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-5"
+            inner_html=move || markdown_html(&text.get())
+        ></div>
+    }
 }
 
 #[expect(
@@ -94,7 +97,12 @@ pub fn MarkdownText(#[prop(into)] text: Signal<String>) -> impl IntoView {
 )]
 #[component]
 pub fn MarkdownArticle(#[prop(into)] text: Signal<String>) -> impl IntoView {
-    view! { <article class=ARTICLE_CLASS inner_html=move || markdown_html(&text.get())></article> }
+    view! {
+        <article
+            class="max-w-prose text-base leading-7 text-gray-800 [&>*+*]:mt-4 [&>h1]:text-2xl [&>h1]:font-bold [&>h1]:tracking-tight [&>h1]:text-gray-900 [&>h2]:mt-10 [&>h2]:text-lg [&>h2]:font-semibold [&>h2]:text-gray-900 [&>h3]:mt-8 [&>h3]:font-semibold [&>h3]:text-gray-900 [&_a]:text-accent-600 [&_a]:underline [&_strong]:font-semibold [&_strong]:text-gray-900 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:mt-1 [&_li]:pl-1 [&_blockquote]:border-l-2 [&_blockquote]:border-edge [&_blockquote]:pl-4 [&_blockquote]:text-gray-600 [&_code]:rounded [&_code]:bg-gray-100 [&_code]:px-1 [&_code]:text-sm [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:border [&_pre]:border-edge [&_pre]:bg-gray-50 [&_pre]:p-4 [&_pre]:leading-6 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_img]:mx-auto [&_img]:my-6 [&_img]:block [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-lg [&_img]:border [&_img]:border-edge [&_hr]:my-10 [&_hr]:border-edge"
+            inner_html=move || markdown_html(&text.get())
+        ></article>
+    }
 }
 
 #[cfg(test)]

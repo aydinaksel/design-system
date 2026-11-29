@@ -6,9 +6,7 @@ use leptos::prelude::*;
 use crate::button::{icon_button_class, ButtonSize, ButtonTone};
 use crate::icons::{self, LucideGlyph};
 
-const VIEWPORT_CLASS: &str = "pointer-events-none fixed inset-x-4 bottom-4 z-[60] mx-auto flex max-w-sm flex-col gap-3 sm:left-auto sm:right-4 sm:mx-0 sm:w-full";
 const TOAST_CLASS: &str = "pointer-events-auto flex w-full items-center gap-3 rounded-xl border border-edge bg-surface p-4 text-gray-900 shadow-lg transition-[translate,opacity] ease-[cubic-bezier(0.22,1,0.36,1)] starting:translate-y-[150%] starting:opacity-0 motion-reduce:transition-none";
-const LEAVING_CLASS: &str = "translate-y-[150%] opacity-0";
 const SUCCESS_VISIBLE_DURATION: Duration = Duration::from_secs(5);
 const TRANSITION_MILLISECONDS: u64 = 500;
 const LEAVING_DURATION: Duration = Duration::from_millis(TRANSITION_MILLISECONDS);
@@ -91,7 +89,10 @@ pub fn ToastProvider(children: Children) -> impl IntoView {
     SHOWN_TOASTS.with(|shown| shown.set(Some(toasts)));
     view! {
         {children()}
-        <section aria-label="Notifications" class=VIEWPORT_CLASS>
+        <section
+            aria-label="Notifications"
+            class="pointer-events-none fixed inset-x-4 bottom-4 z-[60] mx-auto flex max-w-sm flex-col gap-3 sm:left-auto sm:right-4 sm:mx-0 sm:w-full"
+        >
             <For
                 each=move || toasts.get()
                 key=|toast| toast.id
@@ -109,7 +110,7 @@ fn toast_view(toast: ToastMessage, toasts: ShownToasts) -> AnyView {
         .map(|text| view! { <p class="text-sm text-gray-500">{text}</p> });
     let class = move || {
         if is_leaving(toasts, id) {
-            format!("{TOAST_CLASS} {LEAVING_CLASS}")
+            format!("{TOAST_CLASS} translate-y-[150%] opacity-0")
         } else {
             TOAST_CLASS.to_owned()
         }

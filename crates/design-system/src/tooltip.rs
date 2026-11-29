@@ -12,8 +12,6 @@ use leptos::wasm_bindgen::JsCast;
 use crate::element_key::ElementKey;
 use crate::placement::{Alignment, AnchoredPanel, Anchoring, PreferredSide};
 
-const BUBBLE_CLASS: &str = "pointer-events-none fixed z-[70] w-max max-w-xs whitespace-normal break-words rounded-md bg-gray-900 px-3 py-1.5 text-xs text-white shadow-md motion-safe:animate-fade-in";
-const HELP_TERM_CLASS: &str = "cursor-help rounded-sm underline decoration-gray-300 decoration-dotted underline-offset-4 focus-ring";
 const HOVER_DELAY: Duration = Duration::from_millis(300);
 const GAP_PIXELS: f64 = 6.0;
 const FOCUS_VISIBLE_SELECTOR: &str = ":focus-visible";
@@ -172,7 +170,7 @@ fn bubble_view(
             <div
                 node_ref=panel.node
                 aria-hidden="true"
-                class=BUBBLE_CLASS
+                class="pointer-events-none fixed z-[70] w-max max-w-xs whitespace-normal break-words rounded-md bg-gray-900 px-3 py-1.5 text-xs text-white shadow-md motion-safe:animate-fade-in"
                 style=move || panel.style()
             >
                 {move || label.get()}
@@ -319,7 +317,11 @@ pub fn HelpTerm(
     let help_id = help_id.unwrap_or_else(|| format!("help-term-{}", ElementKey::next()));
     view! {
         <Tooltip label=help id=help_id.clone()>
-            <span tabindex="0" aria-describedby=help_id class=HELP_TERM_CLASS>
+            <span
+                tabindex="0"
+                aria-describedby=help_id
+                class="cursor-help rounded-sm underline decoration-gray-300 decoration-dotted underline-offset-4 focus-ring"
+            >
                 {children()}
             </span>
         </Tooltip>

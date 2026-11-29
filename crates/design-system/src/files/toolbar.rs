@@ -6,10 +6,6 @@ use crate::button::{button_class, ButtonSize, ButtonTone};
 use crate::filter_chip::FilterChip;
 use crate::icons::{self, LucideGlyph};
 
-const TOUCH_ONLY_CLASS: &str = "hidden pointer-coarse:contents";
-const PHONE_EMPTY_CLASS: &str = "hidden flex-col items-center gap-3 rounded-xl border-2 border-dashed border-gray-300 bg-surface px-6 py-8 text-center pointer-coarse:flex";
-const DROP_ZONE_CLASS: &str = "flex w-full cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-gray-300 bg-surface px-6 py-8 text-center text-sm transition-colors hover:border-gray-400 focus-ring disabled:cursor-not-allowed disabled:opacity-60";
-
 fn large_button(
     label: &'static str,
     glyph: LucideGlyph,
@@ -42,7 +38,7 @@ pub(super) fn drop_zone_view(
     };
     view! {
         <div class="pointer-coarse:hidden">{drop_zone(hint.clone(), disabled, open_picker)}</div>
-        <div class=PHONE_EMPTY_CLASS>
+        <div class="hidden flex-col items-center gap-3 rounded-xl border-2 border-dashed border-gray-300 bg-surface px-6 py-8 text-center pointer-coarse:flex">
             {icons::icon(LucideGlyph::Camera, "h-5 w-5 text-gray-400")}
             <span class="text-xs text-gray-500">{hint}</span>
             <div class="flex flex-wrap justify-center gap-2">
@@ -70,7 +66,7 @@ fn drop_zone(hint: String, disabled: Signal<bool>, open_picker: Callback<()>) ->
     view! {
         <button
             type="button"
-            class=DROP_ZONE_CLASS
+            class="flex w-full cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-gray-300 bg-surface px-6 py-8 text-center text-sm transition-colors hover:border-gray-400 focus-ring disabled:cursor-not-allowed disabled:opacity-60"
             prop:disabled=move || disabled.get()
             on:click=move |_| open_picker.run(())
         >
@@ -115,7 +111,7 @@ pub(super) fn toolbar_view(
     let state = *state;
     let camera = take_photo.map(|take_photo| {
         view! {
-            <span class=TOUCH_ONLY_CLASS>
+            <span class="hidden pointer-coarse:contents">
                 {compact_button("Take Photo", LucideGlyph::Camera, disabled, take_photo)}
             </span>
         }

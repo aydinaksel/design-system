@@ -9,7 +9,6 @@ use super::scale::ValueFormat;
 use super::ChartColor;
 
 const LONGEST_BAR_PERCENT: f64 = 82.0;
-const ROW_GRID_CLASS: &str = "relative grid grid-cols-[minmax(0,11rem)_1fr] items-center gap-3";
 const ROW_CLASS: &str = "group/bar block rounded-sm py-1 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 #[derive(Clone, Debug, PartialEq)]
@@ -51,7 +50,7 @@ fn bar_row(
         .into_any()
     });
     let content = view! {
-        <div class=ROW_GRID_CLASS>
+        <div class="relative grid grid-cols-[minmax(0,11rem)_1fr] items-center gap-3">
             <span class="truncate text-sm text-gray-700" title=entry.label.clone()>
                 {entry.label.clone()}
             </span>

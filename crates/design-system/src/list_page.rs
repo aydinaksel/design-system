@@ -6,7 +6,6 @@ use crate::page_header::PageHeader;
 use crate::tabs::{PageView, ViewTabs};
 
 const ACTIONS_LABEL: &str = "Actions";
-const FILLED_MAIN_CLASS: &str = "sm:flex sm:h-full sm:flex-col";
 
 #[expect(
     clippy::must_use_candidate,
@@ -40,7 +39,7 @@ pub fn ListPage(
     };
     let tabs = views.map(|views| ViewFn::from(move || view! { <ViewTabs views=views /> }));
     let (main_class, body_height) = if fill_height {
-        (FILLED_MAIN_CLASS, BodyHeight::FillsThePage)
+        ("sm:flex sm:h-full sm:flex-col", BodyHeight::FillsThePage)
     } else {
         ("", BodyHeight::Natural)
     };

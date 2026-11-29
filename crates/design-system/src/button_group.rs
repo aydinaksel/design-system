@@ -1,7 +1,5 @@
 use leptos::prelude::*;
 
-const BUTTON_GROUP_CLASS: &str = "inline-flex flex-wrap items-stretch [&>*]:rounded-none [&>*:first-child]:rounded-l-lg [&>*:last-child]:rounded-r-lg [&>*:not(:first-child)]:-ml-px [&>:is(a,button):hover]:z-10 [&>:is(a,button):focus-visible]:z-10";
-
 #[expect(
     clippy::must_use_candidate,
     reason = "the component macro drops attributes on the function it emits"
@@ -9,7 +7,10 @@ const BUTTON_GROUP_CLASS: &str = "inline-flex flex-wrap items-stretch [&>*]:roun
 #[component]
 pub fn ButtonGroup(children: Children) -> impl IntoView {
     view! {
-        <div role="group" class=BUTTON_GROUP_CLASS>
+        <div
+            role="group"
+            class="inline-flex flex-wrap items-stretch [&>*]:rounded-none [&>*:first-child]:rounded-l-lg [&>*:last-child]:rounded-r-lg [&>*:not(:first-child)]:-ml-px [&>:is(a,button):hover]:z-10 [&>:is(a,button):focus-visible]:z-10"
+        >
             {children()}
         </div>
     }

@@ -10,7 +10,6 @@ use crate::icons::{self, LucideGlyph};
 const DARK_MODULE_COLOR: &str = "#111827";
 const LIGHT_MODULE_COLOR: &str = "#ffffff";
 const SVG_START: &str = "<svg";
-const SCALABLE_CLASS: &str = "[&>svg]:block [&>svg]:h-auto [&>svg]:w-full";
 const TOO_LONG_MESSAGE: &str = "This link is too long to fit in a QR code.";
 const DEFAULT_BUTTON_LABEL: &str = "Show QR Code";
 
@@ -38,7 +37,7 @@ pub fn QrCode(
     #[prop(optional)] class: &'static str,
 ) -> impl IntoView {
     let drawing = Memo::new(move |_| qr_code_svg(&value.get()));
-    let class = format!("{SCALABLE_CLASS} {class}");
+    let class = format!("[&>svg]:block [&>svg]:h-auto [&>svg]:w-full {class}");
     move || drawing_view(drawing.get(), &label, &class)
 }
 

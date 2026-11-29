@@ -4,7 +4,6 @@ use crate::icons::{icon, LucideGlyph};
 use crate::tone::Tone;
 
 const FLAT_CHANGE_PERCENT: f64 = 0.05;
-const FLAT_TONE_CLASS: &str = "text-gray-500";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct StatChange {
@@ -45,7 +44,7 @@ impl StatChange {
     }
 
     fn tone_class(&self) -> &'static str {
-        self.tone().map_or(FLAT_TONE_CLASS, Tone::text_class)
+        self.tone().map_or("text-gray-500", Tone::text_class)
     }
 
     fn movement(&self) -> String {

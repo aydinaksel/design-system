@@ -6,15 +6,15 @@ use leptos_router::components::A;
 
 use crate::contents::{Entry, Group, GROUPS};
 
-const ENTRY_GRID_CLASS: &str = "grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3";
-const ENTRY_CLASS: &str = "flex items-center gap-3 rounded-xl border border-edge bg-surface p-4 transition-colors hover:border-edge-hover hover:bg-row-hover";
-const ICON_TILE_CLASS: &str =
-    "flex size-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-600";
-
 fn entry_link(entry: Entry) -> AnyView {
     view! {
-        <A href=entry.href attr:class=ENTRY_CLASS>
-            <div class=ICON_TILE_CLASS>{icons::icon(entry.glyph, "size-4")}</div>
+        <A
+            href=entry.href
+            attr:class="flex items-center gap-3 rounded-xl border border-edge bg-surface p-4 transition-colors hover:border-edge-hover hover:bg-row-hover"
+        >
+            <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-600">
+                {icons::icon(entry.glyph, "size-4")}
+            </div>
             <div class="min-w-0">
                 <p class="truncate text-sm font-medium text-gray-900">{entry.title}</p>
                 <p class="text-sm text-gray-500">{entry.summary}</p>
@@ -29,7 +29,7 @@ fn group_view(group: &Group) -> AnyView {
     view! {
         <section class="space-y-3">
             <h2 class=LABEL_CLASS>{group.title}</h2>
-            <div class=ENTRY_GRID_CLASS>{links}</div>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{links}</div>
         </section>
     }
     .into_any()

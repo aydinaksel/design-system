@@ -133,8 +133,6 @@ pub fn Input(
 }
 
 const DEFAULT_TEXTAREA_ROWS: u32 = 3;
-const GROWING_TEXTAREA_CLASS: &str =
-    "field-sizing-content max-h-80 resize-y supports-[field-sizing:content]:resize-none";
 const TEXTAREA_PADDING_AND_BORDER: &str = "0.875rem + 2px";
 
 #[expect(
@@ -159,7 +157,9 @@ pub fn Textarea(
             aria-invalid=move || invalid.get().to_string()
             placeholder=placeholder
             rows=rows
-            class=format!("{CONTROL_CLASS} {GROWING_TEXTAREA_CLASS}")
+            class=format!(
+                "{CONTROL_CLASS} field-sizing-content max-h-80 resize-y supports-[field-sizing:content]:resize-none",
+            )
             style=format!("min-height: calc({rows}lh + {TEXTAREA_PADDING_AND_BORDER})")
             prop:value=move || value.get()
             prop:disabled=move || disabled.get()
@@ -170,9 +170,6 @@ pub fn Textarea(
     }
     .into_any()
 }
-
-const SWITCH_TRACK_CLASS: &str = "group relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full bg-gray-200 transition-colors duration-200 ease-in-out hover:bg-gray-300 aria-checked:bg-accent-600 aria-checked:hover:bg-accent-700 focus-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
-const SWITCH_KNOB_CLASS: &str = "pointer-events-none inline-block size-4 translate-x-1 rounded-full bg-surface shadow transition-transform duration-200 ease-in-out group-aria-checked:translate-x-6 motion-reduce:transition-none";
 
 #[expect(
     clippy::must_use_candidate,
@@ -193,11 +190,14 @@ pub fn Switch(
             aria-describedby=field_description_id()
             aria-label=label
             aria-checked=move || checked.get().to_string()
-            class=SWITCH_TRACK_CLASS
+            class="group relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full bg-gray-200 transition-colors duration-200 ease-in-out hover:bg-gray-300 aria-checked:bg-accent-600 aria-checked:hover:bg-accent-700 focus-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
             prop:disabled=move || disabled.get()
             on:click=move |_| on_toggle.run(())
         >
-            <span aria-hidden="true" class=SWITCH_KNOB_CLASS></span>
+            <span
+                aria-hidden="true"
+                class="pointer-events-none inline-block size-4 translate-x-1 rounded-full bg-surface shadow transition-transform duration-200 ease-in-out group-aria-checked:translate-x-6 motion-reduce:transition-none"
+            ></span>
         </button>
     }
     .into_any()

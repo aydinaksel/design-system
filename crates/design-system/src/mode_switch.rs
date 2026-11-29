@@ -25,11 +25,6 @@ pub fn selected_mode(modes: &'static [PageMode]) -> Memo<&'static str> {
     selected_key(MODE_PARAMETER, modes.iter().map(|mode| mode.key).collect())
 }
 
-const SEGMENT_CLASS: &str = "inline-flex size-[2.125rem] cursor-pointer items-center justify-center transition-colors focus-ring-inset";
-const SELECTED_SEGMENT_CLASS: &str = "bg-gray-100 text-gray-900";
-const UNSELECTED_SEGMENT_CLASS: &str =
-    "bg-surface text-gray-500 hover:bg-gray-50 hover:text-gray-900";
-
 fn corner_class(index: usize, count: usize) -> &'static str {
     let is_first = index == 0;
     let is_last = index.saturating_add(1) == count;
@@ -72,11 +67,13 @@ pub fn ModeSwitch(
                         aria-current=move || is_selected().then_some("true")
                         class=move || {
                             let tone = if is_selected() {
-                                SELECTED_SEGMENT_CLASS
+                                "bg-gray-100 text-gray-900"
                             } else {
-                                UNSELECTED_SEGMENT_CLASS
+                                "bg-surface text-gray-500 hover:bg-gray-50 hover:text-gray-900"
                             };
-                            format!("{SEGMENT_CLASS} {corners} {tone}")
+                            format!(
+                                "inline-flex size-[2.125rem] cursor-pointer items-center justify-center transition-colors focus-ring-inset {corners} {tone}",
+                            )
                         }
                     >
                         {icons::icon(glyph, "h-4 w-4 shrink-0")}

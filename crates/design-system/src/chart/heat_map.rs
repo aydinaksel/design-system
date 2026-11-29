@@ -21,11 +21,7 @@ const STEP_CLASSES: [&str; 5] = [
 ];
 const CELL_SHAPE_CLASS: &str =
     "flex aspect-square min-w-0 flex-col justify-between rounded-sm p-1 leading-none";
-const DAY_NUMBER_CLASS: &str = "text-[10px] opacity-70";
-const VALUE_CLASS: &str = "truncate text-[11px] font-semibold tabular-nums";
-const WEEKDAY_CLASS: &str = "pb-1 text-center text-[10px] font-medium text-gray-500";
 const SPOKEN_DATE_FORMAT: &str = "%A, %B %-d, %Y";
-const MONTH_TITLE_CLASS: &str = "mb-2 text-sm font-medium text-gray-900";
 
 type DailyValues = BTreeMap<NaiveDate, f64>;
 
@@ -68,7 +64,7 @@ fn day_cell(
     top: f64,
     format: ValueFormat,
 ) -> AnyView {
-    let number = view! { <span class=DAY_NUMBER_CLASS>{day.day()}</span> };
+    let number = view! { <span class="text-[10px] opacity-70">{day.day()}</span> };
     let Some(amount) = value.filter(|_| in_range) else {
         let tone = if in_range {
             "bg-gray-50 text-gray-400"
@@ -84,7 +80,12 @@ fn day_cell(
     view! {
         <div class=format!(
             "{CELL_SHAPE_CLASS} {step_class}",
-        )>{number} <span class=VALUE_CLASS>{format.compact(amount)}</span></div>
+        )>
+            {number}
+            <span class="truncate text-[11px] font-semibold tabular-nums">
+                {format.compact(amount)}
+            </span>
+        </div>
     }
     .into_any()
 }
@@ -108,8 +109,15 @@ fn month_grid(
     });
     view! {
         <section class="min-w-0">
-            {heading_element(title_level, None, MONTH_TITLE_CLASS, month.label())}
-            <div class="grid grid-cols-7 gap-1">{weekday_labels(WEEKDAY_CLASS)} {cells}</div>
+            {heading_element(
+                title_level,
+                None,
+                "mb-2 text-sm font-medium text-gray-900",
+                month.label(),
+            )}
+            <div class="grid grid-cols-7 gap-1">
+                {weekday_labels("pb-1 text-center text-[10px] font-medium text-gray-500")} {cells}
+            </div>
         </section>
     }
     .into_any()

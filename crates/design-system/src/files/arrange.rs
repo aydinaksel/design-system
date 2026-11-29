@@ -26,11 +26,6 @@ const KEY_ATTRIBUTE: &str = "data-file-key";
 const KEY_SELECTOR: &str = "[data-file-key]";
 const ARRANGE_CONTROLS_SELECTOR: &str = "button, [aria-hidden=true]";
 const NO_CATEGORY_LABEL: &str = "No Type";
-const ROW_CLASS: &str = "flex min-w-0 items-center gap-2 rounded-xl border bg-surface p-2";
-const TILE_CLASS: &str = "flex min-w-0 flex-col overflow-hidden rounded-xl border bg-surface";
-const RESTING_CLASS: &str = "border-edge";
-const DRAGGED_CLASS: &str = "border-accent-400 opacity-60 ring-2 ring-accent-200";
-const HANDLE_CLASS: &str = "flex shrink-0 cursor-grab touch-none items-center justify-center rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700 active:cursor-grabbing";
 
 pub fn file_arranger<ArrangeFn, Arrange, ArrangeError>(arrange: ArrangeFn) -> FileArranger
 where
@@ -484,15 +479,15 @@ fn arrange_item(
     let dragged_key = key.clone();
     let border = move || {
         if arranging.dragging.get().as_deref() == Some(dragged_key.as_str()) {
-            DRAGGED_CLASS
+            "border-accent-400 opacity-60 ring-2 ring-accent-200"
         } else {
-            RESTING_CLASS
+            "border-edge"
         }
     };
     let drag_key = key.clone();
     let handle = view! {
         <span
-            class=HANDLE_CLASS
+            class="flex shrink-0 cursor-grab touch-none items-center justify-center rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700 active:cursor-grabbing"
             aria-hidden="true"
             on:pointerdown=move |event: PointerEvent| arranging.start_drag(&drag_key, &event)
         >
@@ -519,7 +514,12 @@ fn arrange_item(
         FileLayout::List => view! {
             <li
                 data-file-key=key
-                class=move || format!("{ROW_CLASS} {}", border())
+                class=move || {
+                    format!(
+                        "flex min-w-0 items-center gap-2 rounded-xl border bg-surface p-2 {}",
+                        border(),
+                    )
+                }
                 on:mouseover=move |event: MouseEvent| name_tooltip.pointer_over(&event)
                 on:mouseleave=move |_| name_tooltip.hide()
                 on:focusin=move |event: FocusEvent| name_tooltip.focused(&event)
@@ -539,7 +539,12 @@ fn arrange_item(
         FileLayout::Grid => view! {
             <li
                 data-file-key=key
-                class=move || format!("{TILE_CLASS} {}", border())
+                class=move || {
+                    format!(
+                        "flex min-w-0 flex-col overflow-hidden rounded-xl border bg-surface {}",
+                        border(),
+                    )
+                }
                 on:mouseover=move |event: MouseEvent| name_tooltip.pointer_over(&event)
                 on:mouseleave=move |_| name_tooltip.hide()
                 on:focusin=move |event: FocusEvent| name_tooltip.focused(&event)

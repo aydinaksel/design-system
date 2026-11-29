@@ -14,25 +14,12 @@ use crate::icons::{self, LucideGlyph};
 use crate::tone::Tone;
 use crate::tooltip::{OverflowTooltip, Tooltip, TooltipAlign};
 
-const ROW_CLASS: &str =
-    "relative flex min-w-0 items-center gap-3 rounded-xl border bg-surface p-2 transition-colors";
-const TILE_CLASS: &str =
-    "relative flex min-w-0 flex-col overflow-hidden rounded-xl border bg-surface transition-colors";
-const SETTLED_BORDER_CLASS: &str = "border-edge hover:border-edge-hover";
-const FAILED_BORDER_CLASS: &str = "border-red-200 bg-red-50/40";
 const OPEN_OVERLAY_CLASS: &str =
     "absolute inset-0 z-0 cursor-pointer rounded-[calc(var(--radius-xl)-1px)] focus-ring";
-const ROW_MEDIA_CLASS: &str = "pointer-events-none relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-gray-100";
-const TILE_MEDIA_CLASS: &str =
-    "pointer-events-none relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-gray-100";
-const BUSY_OVERLAY_CLASS: &str =
-    "absolute inset-0 flex items-center justify-center bg-surface/60 text-gray-500";
 const GRID_CLASS: &str =
     "grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]";
 const LIST_CLASS: &str = "flex flex-col gap-2";
 pub(super) const NAME_CLASS: &str = "font-medium text-gray-900";
-const DETAIL_CLASS: &str = "block truncate text-xs text-gray-500";
-const FAILED_DETAIL_CLASS: &str = "block truncate text-xs text-red-700";
 const DEFAULT_EMPTY_MESSAGE: &str = "No files yet.";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -76,12 +63,12 @@ impl ItemState {
 
     fn border_class(&self) -> &'static str {
         match self {
-            Self::Failed(_) => FAILED_BORDER_CLASS,
+            Self::Failed(_) => "border-red-200 bg-red-50/40",
             Self::Stored
             | Self::Waiting
             | Self::Uploading
             | Self::Reconnecting
-            | Self::Removing => SETTLED_BORDER_CLASS,
+            | Self::Removing => "border-edge hover:border-edge-hover",
         }
     }
 }
@@ -128,8 +115,8 @@ enum MediaSize {
 impl MediaSize {
     fn frame_class(self) -> &'static str {
         match self {
-            Self::Row => ROW_MEDIA_CLASS,
-            Self::Tile => TILE_MEDIA_CLASS,
+            Self::Row => "pointer-events-none relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-gray-100",
+            Self::Tile => "pointer-events-none relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-gray-100",
         }
     }
 
@@ -209,7 +196,11 @@ fn media_view(item: &FileItem, size: MediaSize) -> AnyView {
         .flatten()
         .map(|badge| view! { <span class="absolute left-2 top-2">{badge}</span> });
     let busy_overlay = item.state.busy_message().map(|_| {
-        view! { <span class=BUSY_OVERLAY_CLASS>{icons::spinner(size.icon_class())}</span> }
+        view! {
+            <span class="absolute inset-0 flex items-center justify-center bg-surface/60 text-gray-500">
+                {icons::spinner(size.icon_class())}
+            </span>
+        }
     });
     view! {
         <span class=size.frame_class() aria-hidden="true">
@@ -248,7 +239,7 @@ fn detail_view(item: &FileItem, settled_details: Option<String>) -> Option<AnyVi
     if let ItemState::Failed(reason) = &item.state {
         return Some(
             view! {
-                <span class=FAILED_DETAIL_CLASS>
+                <span class="block truncate text-xs text-red-700">
                     <span class="sr-only">"Failed: "</span>
                     {reason.clone()}
                 </span>
@@ -261,7 +252,7 @@ fn detail_view(item: &FileItem, settled_details: Option<String>) -> Option<AnyVi
         .busy_message()
         .map(str::to_owned)
         .or(settled_details)?;
-    Some(view! { <span class=DETAIL_CLASS>{text}</span> }.into_any())
+    Some(view! { <span class="block truncate text-xs text-gray-500">{text}</span> }.into_any())
 }
 
 fn open_overlay(item: &FileItem, open_key: RwSignal<Option<String>>) -> Option<AnyView> {
@@ -393,7 +384,10 @@ fn file_row(
     let row_badge = primary_badge(item);
     view! {
         <li
-            class=format!("{ROW_CLASS} {}", item.state.border_class())
+            class=format!(
+                "relative flex min-w-0 items-center gap-3 rounded-xl border bg-surface p-2 transition-colors {}",
+                item.state.border_class(),
+            )
             aria-busy=item.state.busy_message().is_some().to_string()
             on:mouseover=move |event: MouseEvent| name_tooltip.pointer_over(&event)
             on:mouseleave=move |_| name_tooltip.hide()
@@ -429,7 +423,10 @@ fn file_tile(
     let details = detail_view(item, with_category(item, tile_details(&item.file)));
     view! {
         <li
-            class=format!("{TILE_CLASS} {}", item.state.border_class())
+            class=format!(
+                "relative flex min-w-0 flex-col overflow-hidden rounded-xl border bg-surface transition-colors {}",
+                item.state.border_class(),
+            )
             aria-busy=item.state.busy_message().is_some().to_string()
             on:mouseover=move |event: MouseEvent| name_tooltip.pointer_over(&event)
             on:mouseleave=move |_| name_tooltip.hide()

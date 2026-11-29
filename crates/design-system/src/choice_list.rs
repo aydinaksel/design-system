@@ -10,11 +10,6 @@ use crate::menu::{
     TYPEAHEAD_RESET_DELAY_MILLISECONDS,
 };
 
-const LIST_CLASS: &str = "max-h-72 overflow-y-auto overscroll-contain rounded-xl border border-edge bg-surface p-1 text-sm focus-ring";
-const OPTION_CLASS: &str =
-    "flex cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2 text-gray-700";
-const HIGHLIGHTED_OPTION_CLASS: &str = "flex cursor-pointer select-none items-center gap-3 rounded-lg bg-gray-100 px-3 py-2 text-gray-900";
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChoiceOption {
     pub value: String,
@@ -181,9 +176,9 @@ pub fn ChoiceList(
                         aria-selected=is_current.to_string()
                         class=move || {
                             if highlighted.get() == Some(index) {
-                                HIGHLIGHTED_OPTION_CLASS
+                                "flex cursor-pointer select-none items-center gap-3 rounded-lg bg-gray-100 px-3 py-2 text-gray-900"
                             } else {
-                                OPTION_CLASS
+                                "flex cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2 text-gray-700"
                             }
                         }
                         on:mousemove=move |_| {
@@ -214,7 +209,7 @@ pub fn ChoiceList(
             aria-label=label
             aria-activedescendant=move || highlighted.get().map(tracked_option_id)
             data-autofocus=autofocus.then_some("")
-            class=LIST_CLASS
+            class="max-h-72 overflow-y-auto overscroll-contain rounded-xl border border-edge bg-surface p-1 text-sm focus-ring"
             on:keydown=on_keydown
         >
             {rows}

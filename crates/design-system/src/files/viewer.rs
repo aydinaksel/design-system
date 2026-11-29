@@ -7,11 +7,7 @@ use crate::dialog::{Dialog, DialogSize};
 use crate::icons::{self, LucideGlyph};
 use crate::tooltip::Tooltip;
 
-const STAGE_CLASS: &str =
-    "flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-md bg-gray-100";
 const ACTION_LABEL_CLASS: &str = "max-sm:sr-only";
-const UNAVAILABLE_CLASS: &str =
-    "flex flex-col items-center gap-3 p-6 text-center text-sm text-gray-600";
 
 fn download_link(file: &StoredFile) -> AnyView {
     view! {
@@ -46,7 +42,7 @@ fn file_actions(file: &StoredFile) -> AnyView {
 fn unavailable_view(file: &StoredFile, message: &'static str) -> AnyView {
     let kind = file.kind();
     view! {
-        <div class=UNAVAILABLE_CLASS>
+        <div class="flex flex-col items-center gap-3 p-6 text-center text-sm text-gray-600">
             {icons::icon(kind.glyph(), format!("h-10 w-10 {}", kind.icon_color_class()))}
             <p>{message}</p> {download_link(file)}
         </div>
@@ -201,7 +197,9 @@ fn viewer_dialog(
                     <span class="flex-1"></span>
                     {move || current.get().map(|file| file_actions(&file))}
                 </div>
-                <div class=STAGE_CLASS>{move || current.get().map(|file| preview_view(&file))}</div>
+                <div class="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-md bg-gray-100">
+                    {move || current.get().map(|file| preview_view(&file))}
+                </div>
             </div>
         </Dialog>
     }

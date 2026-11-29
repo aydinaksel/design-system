@@ -16,9 +16,6 @@ use super::upload_queue::UploadQueue;
 use super::viewer::FileViewer;
 use super::StoredFile;
 
-const DROP_OVERLAY_CLASS: &str = "pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-xl border-2 border-dashed border-accent-500 bg-accent-50/90 text-sm font-medium text-accent-700";
-const SECTION_CLASS: &str = "relative space-y-3 rounded-xl transition-shadow";
-const PAGE_DRAG_CLASS: &str = "ring-2 ring-accent-200 ring-offset-4";
 const CAMERA_ACCEPT: &str = "image/*";
 const REAR_CAMERA: &str = "environment";
 
@@ -347,8 +344,12 @@ pub fn FileSection(
     let section_class = move || {
         let highlight = drop_target.files_elsewhere_on_page() && accepting();
         format!(
-            "{SECTION_CLASS} {}",
-            if highlight { PAGE_DRAG_CLASS } else { "" }
+            "relative space-y-3 rounded-xl transition-shadow {}",
+            if highlight {
+                "ring-2 ring-accent-200 ring-offset-4"
+            } else {
+                ""
+            }
         )
     };
     let dragging_over = move || drop_target.files_over_section() && accepting();
@@ -381,7 +382,9 @@ pub fn FileSection(
         >
             {content}
             <Show when=dragging_over>
-                <div class=DROP_OVERLAY_CLASS>"Drop to Attach"</div>
+                <div class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-xl border-2 border-dashed border-accent-500 bg-accent-50/90 text-sm font-medium text-accent-700">
+                    "Drop to Attach"
+                </div>
             </Show>
             <p class="sr-only" aria-live="polite">
                 {move || state.arranging.announcement.get()}

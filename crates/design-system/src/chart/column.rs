@@ -11,8 +11,6 @@ use super::{keyed_value_row, legend, AxisLabel, ChartSeries, KeyedValue, MISSING
 
 const SINGLE_SERIES_GAP_TO_BAR_WIDTH: f64 = 0.6;
 const CLUSTER_GAP_TO_BAR_WIDTH: f64 = 1.5;
-const BAR_CLASS: &str = "flex-1 rounded-t-[4px] transition-opacity group-hover/column:opacity-80 group-focus-visible/column:opacity-80";
-const GROUP_CLASS: &str = "group/column relative flex h-full flex-1 justify-center rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 fn category_gap_to_bar_width(series_count: usize) -> f64 {
     if series_count > 1 {
@@ -98,7 +96,10 @@ fn column_group(
             let height_percent = (entry.value / scale.top * 100.0).clamp(0.0, 100.0);
             view! {
                 <span
-                    class=format!("{BAR_CLASS} {}", entry.color.background_class())
+                    class=format!(
+                        "flex-1 rounded-t-[4px] transition-opacity group-hover/column:opacity-80 group-focus-visible/column:opacity-80 {}",
+                        entry.color.background_class(),
+                    )
                     style=format!("height: {height_percent:.3}%")
                 ></span>
             }
@@ -120,7 +121,7 @@ fn column_group(
     view! {
         <div
             node_ref=hover.anchor
-            class=GROUP_CLASS
+            class="group/column relative flex h-full flex-1 justify-center rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             tabindex="0"
             aria-label=label.long.clone()
             on:pointerenter=move |_| hover.show()

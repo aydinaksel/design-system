@@ -19,15 +19,6 @@ use crate::tooltip::Tooltip;
 const MONTH_ROW_CAP: u32 = 500;
 const DATE_FORMAT: &str = "%Y-%m-%d";
 const CELL_SHAPE_CLASS: &str = "flex min-h-20 flex-col border-b border-r border-divider p-1.5 [&:nth-child(7n)]:border-r-0 [&:nth-last-child(-n+7)]:border-b-0";
-const DAY_NUMBER_CLASS: &str =
-    "flex h-5 w-5 items-center justify-center text-xs leading-none text-gray-500";
-const TODAY_NUMBER_CLASS: &str = "flex h-5 w-5 items-center justify-center rounded-full bg-accent-600 text-xs font-semibold leading-none text-white";
-const COUNT_BADGE_CLASS: &str = "flex h-7 min-w-7 items-center justify-center rounded-full bg-accent-100 px-1 text-xs font-medium text-accent-700 tabular-nums";
-const MONTH_BAR_CLASS: &str =
-    "flex items-center justify-between gap-2 rounded-t-[calc(var(--radius-xl)-1px)] bg-gray-50 py-2.5 pl-1.5 pr-2";
-const MONTH_STEP_CLASS: &str =
-    "cursor-pointer rounded p-1 text-gray-500 hover:bg-gray-200 hover:text-gray-800 focus-ring";
-const TODAY_BUTTON_CLASS: &str = "cursor-pointer rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-200 hover:text-gray-900 focus-ring";
 
 type DateValue<Row> = Arc<dyn Fn(&Row) -> CellValue + Send + Sync>;
 type RowsByDay<Row> = BTreeMap<NaiveDate, Vec<Row>>;
@@ -196,9 +187,9 @@ fn day_cell(
     selected_day: RwSignal<Option<NaiveDate>>,
 ) -> AnyView {
     let number_class = if is_today {
-        TODAY_NUMBER_CLASS
+        "flex h-5 w-5 items-center justify-center rounded-full bg-accent-600 text-xs font-semibold leading-none text-white"
     } else {
-        DAY_NUMBER_CLASS
+        "flex h-5 w-5 items-center justify-center text-xs leading-none text-gray-500"
     };
     let number = view! { <div class=number_class>{day.day()}</div> };
     if count == 0 {
@@ -216,7 +207,9 @@ fn day_cell(
         >
             {number}
             <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <span class=COUNT_BADGE_CLASS>{count}</span>
+                <span class="flex h-7 min-w-7 items-center justify-center rounded-full bg-accent-100 px-1 text-xs font-medium text-accent-700 tabular-nums">
+                    {count}
+                </span>
             </div>
         </button>
     }
@@ -260,7 +253,7 @@ fn month_step_button(
         <Tooltip label=label>
             <button
                 type="button"
-                class=MONTH_STEP_CLASS
+                class="cursor-pointer rounded p-1 text-gray-500 hover:bg-gray-200 hover:text-gray-800 focus-ring"
                 aria-label=label
                 on:click=move |_| on_step()
             >
@@ -277,7 +270,9 @@ fn month_navigation(
     show: impl Fn(Month) + Copy + Send + Sync + 'static,
 ) -> AnyView {
     view! {
-        <div class=format!("{MONTH_BAR_CLASS} {HEADER_RULE_CLASS}")>
+        <div class=format!(
+            "flex items-center justify-between gap-2 rounded-t-[calc(var(--radius-xl)-1px)] bg-gray-50 py-2.5 pl-1.5 pr-2 {HEADER_RULE_CLASS}",
+        )>
             <div class="flex items-center">
                 {month_step_button(
                     "Previous Month",
@@ -297,7 +292,7 @@ fn month_navigation(
                 <span class="text-xs text-gray-500 tabular-nums max-sm:hidden">{summary}</span>
                 <button
                     type="button"
-                    class=TODAY_BUTTON_CLASS
+                    class="cursor-pointer rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-200 hover:text-gray-900 focus-ring"
                     on:click=move |_| show(Month::current())
                 >
                     "Today"

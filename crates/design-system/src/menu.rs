@@ -17,23 +17,13 @@ use crate::icons;
 use crate::native_popover::{LightDismiss, NativePopover, PanelAlignment, PANEL_MOTION_CLASS};
 use crate::tooltip::{focus_is_visible, Tooltip, TooltipControl, TooltipPosition};
 
-const ITEM_MARKER_CLASS: &str = "menu-item";
 const DEFAULT_DELETE_QUESTION: &str = "This cannot be undone.";
 pub(crate) const DESTRUCTIVE_BUTTON_CLASS: &str = "group hover:bg-red-50";
 pub(crate) const DESTRUCTIVE_ICON_CLASS: &str = "h-4 w-4 text-red-400 group-hover:text-red-600";
 pub(crate) const ITEM_CLASS: &str = "menu-item group flex w-full cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-left text-gray-700 focus:bg-gray-100 focus:text-gray-900 focus:outline-none";
-const DANGER_ITEM_CLASS: &str = "menu-item group flex w-full cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-left text-red-700 focus:bg-red-50 focus:text-red-800 focus:outline-none";
-const DANGER_ICON_CLASS: &str = "h-4 w-4 shrink-0 text-red-500 group-focus:text-red-600";
-const DISABLED_ITEM_CLASS: &str = "menu-item flex w-full cursor-not-allowed items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-left text-gray-700 opacity-50 focus:bg-gray-100 focus:outline-none";
-const DISABLED_REASON_CLASS: &str =
-    "max-w-64 whitespace-normal px-3 pb-1.5 pl-9 text-xs text-gray-500";
 pub(crate) const ICON_CLASS: &str = "h-4 w-4 shrink-0 text-gray-400 group-focus:text-gray-600";
-const SHORTCUT_CLASS: &str =
-    "invisible ml-auto pl-6 font-sans text-xs text-gray-500 group-focus:visible";
-const PANEL_CLASS: &str = "w-max min-w-48 max-w-[calc(100vw-1rem)] rounded-xl border border-edge bg-surface p-1 text-sm/6 shadow-lg focus:outline-none";
 const PANEL_GAP_PIXELS: u32 = 4;
 const LIGHT_DISMISS: LightDismiss = LightDismiss::ClosesAndBlocksThePage;
-const TRIGGER_OPEN_CLASS: &str = "aria-expanded:bg-gray-100";
 pub(crate) const TYPEAHEAD_RESET_DELAY_MILLISECONDS: f64 = 350.0;
 
 #[derive(Clone)]
@@ -128,7 +118,7 @@ impl MenuItem {
 
     const fn class(&self) -> &'static str {
         if self.danger {
-            DANGER_ITEM_CLASS
+            "menu-item group flex w-full cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-left text-red-700 focus:bg-red-50 focus:text-red-800 focus:outline-none"
         } else {
             ITEM_CLASS
         }
@@ -206,7 +196,7 @@ pub(crate) fn typeahead_position(
 }
 
 fn menu_items(panel: &HtmlElement) -> Vec<HtmlElement> {
-    let collection = panel.get_elements_by_class_name(ITEM_MARKER_CLASS);
+    let collection = panel.get_elements_by_class_name("menu-item");
     (0..collection.length())
         .filter_map(|index| collection.item(index))
         .filter_map(|element| element.dyn_into::<HtmlElement>().ok())
@@ -553,7 +543,7 @@ pub(crate) fn menu(
                 }
                 on:focusout=while_mounted(move |_| trigger_tooltip.hide())
                 aria-expanded=move || state.popover.open.get().to_string()
-                class=format!("{trigger_class} {TRIGGER_OPEN_CLASS}")
+                class=format!("{trigger_class} aria-expanded:bg-gray-100")
                 on:keydown=on_trigger_keydown
                 on:keyup=|event: KeyboardEvent| {
                     if event.key() == " " {
@@ -577,7 +567,9 @@ pub(crate) fn menu(
                 popover=LIGHT_DISMISS.popover_attribute()
                 data-blocks-page=LIGHT_DISMISS.blocks_page_attribute()
                 data-popover-panel=PanelAlignment::End.attribute()
-                class=format!("{PANEL_CLASS} {PANEL_MOTION_CLASS}")
+                class=format!(
+                    "w-max min-w-48 max-w-[calc(100vw-1rem)] rounded-xl border border-edge bg-surface p-1 text-sm/6 shadow-lg focus:outline-none {PANEL_MOTION_CLASS}",
+                )
                 style=state.popover.panel_style(PANEL_GAP_PIXELS)
                 on:toggle=on_panel_toggle
                 on:keydown=on_panel_keydown
@@ -620,9 +612,24 @@ fn menu_entry(state: MenuState, entry: MenuEntry) -> AnyView {
 
 fn item_content(item: &MenuItem) -> AnyView {
     view! {
-        {icons::icon(item.glyph, if item.danger { DANGER_ICON_CLASS } else { ICON_CLASS })}
+        {icons::icon(
+            item.glyph,
+            if item.danger {
+                "h-4 w-4 shrink-0 text-red-500 group-focus:text-red-600"
+            } else {
+                ICON_CLASS
+            },
+        )}
         {item.label}
-        {item.shortcut.map(|keys| view! { <kbd class=SHORTCUT_CLASS>{keys}</kbd> })}
+        {item
+            .shortcut
+            .map(|keys| {
+                view! {
+                    <kbd class="invisible ml-auto pl-6 font-sans text-xs text-gray-500 group-focus:visible">
+                        {keys}
+                    </kbd>
+                }
+            })}
     }
     .into_any()
 }
@@ -659,7 +666,10 @@ fn disabled_menu_item(item: &MenuItem) -> AnyView {
     let described_by = reason.as_ref().map(|_| reason_id.clone());
     let reason = reason.map(|reason| {
         view! {
-            <p id=reason_id class=DISABLED_REASON_CLASS>
+            <p
+                id=reason_id
+                class="max-w-64 whitespace-normal px-3 pb-1.5 pl-9 text-xs text-gray-500"
+            >
                 {reason}
             </p>
         }
@@ -671,7 +681,7 @@ fn disabled_menu_item(item: &MenuItem) -> AnyView {
                 aria-disabled="true"
                 aria-describedby=described_by
                 tabindex="-1"
-                class=DISABLED_ITEM_CLASS
+                class="menu-item flex w-full cursor-not-allowed items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-left text-gray-700 opacity-50 focus:bg-gray-100 focus:outline-none"
                 on:mousemove=|event: MouseEvent| focus_on_hover(&event)
             >
                 {item_content(item)}

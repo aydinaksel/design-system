@@ -18,12 +18,6 @@ const SEARCH_VISIBILITY_THRESHOLD: usize = 10;
 const DEFAULT_SEARCH_PLACEHOLDER: &str = "Search Values";
 pub(crate) const SCROLLBAR_GUTTER_CLASS: &str = "[scrollbar-gutter:stable] [scrollbar-width:thin]";
 pub(crate) const OPTION_END_INSET_CLASS: &str = "pr-4.5";
-const LIST_CLASS: &str = "max-h-56 overflow-auto p-1.5 text-sm focus:outline-none";
-const ROW_COUNT_CLASS: &str = "shrink-0 text-xs text-gray-400 tabular-nums";
-const UNAVAILABLE_ROW_COUNT_CLASS: &str = "shrink-0 text-xs text-gray-300 tabular-nums";
-const LABEL_CLASS: &str = "min-w-0 flex-1 truncate";
-const UNAVAILABLE_LABEL_CLASS: &str = "min-w-0 flex-1 truncate text-gray-400";
-const NO_MATCHES_CLASS: &str = "px-3 py-1.5 text-sm text-gray-400";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MultiSelectOption {
@@ -66,9 +60,15 @@ fn option_row(
     } = option;
     let checked = Signal::derive(move || selected.with(|all| all.contains(&value)));
     let (label_class, count_class) = if unavailable {
-        (UNAVAILABLE_LABEL_CLASS, UNAVAILABLE_ROW_COUNT_CLASS)
+        (
+            "min-w-0 flex-1 truncate text-gray-400",
+            "shrink-0 text-xs text-gray-300 tabular-nums",
+        )
     } else {
-        (LABEL_CLASS, ROW_COUNT_CLASS)
+        (
+            "min-w-0 flex-1 truncate",
+            "shrink-0 text-xs text-gray-400 tabular-nums",
+        )
     };
     let count = row_count.map(|row_count| view! { <span class=count_class>{row_count}</span> });
     view! {
@@ -232,7 +232,8 @@ pub fn MultiSelectList(
     let rows = move || {
         let all = visible.get();
         if all.is_empty() {
-            return view! { <div class=NO_MATCHES_CLASS>"No matches."</div> }.into_any();
+            return view! { <div class="px-3 py-1.5 text-sm text-gray-400">"No matches."</div> }
+                .into_any();
         }
         all.into_iter()
             .enumerate()
@@ -270,7 +271,9 @@ pub fn MultiSelectList(
                 aria-activedescendant=move || {
                     (!searchable).then(|| active_descendant.get()).flatten()
                 }
-                class=format!("{LIST_CLASS} {SCROLLBAR_GUTTER_CLASS}")
+                class=format!(
+                    "max-h-56 overflow-auto p-1.5 text-sm focus:outline-none {SCROLLBAR_GUTTER_CLASS}",
+                )
                 on:mousedown=|event: MouseEvent| event.prevent_default()
                 on:mouseleave=move |_| highlighted.set(None)
             >

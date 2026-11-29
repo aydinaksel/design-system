@@ -14,11 +14,7 @@ use super::{line_key, AxisLabel, ChartColor, ChartSeries, MISSING_VALUE_TEXT};
 
 const MAXIMUM_AXIS_LABELS: usize = 6;
 const TOOLTIP_GAP: &str = "12px";
-const ISOLATED_POINT_CLASS: &str =
-    "pointer-events-none absolute size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full";
 const END_LABEL_SPACING_PERCENT: f64 = 8.0;
-const LABELLED_AXIS_CLASS: &str = "relative mt-2 mr-31 ml-15 h-4 text-xs text-gray-500";
-const UNLABELLED_AXIS_CLASS: &str = "relative mt-2 ml-15 h-4 text-xs text-gray-500";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ChartHeight {
@@ -178,7 +174,10 @@ fn plot_layer(series: &[ChartSeries], scale: &ValueScale) -> AnyView {
             view! {
                 <span
                     aria-hidden="true"
-                    class=format!("{ISOLATED_POINT_CLASS} {}", color.background_class())
+                    class=format!(
+                        "pointer-events-none absolute size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full {}",
+                        color.background_class(),
+                    )
                     style=format!("left: {:.3}%; top: {:.3}%", point.horizontal, point.vertical)
                 ></span>
             }
@@ -387,9 +386,9 @@ fn value_scale(
 
 fn category_axis_class(series: Signal<Vec<ChartSeries>>) -> &'static str {
     if series.with(|lines| labels_each_line(lines)) {
-        LABELLED_AXIS_CLASS
+        "relative mt-2 mr-31 ml-15 h-4 text-xs text-gray-500"
     } else {
-        UNLABELLED_AXIS_CLASS
+        "relative mt-2 ml-15 h-4 text-xs text-gray-500"
     }
 }
 

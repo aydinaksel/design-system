@@ -12,11 +12,6 @@ use super::url_query::UrlTableQuery;
 const DEFAULT_SEARCH_PLACEHOLDER: &str = "Search";
 const TYPING_PAUSE_MILLISECONDS: f64 = 300.0;
 const SEARCH_BOX_CLASS: &str = "min-w-0 flex-1 sm:max-w-sm";
-const TOOLBAR_CLASS: &str = "mb-4 flex flex-col gap-3";
-const TABS_CLASS: &str = "border-b border-edge";
-const CONTROLS_ROW_CLASS: &str = "flex flex-wrap items-center gap-2";
-const DISPLAY_CONTROLS_CLASS: &str = "ml-auto flex flex-wrap items-center gap-2";
-const FACETS_ROW_CLASS: &str = "max-sm:-my-1 max-sm:overflow-x-auto max-sm:py-1 max-sm:[&>div]:w-max max-sm:[&>div]:flex-nowrap";
 
 pub(super) struct TableToolbar {
     pub views: Option<&'static [PageView]>,
@@ -48,17 +43,21 @@ impl TableToolbar {
             || controls.is_some();
         let controls_row = has_controls_row.then(|| {
             let display_controls = controls
-                .map(|controls| view! { <div class=DISPLAY_CONTROLS_CLASS>{controls}</div> });
+                .map(|controls| view! { <div class="ml-auto flex flex-wrap items-center gap-2">{controls}</div> });
             view! {
-                <div class=CONTROLS_ROW_CLASS>
+                <div class="flex flex-wrap items-center gap-2">
                     {filter_toggle} {search_box} {filters} {display_controls}
                 </div>
             }
         });
-        let facets_row = facets.map(|facets| view! { <div class=FACETS_ROW_CLASS>{facets}</div> });
+        let facets_row = facets.map(|facets| view! {
+            <div class="max-sm:-my-1 max-sm:overflow-x-auto max-sm:py-1 max-sm:[&>div]:w-max max-sm:[&>div]:flex-nowrap">
+                {facets}
+            </div>
+        });
         let tabs = views.map(|views| {
             view! {
-                <div class=TABS_CLASS>
+                <div class="border-b border-edge">
                     <Provider value=TabsOnSharedBorder>
                         <ViewTabs views=views />
                     </Provider>
@@ -68,7 +67,8 @@ impl TableToolbar {
         if tabs.is_none() && controls_row.is_none() && facets_row.is_none() {
             return ().into_any();
         }
-        view! { <div class=TOOLBAR_CLASS>{tabs} {controls_row} {facets_row}</div> }.into_any()
+        view! { <div class="mb-4 flex flex-col gap-3">{tabs} {controls_row} {facets_row}</div> }
+            .into_any()
     }
 
     fn placeholder(&self) -> String {
