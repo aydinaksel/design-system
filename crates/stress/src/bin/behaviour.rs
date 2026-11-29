@@ -30,6 +30,7 @@ const OUTCOME_TIMEOUT_MILLISECONDS: u64 = 5_000;
 const MENU_PANEL: &str = "[data-check-panel]";
 const BACKDROP_CORNER_PIXELS: f64 = 10.0;
 const UNEVEN_QUANTITY: &str = "200";
+const ISSUES_PLACEMENT_SCRIPT: &str = "(async () => { const scroller = document.querySelector('main [data-sticky-actions]'); scroller.scrollLeft = scroller.scrollWidth; await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); const issues = scroller.querySelector('tbody [role=alert]').getBoundingClientRect(); const frozen = scroller.querySelector('tbody tr td:first-child').getBoundingClientRect(); return [issues.left, issues.right, frozen.right, scroller.getBoundingClientRect().right]; })()";
 const EDITED_QUANTITY: &str = "124.8";
 const BATCH_NUMBER: &str = "B-2041";
 const DIALOG_BATCH_FIELD: &str = "[data-check-batch]";
@@ -760,7 +761,22 @@ fn scroll_shadows_step_aside_for_line_issues(session: Arc<PageSession>) -> Runni
         .await?;
         ensure(shadows == "hidden", || {
             format!("the scroll shadows were {shadows} over the line's issues")
-        })
+        })?;
+        let placed: (f64, f64, f64, f64) = value(&session, ISSUES_PLACEMENT_SCRIPT).await?;
+        let (issues_left, issues_right, frozen_right, table_right) = placed;
+        ensure_close(
+            issues_left,
+            frozen_right,
+            "the issues' left edge, against the frozen column's right edge,",
+        )?;
+        ensure(
+            issues_right <= table_right + POSITION_TOLERANCE_PIXELS,
+            || {
+                format!(
+                    "the issues end at {issues_right:.0}px, past the table's edge at {table_right:.0}px"
+                )
+            },
+        )
     })
 }
 
@@ -996,7 +1012,7 @@ const CHECKS: [Check; 28] = [
         run: line_actions_stay_in_view,
     },
     Check {
-        name: "the scroll shadows step aside for a line's issues",
+        name: "a line's issues sit beside the frozen column without shadows",
         path: "/line-items",
         viewport: PHONE,
         run: scroll_shadows_step_aside_for_line_issues,

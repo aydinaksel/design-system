@@ -29,7 +29,10 @@ const EDITING_ROW_CLASS: &str = "bg-accent-50/40 [--control-padding-block:0.3125
 const EDITING_CELL_CLASS: &str = "px-1 py-1 align-top";
 const RIGHT_ALIGNED_EDITING_CLASS: &str = "[&_input]:text-right [&_.line-shown]:justify-end [&_.line-calculated]:flex-row-reverse [&_.line-calculated]:justify-start [&_.line-overridden]:flex-row-reverse";
 const STATIC_CELL_CLASS: &str = "truncate px-4 py-2.5 align-top text-gray-700";
-const ISSUES_CELL_CLASS: &str = "bg-accent-50/40 px-4 pb-4 pt-3";
+const ISSUES_TINT_CLASS: &str =
+    "bg-[color-mix(in_srgb,var(--color-accent-50)_40%,var(--color-surface))]";
+const ISSUES_CLASS: &str = "space-y-2 px-4 pb-4 pt-3";
+const PINNED_ISSUES_CLASS: &str = "sticky left-(--sticky-column-width) max-w-[calc(100cqw-var(--sticky-column-width))] space-y-2 px-4 pb-4 pt-3";
 const ISSUE_CLASS: &str = "flex items-start gap-1.5 text-xs text-red-600";
 const ISSUE_ICON_CLASS: &str = "mt-px h-3.5 w-3.5 shrink-0";
 const CALCULATED_CLASS: &str =
@@ -411,6 +414,7 @@ struct LineEditor<Row: Send + Sync + 'static, Draft: Send + Sync + 'static> {
     calculated_keys: RwSignal<HashSet<&'static str>>,
     form: FormCells<Draft>,
     on_save: Callback<(Option<String>, Draft, LineSave<Draft>)>,
+    frozen_first_column: bool,
 }
 
 impl<Row: Send + Sync + 'static, Draft: Send + Sync + 'static> Clone for LineEditor<Row, Draft> {
@@ -431,6 +435,7 @@ impl<Row: Send + Sync + 'static, Draft: Send + Sync + 'static> Clone for LineEdi
             calculated_keys: self.calculated_keys,
             form: Arc::clone(&self.form),
             on_save: self.on_save,
+            frozen_first_column: self.frozen_first_column,
         }
     }
 }
@@ -730,7 +735,18 @@ where
         let error = self.save_state.error;
         let draft = self.draft;
         let headers = self.headers();
-        let column_count = self.columns.len().to_string();
+        let frozen = self.frozen_first_column;
+        let spanned_columns = if frozen {
+            self.columns.len().saturating_sub(1)
+        } else {
+            self.columns.len()
+        };
+        let column_count = spanned_columns.to_string();
+        let issues_class = if frozen {
+            PINNED_ISSUES_CLASS
+        } else {
+            ISSUES_CLASS
+        };
         move || {
             let listed = issues.get();
             let failure = error.get();
@@ -747,8 +763,9 @@ where
             let failure_view = failure.map(|message| view! { <p class=ISSUE_CLASS>{message}</p> });
             Some(view! {
                 <tr>
-                    <td colspan=column_count.clone() class=ISSUES_CELL_CLASS>
-                        <div role="alert" class="space-y-2">
+                    {frozen.then(|| view! { <td class=ISSUES_TINT_CLASS></td> })}
+                    <td colspan=column_count.clone() class=ISSUES_TINT_CLASS>
+                        <div role="alert" class=issues_class>
                             {issue_views}
                             {failure_view}
                         </div>
@@ -965,6 +982,7 @@ where
         calculated_keys,
         form,
         on_save,
+        frozen_first_column: sticky_first_column,
     };
     let actions =
         without_columns.actions_column(Arc::clone(&row_key), draft_of, rows, on_delete, editable);
