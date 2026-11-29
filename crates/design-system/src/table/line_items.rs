@@ -8,7 +8,7 @@ use leptos::prelude::*;
 
 use crate::focus_loss::while_mounted;
 
-use crate::button::{button_class, button_icon_class, icon_button_class, ButtonSize, ButtonTone};
+use crate::button::{button_class, icon_button_class, ButtonSize, ButtonTone};
 use crate::confirm_dialog::ConfirmDialog;
 use crate::controls::FieldElementIds;
 use crate::dialog::DialogSize;
@@ -833,7 +833,7 @@ where
                             add_editor.start(EditTarget::New, new_draft(), EditPlace::Row);
                         }
                     >
-                        {icons::icon(icons::LucideGlyph::Plus, button_icon_class(ADD_SIZE))}
+                        {icons::contained(icons::LucideGlyph::Plus)}
                         {add_label.clone()}
                     </button>
                 }

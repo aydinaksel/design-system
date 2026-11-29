@@ -106,10 +106,7 @@ pub fn DetailHeader(
                         attr:class=icon_button_class(ButtonTone::Secondary, ButtonSize::Standard)
                         attr:aria-label=label
                     >
-                        {icons::icon(
-                            icons::LucideGlyph::ArrowLeft,
-                            icons::IconSize::Standard.with(icons::IconTone::Faded),
-                        )}
+                        {icons::contained(icons::LucideGlyph::ArrowLeft)}
                     </A>
                 </Tooltip>
             }

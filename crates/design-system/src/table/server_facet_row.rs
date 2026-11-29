@@ -8,8 +8,8 @@ use crate::icons;
 use crate::multi_select_list::{MultiSelectList, MultiSelectOption};
 use crate::popover::{Popover, PopoverContent, PopoverTrigger};
 
+use super::facet_row::MENU_WIDTH_CLASS;
 use super::facet_row::{clear_all_facets_button, facet_trigger_class, selected_count_badge};
-use super::facet_row::{CHEVRON_CLASS, MENU_WIDTH_CLASS};
 use super::layout::ServerFiltering;
 use super::url_query::UrlTableQuery;
 
@@ -85,7 +85,7 @@ impl ServerFacetRow {
                     facet_trigger_class(selected_count.get())
                 })>
                     {column.header} {move || selected_count_badge(selected_count.get())}
-                    {icons::icon(icons::LucideGlyph::ChevronDown, CHEVRON_CLASS)}
+                    {icons::contained(icons::LucideGlyph::ChevronDown)}
                 </PopoverTrigger>
                 <PopoverContent class=MENU_WIDTH_CLASS unpadded=true>
                     {menu}

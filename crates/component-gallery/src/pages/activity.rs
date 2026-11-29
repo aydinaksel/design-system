@@ -3,8 +3,8 @@ use std::cmp::Reverse;
 use chrono::{Local, NaiveDate, TimeDelta};
 use design_system::icons::{self, LucideGlyph};
 use design_system::{
-    button_class, button_icon_class, people_summary, ActivityBody, ActivityDraft, ActivityEntry,
-    ActivityFeed, ActivityFormDialog, ActivityKind, ButtonSize, ButtonTone,
+    button_class, people_summary, ActivityBody, ActivityDraft, ActivityEntry, ActivityFeed,
+    ActivityFormDialog, ActivityKind, ButtonSize, ButtonTone,
 };
 use leptos::prelude::*;
 
@@ -269,7 +269,7 @@ pub(crate) fn activity_feed() -> AnyView {
             class=button_class(ButtonTone::Secondary, ADD_SIZE)
             on:click=move |_| composing.set(Some(Composing::NewEntry))
         >
-            {icons::icon(LucideGlyph::Plus, button_icon_class(ADD_SIZE))}
+            {icons::contained(LucideGlyph::Plus)}
             "Log Activity"
         </button>
     }

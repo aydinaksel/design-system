@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use leptos::prelude::*;
 
-use crate::button::{button_class, button_icon_class, ButtonSize, ButtonTone, SHARED_CLASS};
+use crate::button::{button_class, ButtonSize, ButtonTone, SHARED_CLASS};
 use crate::filter_chip::{SELECTED_CLASS, SELECTED_COUNT_CLASS};
 use crate::icons;
 use crate::multi_select_list::{MultiSelectList, MultiSelectOption};
@@ -13,7 +13,6 @@ use super::column::Column;
 use super::data_table::{matches_search, passes_column_filters, ClientColumnFilters, TableRows};
 
 pub(super) const MENU_WIDTH_CLASS: &str = "w-64";
-pub(super) const CHEVRON_CLASS: &str = "h-3.5 w-3.5 shrink-0 opacity-70";
 const FACET_BUTTON_SIZE: ButtonSize = ButtonSize::Standard;
 
 pub(super) fn facet_trigger_class(selected_count: usize) -> String {
@@ -46,7 +45,7 @@ pub(super) fn clear_all_facets_button(
                 class=button_class(ButtonTone::Subtle, FACET_BUTTON_SIZE)
                 on:click=move |_| clear()
             >
-                {icons::icon(icons::LucideGlyph::X, button_icon_class(FACET_BUTTON_SIZE))}
+                {icons::contained(icons::LucideGlyph::X)}
                 "Clear All"
             </button>
         }
@@ -162,8 +161,7 @@ impl<Row: Clone + Send + Sync + 'static> FacetRow<Row> {
                 <PopoverTrigger class=Signal::derive(move || {
                     facet_trigger_class(trigger_state.selected_count(index))
                 })>
-                    {header} {selected_badge}
-                    {icons::icon(icons::LucideGlyph::ChevronDown, CHEVRON_CLASS)}
+                    {header} {selected_badge} {icons::contained(icons::LucideGlyph::ChevronDown)}
                 </PopoverTrigger>
                 <PopoverContent class=MENU_WIDTH_CLASS unpadded=true>
                     {menu.clone()}

@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast;
 
-use crate::button::{button_class, button_icon_class, ButtonSize, ButtonTone};
+use crate::button::{button_class, ButtonSize, ButtonTone};
 use crate::dialog::show_modal_while_mounted;
 use crate::filter_chip::SELECTED_COUNT_CLASS;
 use crate::icons;
@@ -55,7 +55,7 @@ fn clear_all_button(query: UrlTableQuery) -> AnyView {
                 class=button_class(ButtonTone::Subtle, CLEAR_ALL_SIZE)
                 on:click=move |_| query.update(TableQuery::clear_all_column_filters)
             >
-                {icons::icon(icons::LucideGlyph::X, button_icon_class(CLEAR_ALL_SIZE))}
+                {icons::contained(icons::LucideGlyph::X)}
                 "Clear All"
             </button>
         }
@@ -158,10 +158,7 @@ impl FacetControls {
                         }
                     }
                 >
-                    {icons::icon(
-                        icons::LucideGlyph::Funnel,
-                        icons::IconSize::Standard.with(icons::IconTone::Faded),
-                    )}
+                    {icons::contained(icons::LucideGlyph::Funnel)}
                     "Filters"
                     {move || count_badge(self.active_filter_count())}
                 </button>

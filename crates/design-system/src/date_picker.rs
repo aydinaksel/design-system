@@ -112,10 +112,7 @@ pub fn DatePicker(
                     attr:aria-describedby=field_description_id()
                     attr:aria-invalid=move || invalid.get().to_string()
                 >
-                    {icons::icon(
-                        icons::LucideGlyph::CalendarDays,
-                        icons::IconSize::Standard.with(icons::IconTone::Faded),
-                    )}
+                    {icons::contained(icons::LucideGlyph::CalendarDays)}
                     {trigger_text}
                 </PopoverTrigger>
                 <PopoverContent>

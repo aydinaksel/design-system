@@ -332,10 +332,7 @@ pub fn OverflowMenu(entries: Vec<MenuEntry>) -> impl IntoView {
 pub fn DropdownMenu(label: &'static str, entries: Vec<MenuEntry>) -> impl IntoView {
     let content = view! {
         {label}
-        {icons::icon(
-            icons::LucideGlyph::ChevronDown,
-            icons::IconSize::Standard.with(icons::IconTone::Faded),
-        )}
+        {icons::contained(icons::LucideGlyph::ChevronDown)}
     }
     .into_any();
     menu(

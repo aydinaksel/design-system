@@ -21,7 +21,6 @@ pub enum IconTone {
     Muted,
     Subdued,
     Accent,
-    Faded,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,7 +53,6 @@ impl IconTone {
             Self::Muted => "text-gray-400",
             Self::Subdued => "text-gray-500",
             Self::Accent => "text-accent-600",
-            Self::Faded => "opacity-70",
         }
     }
 }
@@ -76,6 +74,16 @@ impl From<IconSize> for String {
 pub fn icon(glyph: LucideGlyph, class: impl Into<String>) -> AnyView {
     let class = class.into();
     view! { <Icon glyph=glyph class=class /> }.into_any()
+}
+
+#[must_use]
+pub fn contained(glyph: LucideGlyph) -> AnyView {
+    view! { <Icon glyph=glyph /> }.into_any()
+}
+
+#[must_use]
+pub fn contained_spinner() -> AnyView {
+    view! { <Icon glyph=LucideGlyph::LoaderCircle class="animate-spin" /> }.into_any()
 }
 
 #[must_use]

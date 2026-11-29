@@ -2,7 +2,7 @@ use leptos::prelude::*;
 use qrcode::render::svg;
 use qrcode::{EcLevel, QrCode as EncodedQrCode};
 
-use crate::button::{button_class, button_icon_class, ButtonSize, ButtonTone};
+use crate::button::{button_class, ButtonSize, ButtonTone};
 use crate::clipboard::CopyButton;
 use crate::dialog::{Dialog, DialogSize};
 use crate::icons::{self, LucideGlyph};
@@ -91,7 +91,7 @@ pub fn QrCodeButton(
             prop:disabled=move || disabled.get()
             on:click=move |_| open.set(true)
         >
-            {icons::icon(LucideGlyph::QrCode, button_icon_class(size))}
+            {icons::contained(LucideGlyph::QrCode)}
             {label}
         </button>
         {dialog}

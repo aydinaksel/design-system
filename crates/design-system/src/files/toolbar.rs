@@ -20,7 +20,7 @@ fn large_button(
             prop:disabled=move || disabled.get()
             on:click=move |_| on_click.run(())
         >
-            {icons::icon(glyph, icons::IconSize::Standard.with(icons::IconTone::Faded))}
+            {icons::contained(glyph)}
             {label}
         </button>
     }
@@ -94,7 +94,7 @@ fn compact_button(
             prop:disabled=move || disabled.get()
             on:click=move |_| on_click.run(())
         >
-            {icons::icon(glyph, icons::IconSize::Standard.with(icons::IconTone::Faded))}
+            {icons::contained(glyph)}
             {label}
         </button>
     }

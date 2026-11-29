@@ -1143,10 +1143,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                 class=button_class(ButtonTone::Secondary, ButtonSize::Standard)
                 on:click=move |_| state.reset_filters()
             >
-                {icons::icon(
-                    icons::LucideGlyph::X,
-                    icons::IconSize::Standard.with(icons::IconTone::Faded),
-                )}
+                {icons::contained(icons::LucideGlyph::X)}
                 "Reset Filters"
             </button>
         };
@@ -1174,10 +1171,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                     prop:disabled=move || is_pending(pending)
                     on:click=move |_| on_retry.run(())
                 >
-                    {icons::icon(
-                        icons::LucideGlyph::RotateCw,
-                        icons::IconSize::Standard.with(icons::IconTone::Faded),
-                    )}
+                    {icons::contained(icons::LucideGlyph::RotateCw)}
                     {move || if is_pending(pending) { "Trying Again\u{2026}" } else { "Try Again" }}
                 </button>
             }

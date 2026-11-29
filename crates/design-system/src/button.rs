@@ -49,9 +49,15 @@ pub enum ButtonSize {
 impl ButtonSize {
     pub(crate) fn class(self) -> &'static str {
         match self {
-            ButtonSize::Standard => "h-9 gap-1.5 px-3 text-sm",
-            ButtonSize::Compact => "h-8 gap-1.5 px-2.5 text-sm",
-            ButtonSize::Dense => "gap-1 px-2.5 py-1 text-xs",
+            ButtonSize::Standard => {
+                "h-9 gap-1.5 px-3 text-sm [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:opacity-70"
+            }
+            ButtonSize::Compact => {
+                "h-8 gap-1.5 px-2.5 text-sm [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:opacity-70"
+            }
+            ButtonSize::Dense => {
+                "gap-1 px-2.5 py-1 text-xs [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:opacity-70"
+            }
         }
     }
 
@@ -64,9 +70,9 @@ impl ButtonSize {
 
     fn square_class(self) -> &'static str {
         match self {
-            ButtonSize::Standard => "size-9 shrink-0 text-sm",
-            ButtonSize::Compact => "size-8 shrink-0 text-sm",
-            ButtonSize::Dense => "size-[1.625rem] shrink-0 text-xs",
+            ButtonSize::Standard => "size-9 shrink-0 text-sm [&_svg]:size-4 [&_svg]:shrink-0",
+            ButtonSize::Compact => "size-8 shrink-0 text-sm [&_svg]:size-4 [&_svg]:shrink-0",
+            ButtonSize::Dense => "size-[1.625rem] shrink-0 text-xs [&_svg]:size-4 [&_svg]:shrink-0",
         }
     }
 }
@@ -83,14 +89,6 @@ pub fn icon_button_class(tone: ButtonTone, size: ButtonSize) -> String {
     format!("{SHARED_CLASS} {} {}", size.square_class(), tone.class())
 }
 
-#[must_use]
-pub fn button_icon_class(size: ButtonSize) -> &'static str {
-    match size {
-        ButtonSize::Standard | ButtonSize::Compact => "h-4 w-4 shrink-0 opacity-70",
-        ButtonSize::Dense => "h-3.5 w-3.5 shrink-0 opacity-70",
-    }
-}
-
 fn busy_slot(size: ButtonSize, busy: leptos::prelude::Signal<bool>) -> leptos::prelude::AnyView {
     use leptos::prelude::*;
     view! {
@@ -99,9 +97,7 @@ fn busy_slot(size: ButtonSize, busy: leptos::prelude::Signal<bool>) -> leptos::p
             data-busy=move || busy.get().then_some("")
             class=size.busy_slot_class()
         >
-            <span class="flex overflow-hidden min-w-0">
-                {crate::icons::spinner(button_icon_class(size))}
-            </span>
+            <span class="flex overflow-hidden min-w-0">{crate::icons::contained_spinner()}</span>
         </span>
     }
     .into_any()
@@ -109,15 +105,14 @@ fn busy_slot(size: ButtonSize, busy: leptos::prelude::Signal<bool>) -> leptos::p
 
 fn leading_icon(
     glyph: Option<crate::icons::LucideGlyph>,
-    size: ButtonSize,
     busy: leptos::prelude::Signal<bool>,
 ) -> impl Fn() -> Option<leptos::prelude::AnyView> {
     use leptos::prelude::Get;
     move || {
         if busy.get() {
-            Some(crate::icons::spinner(button_icon_class(size)))
+            Some(crate::icons::contained_spinner())
         } else {
-            glyph.map(|glyph| crate::icons::icon(glyph, button_icon_class(size)))
+            glyph.map(crate::icons::contained)
         }
     }
 }
@@ -126,11 +121,8 @@ mod components {
     use leptos::ev::MouseEvent;
     use leptos::prelude::*;
 
-    use super::{
-        busy_slot, button_class, button_icon_class, icon_button_class, leading_icon, ButtonSize,
-        ButtonTone,
-    };
-    use crate::icons::{self, LucideGlyph};
+    use super::{busy_slot, button_class, icon_button_class, leading_icon, ButtonSize, ButtonTone};
+    use crate::icons::LucideGlyph;
     use crate::tooltip::Tooltip;
 
     /// A button with a label. `busy` shows a spinner in place of the icon and
@@ -159,7 +151,7 @@ mod components {
                 }
             >
                 {match glyph {
-                    Some(_) => leading_icon(glyph, size, busy).into_any(),
+                    Some(_) => leading_icon(glyph, busy).into_any(),
                     None => busy_slot(size, busy),
                 }}
                 {children()}
@@ -192,7 +184,7 @@ mod components {
                         }
                     }
                 >
-                    {icons::icon(glyph, button_icon_class(size))}
+                    {crate::icons::contained(glyph)}
                 </button>
             </Tooltip>
         }
@@ -218,7 +210,7 @@ mod components {
                 rel=opens_new_tab.then_some("noopener noreferrer")
                 download=downloads.then_some("")
             >
-                {glyph.map(|glyph| icons::icon(glyph, button_icon_class(size)))}
+                {glyph.map(crate::icons::contained)}
                 {children()}
             </a>
         }

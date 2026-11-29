@@ -1,6 +1,6 @@
 use leptos::prelude::*;
 
-use crate::button::{button_icon_class, icon_button_class, ButtonSize, ButtonTone};
+use crate::button::{icon_button_class, ButtonSize, ButtonTone};
 use crate::icons;
 use crate::tooltip::{Tooltip, TooltipAlign};
 
@@ -31,7 +31,7 @@ pub fn CopyButton(
                 aria-label=label
                 on:click=move |_| copy_with_toast(&value.get_untracked(), confirmation)
             >
-                {icons::icon(glyph, button_icon_class(size))}
+                {icons::contained(glyph)}
             </button>
         </Tooltip>
     }

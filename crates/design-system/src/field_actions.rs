@@ -1,6 +1,6 @@
 use leptos::prelude::*;
 
-use crate::button::{button_icon_class, icon_button_class, ButtonSize, ButtonTone};
+use crate::button::{icon_button_class, ButtonSize, ButtonTone};
 use crate::clipboard::CopyButton;
 use crate::icons;
 use crate::tooltip::{Tooltip, TooltipAlign};
@@ -60,7 +60,7 @@ impl FieldAction {
                         class=icon_button_class(ACTION_TONE, ACTION_SIZE)
                         aria-label=label
                     >
-                        {icons::icon(glyph, button_icon_class(ACTION_SIZE))}
+                        {icons::contained(glyph)}
                     </a>
                 </Tooltip>
             }

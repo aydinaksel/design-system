@@ -9,7 +9,7 @@ use crate::tooltip::Tooltip;
 
 fn action_content(glyph: LucideGlyph, label: &'static str) -> AnyView {
     view! {
-        {icons::icon(glyph, icons::IconSize::Standard.with(icons::IconTone::Faded))}
+        {icons::contained(glyph)}
         <span class="max-sm:sr-only">{label}</span>
     }
     .into_any()

@@ -77,8 +77,7 @@ pub use badge::badge;
 pub use brand::{brand, Brand};
 pub use busy_overlay::BusyOverlay;
 pub use button::{
-    button_class, button_icon_class, icon_button_class, Button, ButtonSize, ButtonTone, IconButton,
-    LinkButton,
+    button_class, icon_button_class, Button, ButtonSize, ButtonTone, IconButton, LinkButton,
 };
 pub use button_group::ButtonGroup;
 pub use catalog::{Card, CardGrid, ResponsiveImage, ResponsiveSource};

@@ -10,7 +10,6 @@ use crate::multi_select_list::{MultiSelectList, MultiSelectOption};
 use crate::popover::{Popover, PopoverAlign, PopoverContent, PopoverTrigger};
 
 use super::column::Column;
-use super::facet_row::CHEVRON_CLASS;
 
 const MENU_LABEL: &str = "Columns";
 const SEARCH_PLACEHOLDER: &str = "Search Columns";
@@ -238,10 +237,8 @@ impl<Row: Send + Sync + 'static> ColumnChoices<Row> {
                     ButtonTone::Secondary,
                     ButtonSize::Standard,
                 )>
-                    {icons::icon(
-                        icons::LucideGlyph::Columns3,
-                        icons::IconSize::Standard.with(icons::IconTone::Faded),
-                    )} {MENU_LABEL} {icons::icon(icons::LucideGlyph::ChevronDown, CHEVRON_CLASS)}
+                    {icons::contained(icons::LucideGlyph::Columns3)} {MENU_LABEL}
+                    {icons::contained(icons::LucideGlyph::ChevronDown)}
                 </PopoverTrigger>
                 <PopoverContent class="w-64" unpadded=true>
                     {content.clone()}

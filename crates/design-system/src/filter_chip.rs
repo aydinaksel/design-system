@@ -1,6 +1,6 @@
 use leptos::prelude::*;
 
-use crate::button::{button_icon_class, ButtonSize, SHARED_CLASS};
+use crate::button::{ButtonSize, SHARED_CLASS};
 use crate::icons;
 
 pub(crate) const SELECTED_CLASS: &str =
@@ -47,11 +47,7 @@ pub fn FilterChip(
             class=move || chip_class(selected.get(), size)
             on:click=move |_| on_toggle.run(())
         >
-            {move || {
-                selected
-                    .get()
-                    .then(|| icons::icon(icons::LucideGlyph::Check, button_icon_class(size)))
-            }}
+            {move || { selected.get().then(|| icons::contained(icons::LucideGlyph::Check)) }}
             {label}
             {count_view}
         </button>

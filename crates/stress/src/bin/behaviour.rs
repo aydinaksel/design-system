@@ -30,6 +30,8 @@ const OUTCOME_TIMEOUT_MILLISECONDS: u64 = 5_000;
 const MENU_PANEL: &str = "[data-check-panel]";
 const BACKDROP_CORNER_PIXELS: f64 = 10.0;
 const UNEVEN_QUANTITY: &str = "200";
+const BUTTON_ICON_PIXELS: f64 = 16.0;
+const LABELLED_ICON_OPACITY: &str = "0.7";
 const SAVE_WIDTHS_SCRIPT: &str = "(async () => { const save = [...document.querySelectorAll('main button')].find(button => button.textContent.trim() === 'Save'); const widths = [save.getBoundingClientRect().width]; save.click(); const started = performance.now(); while (performance.now() - started < 400) { await new Promise(resolve => requestAnimationFrame(resolve)); widths.push(save.getBoundingClientRect().width); } return widths; })()";
 const ISSUES_PLACEMENT_SCRIPT: &str = "(async () => { const scroller = document.querySelector('main [data-sticky-actions]'); scroller.scrollLeft = scroller.scrollWidth; await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); const issues = scroller.querySelector('tbody [role=alert]').getBoundingClientRect(); const frozen = scroller.querySelector('tbody tr td:first-child').getBoundingClientRect(); return [issues.left, issues.right, frozen.right, scroller.getBoundingClientRect().right]; })()";
 const EDITED_QUANTITY: &str = "124.8";
@@ -888,6 +890,24 @@ fn expand_indicators_follow_their_state(session: Arc<PageSession>) -> RunningChe
     })
 }
 
+fn buttons_style_their_icons(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let styles: Vec<(f64, String)> = value(
+            &session,
+            "(() => { const icons = [...document.querySelectorAll('main button svg:not(.animate-spin)')]; const labelled = icons.find(icon => icon.closest('button').textContent.trim() !== ''); const bare = icons.find(icon => icon.closest('button').textContent.trim() === ''); return [labelled, bare].map(icon => [icon.getBoundingClientRect().width, getComputedStyle(icon).opacity]); })()",
+        )
+        .await?;
+        ensure(
+            styles
+                == [
+                    (BUTTON_ICON_PIXELS, LABELLED_ICON_OPACITY.to_owned()),
+                    (BUTTON_ICON_PIXELS, "1".to_owned()),
+                ],
+            || format!("labelled and icon-only button icons were {styles:?}"),
+        )
+    })
+}
+
 fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         let start: Vec<bool> = value(
@@ -910,7 +930,7 @@ fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
-const CHECKS: [Check; 31] = [
+const CHECKS: [Check; 32] = [
     Check {
         name: "a menu opens below its trigger",
         path: "/menus",
@@ -1096,6 +1116,12 @@ const CHECKS: [Check; 31] = [
         path: "/disclosures",
         viewport: DESKTOP,
         run: expand_indicators_follow_their_state,
+    },
+    Check {
+        name: "buttons style their icons",
+        path: "/buttons",
+        viewport: DESKTOP,
+        run: buttons_style_their_icons,
     },
 ];
 
