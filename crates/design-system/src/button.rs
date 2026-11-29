@@ -6,6 +6,7 @@ pub enum ButtonTone {
     Danger,
     DangerOutline,
     Ghost,
+    GhostDanger,
     Subtle,
 }
 
@@ -26,6 +27,9 @@ impl ButtonTone {
             }
             ButtonTone::Ghost => {
                 "border border-transparent bg-transparent text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+            }
+            ButtonTone::GhostDanger => {
+                "border border-transparent bg-transparent text-red-400 hover:bg-red-50 hover:text-red-600"
             }
             ButtonTone::Subtle => {
                 "border border-transparent bg-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-900"
@@ -60,7 +64,7 @@ impl ButtonSize {
     }
 }
 
-pub(crate) const SHARED_CLASS: &str = "inline-flex items-center justify-center whitespace-nowrap rounded-lg font-medium transition-colors cursor-pointer focus-ring disabled:opacity-60 disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:cursor-not-allowed";
+pub(crate) const SHARED_CLASS: &str = "inline-flex items-center justify-center whitespace-nowrap rounded-lg font-medium transition-[color,background-color,border-color,scale] duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer focus-ring disabled:active:scale-100 aria-disabled:active:scale-100 disabled:opacity-60 disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:cursor-not-allowed";
 
 #[must_use]
 pub fn button_class(tone: ButtonTone, size: ButtonSize) -> String {

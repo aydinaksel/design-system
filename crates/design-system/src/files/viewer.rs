@@ -47,8 +47,14 @@ fn unavailable_view(file: &StoredFile, message: &'static str) -> AnyView {
     let kind = file.kind();
     view! {
         <div class="flex flex-col gap-3 items-center p-6 text-sm text-center text-gray-600">
-            {icons::icon(kind.glyph(), format!("h-10 w-10 {}", kind.icon_color_class()))}
-            <p>{message}</p> {download_link(file)}
+            {icons::icon(
+                kind.glyph(),
+                format!(
+                    "{} {}",
+                    String::from(icons::IconSize::Illustration),
+                    kind.icon_color_class(),
+                ),
+            )} <p>{message}</p> {download_link(file)}
         </div>
     }
     .into_any()

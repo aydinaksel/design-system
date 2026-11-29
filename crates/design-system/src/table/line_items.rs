@@ -16,7 +16,7 @@ use crate::element_key::ElementKey;
 use crate::field_values::missing_value;
 use crate::form_dialog::FormDialog;
 use crate::icons;
-use crate::menu::{RowActions, DESTRUCTIVE_BUTTON_CLASS, DESTRUCTIVE_ICON_CLASS};
+use crate::menu::RowActions;
 use crate::tooltip::Tooltip;
 
 use super::cell_value::Align;
@@ -519,7 +519,7 @@ where
         let saver = self.clone();
         let canceller = self.clone();
         let save_class = icon_button_class(ButtonTone::Ghost, ACTION_SIZE);
-        let cancel_class = format!("{save_class} {DESTRUCTIVE_BUTTON_CLASS}");
+        let cancel_class = save_class.clone();
         let more_button = self.details.is_some().then(|| {
             let mover = self.clone();
             let more_class = save_class.clone();
@@ -532,10 +532,7 @@ where
                         on:mousedown=|event: MouseEvent| event.prevent_default()
                         on:click=move |_| mover.move_to_dialog()
                     >
-                        {icons::icon(
-                            icons::LucideGlyph::Ellipsis,
-                            icons::IconSize::Standard.with(icons::IconTone::Subdued),
-                        )}
+                        {icons::icon(icons::LucideGlyph::Ellipsis, icons::IconSize::Standard)}
                     </button>
                 </Tooltip>
             }
@@ -573,7 +570,7 @@ where
                         on:mousedown=|event: MouseEvent| event.prevent_default()
                         on:click=move |_| canceller.cancel()
                     >
-                        {icons::icon(icons::LucideGlyph::X, DESTRUCTIVE_ICON_CLASS)}
+                        {icons::icon(icons::LucideGlyph::X, icons::IconSize::Standard)}
                     </button>
                 </Tooltip>
             </div>

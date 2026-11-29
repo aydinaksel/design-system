@@ -11,6 +11,7 @@ pub enum IconSize {
     Standard,
     Large,
     ExtraLarge,
+    Illustration,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -41,6 +42,7 @@ impl IconSize {
             Self::Standard => "size-4 shrink-0",
             Self::Large => "size-5 shrink-0",
             Self::ExtraLarge => "size-6 shrink-0",
+            Self::Illustration => "size-10 shrink-0",
         }
     }
 }

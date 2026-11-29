@@ -15,7 +15,8 @@ pub fn EmptyState(
 ) -> impl IntoView {
     view! {
         <div class="flex flex-col gap-3 justify-center items-center py-16 px-4 text-center rounded-xl border border-gray-300 border-dashed bg-surface">
-            {icons::icon(glyph, "h-8 w-8 text-gray-400")} <div class="space-y-1">
+            {icons::icon(glyph, icons::IconSize::Illustration.with(icons::IconTone::Muted))}
+            <div class="space-y-1">
                 <p class="text-sm font-medium text-gray-900">{title}</p>
                 {description
                     .map(|description| {

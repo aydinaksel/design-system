@@ -18,8 +18,6 @@ use crate::native_popover::{LightDismiss, NativePopover, PanelAlignment, PANEL_M
 use crate::tooltip::{focus_is_visible, Tooltip, TooltipControl, TooltipPosition};
 
 const DEFAULT_DELETE_QUESTION: &str = "This cannot be undone.";
-pub(crate) const DESTRUCTIVE_BUTTON_CLASS: &str = "group hover:bg-red-50";
-pub(crate) const DESTRUCTIVE_ICON_CLASS: &str = "h-4 w-4 text-red-400 group-hover:text-red-600";
 const fn item_class(danger: bool) -> &'static str {
     if danger {
         "menu-item group flex w-full cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-left text-red-700 focus:bg-red-50 focus:text-red-800 focus:outline-none"
@@ -375,10 +373,7 @@ pub fn RowActions(
                     aria-label=more_label
                     on:click=move |_| on_more.run(())
                 >
-                    {icons::icon(
-                        icons::LucideGlyph::Ellipsis,
-                        icons::IconSize::Standard.with(icons::IconTone::Subdued),
-                    )}
+                    {icons::icon(icons::LucideGlyph::Ellipsis, icons::IconSize::Standard)}
                 </button>
             </Tooltip>
         }
@@ -392,15 +387,12 @@ pub fn RowActions(
                     aria-label=edit_label
                     on:click=move |_| on_edit.run(())
                 >
-                    {icons::icon(
-                        icons::LucideGlyph::Pencil,
-                        icons::IconSize::Standard.with(icons::IconTone::Subdued),
-                    )}
+                    {icons::icon(icons::LucideGlyph::Pencil, icons::IconSize::Standard)}
                 </button>
             </Tooltip>
         }
     });
-    let delete_class = format!("{compact_ghost} {DESTRUCTIVE_BUTTON_CLASS}");
+    let delete_class = icon_button_class(ButtonTone::GhostDanger, ButtonSize::Compact);
     let delete_button = on_delete.map(|on_delete| {
         let confirming = RwSignal::new(false);
         let question = delete_question.unwrap_or_else(|| DEFAULT_DELETE_QUESTION.to_owned());
@@ -412,7 +404,7 @@ pub fn RowActions(
                     aria-label=delete_label
                     on:click=move |_| confirming.set(true)
                 >
-                    {icons::icon(icons::LucideGlyph::Trash, DESTRUCTIVE_ICON_CLASS)}
+                    {icons::icon(icons::LucideGlyph::Trash, icons::IconSize::Standard)}
                 </button>
             </Tooltip>
             <ConfirmDialog
@@ -429,10 +421,7 @@ pub fn RowActions(
         menu(
             &compact_ghost,
             Some("More Actions"),
-            icons::icon(
-                icons::LucideGlyph::Ellipsis,
-                icons::IconSize::Standard.with(icons::IconTone::Subdued),
-            ),
+            icons::icon(icons::LucideGlyph::Ellipsis, icons::IconSize::Standard),
             entries,
         )
     });
