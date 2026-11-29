@@ -11,8 +11,10 @@ use crate::focus_loss::while_mounted;
 use crate::button::{button_class, button_icon_class, icon_button_class, ButtonSize, ButtonTone};
 use crate::confirm_dialog::ConfirmDialog;
 use crate::controls::FieldElementIds;
+use crate::dialog::DialogSize;
 use crate::element_key::ElementKey;
 use crate::field_values::missing_value;
+use crate::form_dialog::FormDialog;
 use crate::icons;
 use crate::menu::{RowActions, DESTRUCTIVE_BUTTON_CLASS, DESTRUCTIVE_ICON_CLASS};
 use crate::tooltip::Tooltip;
@@ -23,7 +25,6 @@ use super::data_table::{DataTable, RowAttribute, RowReplacement, Search};
 
 const HINT_CLASS: &str = "mt-1.5 text-xs text-gray-500 empty:hidden";
 const ACTIONS_KEY: &str = "actions";
-const LINE_ACTION_BUTTONS: u16 = 2;
 const EDITING_ROW_CLASS: &str = "bg-accent-50/40 [--control-padding-block:0.3125rem]";
 const EDITING_CELL_CLASS: &str = "px-1 py-1 align-top";
 const RIGHT_ALIGNED_EDITING_CLASS: &str = "[&_input]:text-right [&_.line-shown]:justify-end [&_.line-calculated]:flex-row-reverse [&_.line-calculated]:justify-start [&_.line-overridden]:flex-row-reverse";
@@ -44,6 +45,12 @@ const FIX_SIZE: ButtonSize = ButtonSize::Dense;
 const ADD_SIZE: ButtonSize = ButtonSize::Compact;
 const SAVE_LABEL: &str = "Save Line";
 const CANCEL_LABEL: &str = "Cancel";
+const MORE_LABEL: &str = "More";
+const MORE_ICON_CLASS: &str = "h-4 w-4 text-gray-500";
+const DIALOG_FIELDS_CLASS: &str = "grid gap-4 sm:grid-cols-2";
+const DIALOG_LABEL_CLASS: &str = "block text-sm font-medium text-gray-900";
+const EDIT_LINE_TITLE: &str = "Edit Line";
+const DIALOG_ISSUES_CLASS: &str = "space-y-2 rounded-lg bg-accent-50/40 p-3";
 const OVERRIDE_LABEL: &str = "Override";
 const USE_CALCULATED_LABEL: &str = "Use Calculated";
 const CALCULATED_LABEL: &str = "Calculated";
@@ -367,6 +374,13 @@ fn issue_view<Draft: Send + Sync + 'static>(
 type FormCells<Draft> = Arc<dyn Fn(&LineForm<Draft>) -> Vec<LineCell> + Send + Sync>;
 type DraftCheck<Draft> = Arc<dyn Fn(&Draft) -> Vec<LineIssue<Draft>> + Send + Sync>;
 type DraftOf<Row, Draft> = Arc<dyn Fn(&Row) -> Draft + Send + Sync>;
+pub type LineDetails<Draft> = Arc<dyn Fn(&LineForm<Draft>) -> AnyView + Send + Sync>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum EditPlace {
+    Row,
+    Dialog,
+}
 
 #[cfg(feature = "hydrate")]
 fn focus_first_control(row: &web_sys::HtmlTableRowElement) {
@@ -386,7 +400,9 @@ struct LineEditor<Row: Send + Sync + 'static, Draft: Send + Sync + 'static> {
     editing: RwSignal<Option<EditTarget>>,
     draft: RwSignal<Draft>,
     baseline: RwSignal<Option<Draft>>,
-    switching: RwSignal<Option<(EditTarget, Draft)>>,
+    switching: RwSignal<Option<(EditTarget, Draft, EditPlace)>>,
+    place: RwSignal<EditPlace>,
+    details: Option<LineDetails<Draft>>,
     confirming: RwSignal<bool>,
     save_state: LineSave<Draft>,
     issues: Signal<Vec<LineIssue<Draft>>>,
@@ -405,6 +421,8 @@ impl<Row: Send + Sync + 'static, Draft: Send + Sync + 'static> Clone for LineEdi
             draft: self.draft,
             baseline: self.baseline,
             switching: self.switching,
+            place: self.place,
+            details: self.details.clone(),
             confirming: self.confirming,
             save_state: self.save_state,
             issues: self.issues,
@@ -428,7 +446,7 @@ where
             .with_untracked(|draft| baseline.as_ref().is_some_and(|baseline| draft != baseline))
     }
 
-    fn start(&self, target: EditTarget, draft: Draft) {
+    fn start(&self, target: EditTarget, draft: Draft, place: EditPlace) {
         if self.save_state.saving.get_untracked() {
             return;
         }
@@ -436,22 +454,29 @@ where
             .editing
             .with_untracked(|current| current.as_ref().is_some_and(|current| *current != target));
         if switching_away && self.has_changes() {
-            self.switching.set(Some((target, draft)));
+            self.switching.set(Some((target, draft, place)));
             self.confirming.set(true);
             return;
         }
-        self.open(target, draft);
+        self.open(target, draft, place);
     }
 
     fn discard_and_switch(&self) {
         let waiting = self.switching.get_untracked();
         self.switching.set(None);
-        if let Some((target, draft)) = waiting {
-            self.open(target, draft);
+        if let Some((target, draft, place)) = waiting {
+            self.open(target, draft, place);
         }
     }
 
-    fn open(&self, target: EditTarget, draft: Draft) {
+    fn move_to_dialog(&self) {
+        if !self.save_state.saving.get_untracked() {
+            self.place.set(EditPlace::Dialog);
+        }
+    }
+
+    fn open(&self, target: EditTarget, draft: Draft, place: EditPlace) {
+        self.place.set(place);
         self.touched.set(HashSet::new());
         self.save_state
             .revealed
@@ -501,6 +526,23 @@ where
         let canceller = self.clone();
         let save_class = icon_button_class(ButtonTone::Ghost, ACTION_SIZE);
         let cancel_class = format!("{save_class} {DESTRUCTIVE_BUTTON_CLASS}");
+        let more_button = self.details.is_some().then(|| {
+            let mover = self.clone();
+            let more_class = save_class.clone();
+            view! {
+                <Tooltip label=MORE_LABEL>
+                    <button
+                        type="button"
+                        class=more_class
+                        aria-label=MORE_LABEL
+                        on:mousedown=|event: MouseEvent| event.prevent_default()
+                        on:click=move |_| mover.move_to_dialog()
+                    >
+                        {icons::icon(icons::LucideGlyph::Ellipsis, MORE_ICON_CLASS)}
+                    </button>
+                </Tooltip>
+            }
+        });
         let blocked = move || saving.get();
         let save_icon = move || {
             if saving.get() {
@@ -522,6 +564,7 @@ where
                         {save_icon}
                     </button>
                 </Tooltip>
+                {more_button}
                 <Tooltip label=CANCEL_LABEL>
                     <button
                         type="button"
@@ -561,20 +604,125 @@ where
         view! { <td class=class>{content}</td> }.into_any()
     }
 
-    fn editing_cells(&self, saved: Option<&Row>) -> AnyView {
-        let form = LineForm {
+    fn line_form(&self) -> LineForm<Draft> {
+        LineForm {
             draft: self.draft,
             issues: self.shown_issues,
             touched: self.touched,
             calculated_keys: self.calculated_keys,
             headers: self.headers(),
-        };
+        }
+    }
+
+    fn editing_cells(&self, saved: Option<&Row>) -> AnyView {
+        let form = self.line_form();
         let mut cells = (self.form)(&form);
         self.columns
             .iter()
             .map(|column| self.editing_cell(column, &mut cells, saved))
             .collect_view()
             .into_any()
+    }
+
+    fn dialog_fields(&self, form: &LineForm<Draft>) -> AnyView {
+        let mut cells = (self.form)(form);
+        self.columns
+            .iter()
+            .filter_map(|column| {
+                let index = cells.iter().position(|(key, _)| *key == column.key)?;
+                let (_, cell) = cells.swap_remove(index);
+                Some(view! {
+                    <div>
+                        <p aria-hidden="true" class=DIALOG_LABEL_CLASS>
+                            {column.header}
+                        </p>
+                        <div class="mt-1.5">{cell}</div>
+                    </div>
+                })
+            })
+            .collect_view()
+            .into_any()
+    }
+
+    fn dialog_issues(&self) -> impl IntoView {
+        let issues = self.shown_issues;
+        let draft = self.draft;
+        let headers = self.headers();
+        move || {
+            let listed = issues.get();
+            (!listed.is_empty()).then(|| {
+                let issue_views = listed
+                    .into_iter()
+                    .map(|issue| {
+                        let header = header_in(&headers, issue.field);
+                        issue_view(issue, header, draft)
+                    })
+                    .collect_view();
+                view! {
+                    <div role="alert" class=DIALOG_ISSUES_CLASS>
+                        {issue_views}
+                    </div>
+                }
+            })
+        }
+    }
+
+    fn row_slots(&self, row_key: RowAttribute<Row>) -> (RowReplacement<Row>, ViewFn) {
+        let editing = self.editing;
+        let place = self.place;
+        let editing_in_row = move || place.get() == EditPlace::Row;
+        let replacing_editor = self.clone();
+        let row_replacement: RowReplacement<Row> = Arc::new(move |row: &Row| {
+            let editing_this_row = editing.get() == Some(EditTarget::Existing(row_key(row)));
+            (editing_this_row && editing_in_row()).then(|| replacing_editor.editing_rows(Some(row)))
+        });
+        let new_line_editor = self.clone();
+        let trailing_rows = ViewFn::from(move || {
+            (editing.get() == Some(EditTarget::New) && editing_in_row())
+                .then(|| new_line_editor.editing_rows(None))
+        });
+        (row_replacement, trailing_rows)
+    }
+
+    fn dialog_slot(&self, new_line_title: String) -> impl Fn() -> Option<AnyView> + Send + Sync {
+        let editing = self.editing;
+        let place = self.place;
+        let dialog_editor = self.clone();
+        move || {
+            let editing_in_dialog =
+                editing.with(Option::is_some) && place.get() == EditPlace::Dialog;
+            editing_in_dialog.then(|| dialog_editor.line_dialog(new_line_title.clone()))
+        }
+    }
+
+    fn line_dialog(&self, new_line_title: String) -> AnyView {
+        let form = self.line_form();
+        let fields = self.dialog_fields(&form);
+        let details = self.details.as_ref().map(|details| details(&form));
+        let issues = self.dialog_issues();
+        let title = match self.editing.get_untracked() {
+            Some(EditTarget::New) => new_line_title,
+            _ => EDIT_LINE_TITLE.to_owned(),
+        };
+        let saver = self.clone();
+        let canceller = self.clone();
+        let save_state = self.save_state;
+        view! {
+            <FormDialog
+                title=title
+                size=DialogSize::Large
+                on_close=Callback::new(move |()| canceller.cancel())
+                on_submit=Callback::new(move |()| saver.save())
+                saving=save_state.saving
+                error=save_state.error
+                submit_label=SAVE_LABEL
+            >
+                <div class=DIALOG_FIELDS_CLASS>{fields}</div>
+                {details}
+                {issues}
+            </FormDialog>
+        }
+        .into_any()
     }
 
     fn issues_row(&self) -> impl IntoView {
@@ -663,7 +811,9 @@ where
                     <button
                         type="button"
                         class=button_class(ButtonTone::Secondary, ADD_SIZE)
-                        on:click=move |_| add_editor.start(EditTarget::New, new_draft())
+                        on:click=move |_| {
+                            add_editor.start(EditTarget::New, new_draft(), EditPlace::Row);
+                        }
                     >
                         {icons::icon(icons::LucideGlyph::Plus, button_icon_class(ADD_SIZE))}
                         {add_label.clone()}
@@ -674,28 +824,51 @@ where
         }
     }
 
+    fn action_button_count(&self, has_delete: bool) -> u16 {
+        let more = u16::from(self.details.is_some());
+        let row_buttons = 1_u16
+            .saturating_add(more)
+            .saturating_add(u16::from(has_delete));
+        let editing_buttons = 2_u16.saturating_add(more);
+        row_buttons.max(editing_buttons)
+    }
+
     fn actions_column(
         &self,
         row_key: RowAttribute<Row>,
         draft_of: DraftOf<Row, Draft>,
+        rows: Signal<Option<Result<Vec<Row>, String>>>,
         on_delete: Option<Callback<String>>,
         editable: Signal<bool>,
     ) -> Column<Row> {
         let editor = self.clone();
         let editing = self.editing;
+        let has_details = self.details.is_some();
+        let buttons = self.action_button_count(on_delete.is_some());
         Column::actions(move |row: &Row| {
             if !editable.get_untracked() {
                 return ().into_any();
             }
             let key = row_key(row);
-            let start_editor = editor.clone();
-            let line_draft = draft_of(row);
-            let edit_key = key.clone();
-            let on_edit = Callback::new(move |()| {
-                start_editor.start(EditTarget::Existing(edit_key.clone()), line_draft.clone());
-            });
+            let rendered_draft = draft_of(row);
+            let start_in = |place: EditPlace| {
+                let start_editor = editor.clone();
+                let target = EditTarget::Existing(key.clone());
+                let rendered_draft = rendered_draft.clone();
+                let row_key = Arc::clone(&row_key);
+                let draft_of = Arc::clone(&draft_of);
+                let key = key.clone();
+                Callback::new(move |()| {
+                    let current_draft = current_row_draft(rows, &row_key, &draft_of, &key);
+                    let draft = current_draft.unwrap_or_else(|| rendered_draft.clone());
+                    start_editor.start(target.clone(), draft, place);
+                })
+            };
+            let on_edit = start_in(EditPlace::Row);
+            let on_more = has_details.then(|| start_in(EditPlace::Dialog));
             let Some(on_delete) = on_delete else {
-                return view! { <RowActions on_edit=on_edit edit_label="Edit Line" /> }.into_any();
+                return view! { <RowActions on_edit=on_edit edit_label="Edit Line" on_more=on_more /> }
+                    .into_any();
             };
             let on_delete = Callback::new(move |()| {
                 if editing.get_untracked() == Some(EditTarget::Existing(key.clone())) {
@@ -707,6 +880,7 @@ where
                 <RowActions
                     on_edit=on_edit
                     edit_label="Edit Line"
+                    on_more=on_more
                     on_delete=on_delete
                     delete_label="Delete Line"
                     delete_question=DELETE_QUESTION
@@ -714,7 +888,7 @@ where
             }
             .into_any()
         })
-        .action_buttons(LINE_ACTION_BUTTONS)
+        .action_buttons(buttons)
         .minimum_width_characters(0)
     }
 }
@@ -745,6 +919,7 @@ pub fn LineItems<Row, Draft>(
     #[prop(optional)] sticky_first_column: bool,
     #[prop(optional)] search: Search,
     #[prop(optional, into)] search_placeholder: String,
+    #[prop(optional)] details: Option<LineDetails<Draft>>,
 ) -> impl IntoView
 where
     Row: Clone + Send + Sync + 'static,
@@ -780,6 +955,8 @@ where
         draft,
         baseline: RwSignal::new(None),
         switching: RwSignal::new(None),
+        place: RwSignal::new(EditPlace::Row),
+        details,
         confirming: RwSignal::new(false),
         save_state,
         issues,
@@ -790,23 +967,15 @@ where
         on_save,
     };
     let actions =
-        without_columns.actions_column(Arc::clone(&row_key), draft_of, on_delete, editable);
+        without_columns.actions_column(Arc::clone(&row_key), draft_of, rows, on_delete, editable);
     let columns: Arc<[Column<Row>]> = columns.into_iter().chain([actions]).collect();
     let editor = LineEditor {
         columns: Arc::clone(&columns),
         ..without_columns
     };
 
-    let replacing_editor = editor.clone();
-    let replacing_key = Arc::clone(&row_key);
-    let row_replacement: RowReplacement<Row> = Arc::new(move |row: &Row| {
-        let editing_this_row = editing.get() == Some(EditTarget::Existing(replacing_key(row)));
-        editing_this_row.then(|| replacing_editor.editing_rows(Some(row)))
-    });
-    let new_line_editor = editor.clone();
-    let trailing_rows = ViewFn::from(move || {
-        (editing.get() == Some(EditTarget::New)).then(|| new_line_editor.editing_rows(None))
-    });
+    let (row_replacement, trailing_rows) = editor.row_slots(Arc::clone(&row_key));
+    let line_dialog = editor.dialog_slot(add_label.clone());
 
     let confirming = editor.confirming;
     let discarding_editor = editor.clone();
@@ -835,6 +1004,7 @@ where
                 search_placeholder=search_placeholder
             />
             <div class="mt-3 flex items-center gap-3 empty:hidden">{add_button} {locked_note}</div>
+            {line_dialog}
             <ConfirmDialog
                 open=confirming
                 title=DISCARD_TITLE
@@ -846,6 +1016,22 @@ where
         </div>
     }
     .into_any()
+}
+
+fn current_row_draft<Row: Send + Sync + 'static, Draft>(
+    rows: Signal<Option<Result<Vec<Row>, String>>>,
+    row_key: &RowAttribute<Row>,
+    draft_of: &DraftOf<Row, Draft>,
+    key: &str,
+) -> Option<Draft> {
+    rows.with_untracked(|rows| {
+        rows.as_ref()?
+            .as_ref()
+            .ok()?
+            .iter()
+            .find(|row| row_key(row) == key)
+            .map(|row| draft_of(row))
+    })
 }
 
 fn visible_issues<Draft: Send + Sync + 'static>(

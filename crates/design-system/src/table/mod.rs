@@ -25,7 +25,7 @@ pub use data_table::{DataTable, RowAttribute, RowReplacement, RowView, Search, B
 pub use email_table::{copy_rows_for_email, email_table_html};
 pub use layout::{Layout, ServerLayout};
 pub use line_items::{
-    CalculatedField, LineCell, LineFix, LineForm, LineIssue, LineItems, LineSave,
+    CalculatedField, LineCell, LineDetails, LineFix, LineForm, LineIssue, LineItems, LineSave,
 };
 pub use row_selection::RowSelection;
 pub use server_facet_panel::{facet_values_loader, FacetControls, ServerFacet};

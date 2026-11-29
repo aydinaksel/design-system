@@ -30,6 +30,10 @@ const OUTCOME_TIMEOUT_MILLISECONDS: u64 = 5_000;
 const MENU_PANEL: &str = "[data-check-panel]";
 const BACKDROP_CORNER_PIXELS: f64 = 10.0;
 const UNEVEN_QUANTITY: &str = "200";
+const EDITED_QUANTITY: &str = "124.8";
+const BATCH_NUMBER: &str = "B-2041";
+const DIALOG_BATCH_FIELD: &str = "[data-check-batch]";
+const MARK_BATCH_FIELD_SCRIPT: &str = "(() => { const label = [...document.querySelectorAll('dialog:modal label')].find(label => label.textContent.trim() === 'Batch'); document.getElementById(label.htmlFor).setAttribute('data-check-batch', ''); return true; })()";
 const FILLED_PAGE_BOTTOM_GAP_PIXELS: f64 = 48.0;
 const STILL_PIXELS: f64 = 0.5;
 const CLOSE_FIRST_DISCLOSURE_SCRIPT: &str = "(async () => { const [first, next] = document.querySelectorAll('main details'); first.querySelector('summary').click(); const positions = []; const started = performance.now(); while (performance.now() - started < 700) { await new Promise(resolve => requestAnimationFrame(resolve)); positions.push(next.getBoundingClientRect().top); } return positions; })()";
@@ -760,6 +764,70 @@ fn scroll_shadows_step_aside_for_line_issues(session: Arc<PageSession>) -> Runni
     })
 }
 
+fn more_edits_the_whole_line_in_a_dialog(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        click(&session, "main tbody tr button[aria-label='More']").await?;
+        let labels: Vec<String> = value(
+            &session,
+            "[...document.querySelectorAll('dialog:modal p[aria-hidden], dialog:modal label:not(.sr-only)')].map(label => label.textContent.trim())",
+        )
+        .await?;
+        ensure(
+            ["Stone", "Quantity (m²)", "Batch", "Notes"]
+                .iter()
+                .all(|wanted| labels.iter().any(|label| label == wanted)),
+            || format!("the dialog's fields were {labels:?}"),
+        )?;
+        let _: bool = value(&session, MARK_BATCH_FIELD_SCRIPT).await?;
+        replace_text(&session, DIALOG_BATCH_FIELD, BATCH_NUMBER).await?;
+        click(&session, "dialog:modal button[type=submit]").await?;
+        wait_until(
+            &session,
+            "!document.querySelector('dialog:modal')",
+            "saving to close the dialog",
+        )
+        .await?;
+        click(&session, "main tbody tr button[aria-label='More']").await?;
+        let _: bool = value(&session, MARK_BATCH_FIELD_SCRIPT).await?;
+        let batch: String = value(
+            &session,
+            &format!("document.querySelector(\"{DIALOG_BATCH_FIELD}\").value"),
+        )
+        .await?;
+        ensure(batch == BATCH_NUMBER, || {
+            format!("the saved batch came back as {batch:?}")
+        })
+    })
+}
+
+fn more_moves_an_edit_from_the_row_to_the_dialog(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        click(&session, "main tbody tr button[aria-label='Edit Line']").await?;
+        replace_text(&session, "main tr[data-line-editor] input", EDITED_QUANTITY).await?;
+        click(
+            &session,
+            "main tr[data-line-editor] button[aria-label='More']",
+        )
+        .await?;
+        let quantity: String = value(
+            &session,
+            "document.querySelector('dialog:modal input').value",
+        )
+        .await?;
+        ensure(quantity == EDITED_QUANTITY, || {
+            format!("the dialog opened with quantity {quantity:?}")
+        })?;
+        let row_editor_left: bool = value(
+            &session,
+            "!document.querySelector('main tr[data-line-editor]')",
+        )
+        .await?;
+        ensure(row_editor_left, || {
+            "the row kept its editor behind the dialog".to_owned()
+        })
+    })
+}
+
 fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         let start: Vec<bool> = value(
@@ -782,7 +850,7 @@ fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
-const CHECKS: [Check; 26] = [
+const CHECKS: [Check; 28] = [
     Check {
         name: "a menu opens below its trigger",
         path: "/menus",
@@ -932,6 +1000,18 @@ const CHECKS: [Check; 26] = [
         path: "/line-items",
         viewport: PHONE,
         run: scroll_shadows_step_aside_for_line_issues,
+    },
+    Check {
+        name: "More edits the whole line in a dialog",
+        path: "/line-items",
+        viewport: DESKTOP,
+        run: more_edits_the_whole_line_in_a_dialog,
+    },
+    Check {
+        name: "More moves an edit from the row to the dialog",
+        path: "/line-items",
+        viewport: DESKTOP,
+        run: more_moves_an_edit_from_the_row_to_the_dialog,
     },
     Check {
         name: "a filling table ends at the window's bottom",

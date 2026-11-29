@@ -6,7 +6,7 @@ use design_system::table::{
     Align, CalculatedField, Column, LineCell, LineFix, LineForm, LineIssue, LineItems, LineSave,
     RowAttribute,
 };
-use design_system::{Input, InputKind, Listbox, ListboxOption};
+use design_system::{Field, Fieldset, Input, InputKind, Listbox, ListboxOption, Textarea};
 use leptos::prelude::*;
 
 const FAKE_SAVE_MILLISECONDS: u64 = 700;
@@ -28,6 +28,8 @@ pub(crate) struct StoneLine {
     area_per_crate_thousandths: u64,
     crates: u64,
     unit_price_pence: u64,
+    batch: String,
+    notes: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -37,6 +39,8 @@ struct StoneLineDraft {
     area_per_crate: String,
     crates: Option<String>,
     unit_price: String,
+    batch: String,
+    notes: String,
 }
 
 fn thousandths(text: &str) -> Option<u64> {
@@ -210,6 +214,8 @@ fn stone_line(letter: char, draft: &StoneLineDraft) -> Option<StoneLine> {
         area_per_crate_thousandths,
         crates,
         unit_price_pence: pence(&draft.unit_price).unwrap_or_default(),
+        batch: draft.batch.trim().to_owned(),
+        notes: draft.notes.trim().to_owned(),
     })
 }
 
@@ -233,6 +239,8 @@ fn draft_of(line: &StoneLine) -> StoneLineDraft {
             line.unit_price_pence / PENCE_PER_POUND,
             line.unit_price_pence % PENCE_PER_POUND
         ),
+        batch: line.batch.clone(),
+        notes: line.notes.clone(),
     }
 }
 
@@ -252,6 +260,7 @@ pub(crate) fn first_lines() -> Vec<StoneLine> {
                 area_per_crate: area.to_owned(),
                 crates: None,
                 unit_price: price.to_owned(),
+                ..StoneLineDraft::default()
             },
         )
     })
@@ -324,6 +333,22 @@ fn line_cells(form: &LineForm<StoneLineDraft>) -> Vec<LineCell> {
         ),
         form.shown("total", live_total),
     ]
+}
+
+fn line_details(form: &LineForm<StoneLineDraft>) -> AnyView {
+    let batch = form.bind(|line| line.batch.clone(), |line, text| line.batch = text);
+    let notes = form.bind(|line| line.notes.clone(), |line, text| line.notes = text);
+    view! {
+        <Fieldset legend="Dispatch">
+            <Field label="Batch">
+                <Input value=batch />
+            </Field>
+            <Field label="Notes">
+                <Textarea value=notes />
+            </Field>
+        </Fieldset>
+    }
+    .into_any()
 }
 
 fn fake_save(
@@ -441,6 +466,7 @@ pub(crate) fn line_items_editor(lines: RwSignal<Vec<StoneLine>>) -> AnyView {
             new_draft=Arc::new(StoneLineDraft::default)
             form=Arc::new(line_cells)
             check=Arc::new(check)
+            details=Arc::new(line_details)
             on_save=on_save
             on_delete=on_delete
             sticky_first_column=true
@@ -460,6 +486,7 @@ mod tests {
             area_per_crate: area.to_owned(),
             crates: None,
             unit_price: String::new(),
+            ..StoneLineDraft::default()
         }
     }
 

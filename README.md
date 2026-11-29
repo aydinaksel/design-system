@@ -76,6 +76,12 @@ A document's lines are always `LineItems`, on a new document and on a posted
 one alike. Where a posted document's lines can be corrected but not added to,
 pass `existing_lines_only`.
 
+When a line has more fields than fit as columns, such as notes or a batch
+number, pass `details` to lay out the rest in fieldsets. Edit still changes the
+line in its row, and More opens the whole line in a `FormDialog`, with the
+columns as labelled fields above the details. Both share the line's draft,
+checks and save, so a line half edited in its row moves to the dialog intact.
+
 Offer one way to edit a value: a cell with a `CellEditor` does not also get a
 row button that opens a dialog for the same field. A save that removes
 something asks first with a `ConfirmDialog`, as the container cell on

@@ -335,6 +335,8 @@ pub fn DropdownMenu(label: &'static str, entries: Vec<MenuEntry>) -> impl IntoVi
 pub fn RowActions(
     #[prop(optional)] on_edit: Option<Callback<()>>,
     #[prop(default = "Edit")] edit_label: &'static str,
+    #[prop(optional_no_strip)] on_more: Option<Callback<()>>,
+    #[prop(default = "More")] more_label: &'static str,
     #[prop(optional)] on_delete: Option<Callback<()>>,
     #[prop(default = "Delete")] delete_label: &'static str,
     #[prop(optional, into)] delete_question: Option<String>,
@@ -342,6 +344,21 @@ pub fn RowActions(
 ) -> impl IntoView {
     let compact_ghost = icon_button_class(ButtonTone::Ghost, ButtonSize::Compact);
     let edit_class = compact_ghost.clone();
+    let more_class = compact_ghost.clone();
+    let more_button = on_more.map(|on_more| {
+        view! {
+            <Tooltip label=more_label>
+                <button
+                    type="button"
+                    class=more_class
+                    aria-label=more_label
+                    on:click=move |_| on_more.run(())
+                >
+                    {icons::icon(icons::LucideGlyph::Ellipsis, "h-4 w-4 text-gray-500")}
+                </button>
+            </Tooltip>
+        }
+    });
     let edit_button = on_edit.map(|on_edit| {
         view! {
             <Tooltip label=edit_label>
@@ -395,6 +412,7 @@ pub fn RowActions(
             on:click=|event: MouseEvent| event.stop_propagation()
         >
             {edit_button}
+            {more_button}
             {delete_button}
             {overflow}
         </div>
