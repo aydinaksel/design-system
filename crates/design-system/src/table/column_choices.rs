@@ -1,12 +1,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use leptos::ev::MouseEvent;
 use leptos::prelude::*;
 
 use crate::button::{button_class, ButtonSize, ButtonTone};
 use crate::icons;
-use crate::menu::{focus_on_hover, ICON_CLASS, ITEM_CLASS};
+use crate::menu::menu_button;
 use crate::multi_select_list::{MultiSelectList, MultiSelectOption};
 use crate::popover::{Popover, PopoverAlign, PopoverContent, PopoverTrigger};
 
@@ -215,17 +214,17 @@ impl<Row: Send + Sync + 'static> ColumnChoices<Row> {
                     search_placeholder=SEARCH_PLACEHOLDER
                 />
                 <div class="p-1 border-t border-divider">
-                    {menu_action(
+                    {menu_button(
                         icons::LucideGlyph::RotateCcw,
                         "Reset Columns",
                         move || resetting.reset(),
                     )}
-                    {menu_action(
+                    {menu_button(
                         icons::LucideGlyph::Eye,
                         "Select All",
                         move || showing.show_every_column(true),
                     )}
-                    {menu_action(
+                    {menu_button(
                         icons::LucideGlyph::EyeOff,
                         "Deselect All",
                         move || hiding.show_every_column(false),
@@ -251,25 +250,6 @@ impl<Row: Send + Sync + 'static> ColumnChoices<Row> {
         }
         .into_any()
     }
-}
-
-fn menu_action(
-    glyph: icons::LucideGlyph,
-    label: &'static str,
-    action: impl Fn() + Send + Sync + 'static,
-) -> AnyView {
-    view! {
-        <button
-            type="button"
-            class=ITEM_CLASS
-            on:mousemove=|event: MouseEvent| focus_on_hover(&event)
-            on:click=move |_| action()
-        >
-            {icons::icon(glyph, ICON_CLASS)}
-            {label}
-        </button>
-    }
-    .into_any()
 }
 
 #[cfg(test)]

@@ -20,8 +20,40 @@ use crate::tooltip::{focus_is_visible, Tooltip, TooltipControl, TooltipPosition}
 const DEFAULT_DELETE_QUESTION: &str = "This cannot be undone.";
 pub(crate) const DESTRUCTIVE_BUTTON_CLASS: &str = "group hover:bg-red-50";
 pub(crate) const DESTRUCTIVE_ICON_CLASS: &str = "h-4 w-4 text-red-400 group-hover:text-red-600";
-pub(crate) const ITEM_CLASS: &str = "menu-item group flex w-full cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-left text-gray-700 focus:bg-gray-100 focus:text-gray-900 focus:outline-none";
-pub(crate) const ICON_CLASS: &str = "h-4 w-4 shrink-0 text-gray-400 group-focus:text-gray-600";
+const fn item_class(danger: bool) -> &'static str {
+    if danger {
+        "menu-item group flex w-full cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-left text-red-700 focus:bg-red-50 focus:text-red-800 focus:outline-none"
+    } else {
+        "menu-item group flex w-full cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-left text-gray-700 focus:bg-gray-100 focus:text-gray-900 focus:outline-none"
+    }
+}
+
+const fn item_icon_class(danger: bool) -> &'static str {
+    if danger {
+        "h-4 w-4 shrink-0 text-red-500 group-focus:text-red-600"
+    } else {
+        "h-4 w-4 shrink-0 text-gray-400 group-focus:text-gray-600"
+    }
+}
+
+pub(crate) fn menu_button(
+    glyph: icons::LucideGlyph,
+    label: impl IntoView + 'static,
+    on_click: impl Fn() + 'static,
+) -> AnyView {
+    view! {
+        <button
+            type="button"
+            class=item_class(false)
+            on:mousemove=|event: MouseEvent| focus_on_hover(&event)
+            on:click=move |_| on_click()
+        >
+            {icons::icon(glyph, item_icon_class(false))}
+            {label}
+        </button>
+    }
+    .into_any()
+}
 const PANEL_GAP_PIXELS: u32 = 4;
 const LIGHT_DISMISS: LightDismiss = LightDismiss::ClosesAndBlocksThePage;
 pub(crate) const TYPEAHEAD_RESET_DELAY_MILLISECONDS: f64 = 350.0;
@@ -117,11 +149,7 @@ impl MenuItem {
     }
 
     const fn class(&self) -> &'static str {
-        if self.danger {
-            "menu-item group flex w-full cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-left text-red-700 focus:bg-red-50 focus:text-red-800 focus:outline-none"
-        } else {
-            ITEM_CLASS
-        }
+        item_class(self.danger)
     }
 
     fn new(label: &'static str, glyph: icons::LucideGlyph, target: MenuTarget) -> Self {
@@ -624,14 +652,7 @@ fn menu_entry(state: MenuState, entry: MenuEntry) -> AnyView {
 
 fn item_content(item: &MenuItem) -> AnyView {
     view! {
-        {icons::icon(
-            item.glyph,
-            if item.danger {
-                "h-4 w-4 shrink-0 text-red-500 group-focus:text-red-600"
-            } else {
-                ICON_CLASS
-            },
-        )}
+        {icons::icon(item.glyph, item_icon_class(item.danger))}
         {item.label}
         {item
             .shortcut

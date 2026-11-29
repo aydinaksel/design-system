@@ -12,7 +12,7 @@ use crate::checkbox::{check_button, CheckState};
 use crate::empty_state::EmptyState;
 use crate::icons;
 use crate::loading_state::LoadingState;
-use crate::menu::{focus_on_hover, ICON_CLASS, ITEM_CLASS};
+use crate::menu::menu_button;
 use crate::popover::{use_popover, Popover, PopoverAlign, PopoverContent, PopoverTrigger};
 use crate::search_highlight::highlight_search_matches;
 use crate::tabs::PageView;
@@ -248,8 +248,6 @@ fn fill_class(bounded_class: &str, fill_height: bool) -> String {
     }
 }
 pub(crate) const HEADER_RULE_CLASS: &str = "shadow-[inset_0_-1px_0_0_var(--color-edge)]";
-pub(crate) const HEADER_ROW_HEIGHT_CLASS: &str = "h-9";
-pub(crate) const ROW_HEIGHT_CLASS: &str = "h-10";
 
 pub(super) fn error_alert(message: String) -> AnyView {
     view! {
@@ -640,7 +638,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
     }
 
     fn selection_header_cell(&self, selection: &RowSelection<Row>) -> AnyView {
-        let class = format!("{HEADER_ROW_HEIGHT_CLASS} {SELECTION_CELL_CLASS}");
+        let class = format!("h-table-header {SELECTION_CELL_CLASS}");
         if !selection.picks_many() {
             return view! { <th class=class></th> }.into_any();
         }
@@ -681,7 +679,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                 .into_iter()
                 .map(|(_, column)| {
                     let class = format!(
-                        "{ROW_HEIGHT_CLASS} {} py-2.5 text-gray-700 {} truncate",
+                        "h-table-row {} py-2.5 text-gray-700 {} truncate",
                         cell_padding_class(column),
                         column.align.text_class()
                     );
@@ -767,7 +765,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         let pick_from_checkbox = pick.clone();
         let checkbox = view! {
             <td class=format!(
-                "{ROW_HEIGHT_CLASS} {SELECTION_CELL_CLASS}",
+                "h-table-row {SELECTION_CELL_CLASS}",
             )>
                 {check_button(
                     Signal::derive(move || CheckState::of(is_selected.get())),
@@ -1014,31 +1012,25 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
     fn sort_button(&self, index: usize, ascending: bool) -> AnyView {
         let state = self.clone();
         let popover = use_popover();
-        view! {
-            <button
-                type="button"
-                class=ITEM_CLASS
-                on:mousemove=|event: leptos::ev::MouseEvent| focus_on_hover(&event)
-                on:click=move |_| {
-                    if let Some(popover) = popover {
-                        popover.close();
-                    }
-                    let sort = Some((index, ascending));
-                    let column_key = state.column_key_at(index);
-                    if let Some((query, column_key)) = state.server_query.zip(column_key) {
-                        state.sort_state.set(sort);
-                        query.update(|query| query.set_sort(column_key.to_string(), ascending));
-                    } else {
-                        let sort_state = state.sort_state.clone();
-                        with_view_transition(state.rows_body, move || sort_state.set(sort));
-                    }
-                }
-            >
-                {icons::icon(sort_arrow_glyph(ascending), ICON_CLASS)}
-                <span class="whitespace-nowrap">{sort_direction_label(ascending)}</span>
-            </button>
-        }
-        .into_any()
+        let choose = move || {
+            if let Some(popover) = popover {
+                popover.close();
+            }
+            let sort = Some((index, ascending));
+            let column_key = state.column_key_at(index);
+            if let Some((query, column_key)) = state.server_query.zip(column_key) {
+                state.sort_state.set(sort);
+                query.update(|query| query.set_sort(column_key.to_string(), ascending));
+            } else {
+                let sort_state = state.sort_state.clone();
+                with_view_transition(state.rows_body, move || sort_state.set(sort));
+            }
+        };
+        menu_button(
+            sort_arrow_glyph(ascending),
+            sort_direction_label(ascending),
+            choose,
+        )
     }
 
     fn sort_menu(&self, index: usize) -> AnyView {
@@ -1078,9 +1070,9 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         let label = self.header_label(index, column);
         if !column.sortable {
             let class = format!(
-                "{HEADER_ROW_HEIGHT_CLASS} truncate px-4 select-none {} {}",
+                "h-table-header truncate px-4 select-none {} {}",
                 column.align.text_class(),
-                crate::typography::LABEL_CLASS,
+                "text-label",
             );
             return view! {
                 <th class=class title=column.header>
@@ -1092,16 +1084,13 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         let menu_state = self.clone();
         let menu = move || menu_state.sort_menu(index);
         let trigger_class = format!(
-            "group/sort flex h-9 w-full cursor-pointer select-none items-center focus:outline-none {} {}",
+            "group/sort flex h-table-header w-full cursor-pointer select-none items-center focus:outline-none {} {}",
             column.align.justify_class(),
-            crate::typography::LABEL_CLASS,
+            "text-label",
         );
         view! {
             <th
-                class=format!(
-                    "{HEADER_ROW_HEIGHT_CLASS} truncate px-4 {}",
-                    column.align.text_class(),
-                )
+                class=format!("h-table-header truncate px-4 {}", column.align.text_class())
                 title=column.header
             >
                 <Popover align=menu_alignment(column.align)>
@@ -1224,13 +1213,11 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                 .map(|(index, column)| {
                     let (text, tone) = match &column.total {
                         Some(total) => (total(&rows), FOOTER_CELL_CLASS),
-                        None if index == 0 => {
-                            (FOOTER_LABEL.to_owned(), crate::typography::LABEL_CLASS)
-                        }
+                        None if index == 0 => (FOOTER_LABEL.to_owned(), "text-label"),
                         None => (String::new(), FOOTER_CELL_CLASS),
                     };
                     let class = format!(
-                        "{HEADER_ROW_HEIGHT_CLASS} truncate px-4 {tone} {}",
+                        "h-table-header truncate px-4 {tone} {}",
                         column.align.text_class()
                     );
                     let title = text.clone();

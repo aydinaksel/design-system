@@ -9,8 +9,8 @@ use crate::element_key::ElementKey;
 use crate::icons;
 use crate::listbox::option_class;
 use crate::menu::{
-    focus_on_hover, is_typeahead_key, moved_position, typeahead_position, Movement, ICON_CLASS,
-    ITEM_CLASS, TYPEAHEAD_RESET_DELAY_MILLISECONDS,
+    is_typeahead_key, menu_button, moved_position, typeahead_position, Movement,
+    TYPEAHEAD_RESET_DELAY_MILLISECONDS,
 };
 use crate::search_input::{SearchInput, SearchSize};
 
@@ -95,15 +95,7 @@ fn option_row(
 fn clear_selection_item(on_clear: Callback<()>) -> AnyView {
     view! {
         <div class="p-1 border-t border-divider">
-            <button
-                type="button"
-                class=ITEM_CLASS
-                on:mousemove=|event: MouseEvent| focus_on_hover(&event)
-                on:click=move |_| on_clear.run(())
-            >
-                {icons::icon(icons::LucideGlyph::X, ICON_CLASS)}
-                "Clear Selection"
-            </button>
+            {menu_button(icons::LucideGlyph::X, "Clear Selection", move || on_clear.run(()))}
         </div>
     }
     .into_any()
