@@ -30,6 +30,7 @@ const OUTCOME_TIMEOUT_MILLISECONDS: u64 = 5_000;
 const MENU_PANEL: &str = "[data-check-panel]";
 const BACKDROP_CORNER_PIXELS: f64 = 10.0;
 const UNEVEN_QUANTITY: &str = "200";
+const SAVE_WIDTHS_SCRIPT: &str = "(async () => { const save = [...document.querySelectorAll('main button')].find(button => button.textContent.trim() === 'Save'); const widths = [save.getBoundingClientRect().width]; save.click(); const started = performance.now(); while (performance.now() - started < 400) { await new Promise(resolve => requestAnimationFrame(resolve)); widths.push(save.getBoundingClientRect().width); } return widths; })()";
 const ISSUES_PLACEMENT_SCRIPT: &str = "(async () => { const scroller = document.querySelector('main [data-sticky-actions]'); scroller.scrollLeft = scroller.scrollWidth; await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); const issues = scroller.querySelector('tbody [role=alert]').getBoundingClientRect(); const frozen = scroller.querySelector('tbody tr td:first-child').getBoundingClientRect(); return [issues.left, issues.right, frozen.right, scroller.getBoundingClientRect().right]; })()";
 const EDITED_QUANTITY: &str = "124.8";
 const BATCH_NUMBER: &str = "B-2041";
@@ -856,6 +857,24 @@ fn filling_list_table_spans_the_page(session: Arc<PageSession>) -> RunningCheck 
     })
 }
 
+fn busy_button_widens_smoothly(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let widths: Vec<f64> = value(&session, SAVE_WIDTHS_SCRIPT).await?;
+        let first = widths.first().copied().unwrap_or_default();
+        let widest = widths.iter().copied().fold(first, f64::max);
+        ensure(widest > first + POSITION_TOLERANCE_PIXELS, || {
+            format!("Save did not widen while busy: {widths:?}")
+        })?;
+        let between = widths
+            .iter()
+            .filter(|width| **width > first + 1.0 && **width < widest - 1.0)
+            .count();
+        ensure(between > 0, || {
+            format!("Save jumped from {first:.0}px to {widest:.0}px with no width in between")
+        })
+    })
+}
+
 fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         let start: Vec<bool> = value(
@@ -878,7 +897,7 @@ fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
-const CHECKS: [Check; 29] = [
+const CHECKS: [Check; 30] = [
     Check {
         name: "a menu opens below its trigger",
         path: "/menus",
@@ -1052,6 +1071,12 @@ const CHECKS: [Check; 29] = [
         path: "/tables",
         viewport: DESKTOP,
         run: filling_list_table_spans_the_page,
+    },
+    Check {
+        name: "a busy button widens smoothly",
+        path: "/buttons",
+        viewport: DESKTOP,
+        run: busy_button_widens_smoothly,
     },
 ];
 

@@ -55,6 +55,13 @@ impl ButtonSize {
         }
     }
 
+    const fn busy_slot_class(self) -> &'static str {
+        match self {
+            ButtonSize::Standard | ButtonSize::Compact => "grid grid-cols-[0fr] -me-1.5 opacity-0 transition-[grid-template-columns,margin,opacity] duration-200 ease-out motion-reduce:transition-none data-busy:grid-cols-[1fr] data-busy:me-0 data-busy:opacity-100",
+            ButtonSize::Dense => "grid grid-cols-[0fr] -me-1 opacity-0 transition-[grid-template-columns,margin,opacity] duration-200 ease-out motion-reduce:transition-none data-busy:grid-cols-[1fr] data-busy:me-0 data-busy:opacity-100",
+        }
+    }
+
     fn square_class(self) -> &'static str {
         match self {
             ButtonSize::Standard => "size-9 shrink-0 text-sm",
@@ -84,6 +91,22 @@ pub fn button_icon_class(size: ButtonSize) -> &'static str {
     }
 }
 
+fn busy_slot(size: ButtonSize, busy: leptos::prelude::Signal<bool>) -> leptos::prelude::AnyView {
+    use leptos::prelude::*;
+    view! {
+        <span
+            aria-hidden="true"
+            data-busy=move || busy.get().then_some("")
+            class=size.busy_slot_class()
+        >
+            <span class="flex overflow-hidden min-w-0">
+                {crate::icons::spinner(button_icon_class(size))}
+            </span>
+        </span>
+    }
+    .into_any()
+}
+
 fn leading_icon(
     glyph: Option<crate::icons::LucideGlyph>,
     size: ButtonSize,
@@ -104,7 +127,8 @@ mod components {
     use leptos::prelude::*;
 
     use super::{
-        button_class, button_icon_class, icon_button_class, leading_icon, ButtonSize, ButtonTone,
+        busy_slot, button_class, button_icon_class, icon_button_class, leading_icon, ButtonSize,
+        ButtonTone,
     };
     use crate::icons::{self, LucideGlyph};
     use crate::tooltip::Tooltip;
@@ -134,7 +158,10 @@ mod components {
                     }
                 }
             >
-                {leading_icon(glyph, size, busy)}
+                {match glyph {
+                    Some(_) => leading_icon(glyph, size, busy).into_any(),
+                    None => busy_slot(size, busy),
+                }}
                 {children()}
             </button>
         }
