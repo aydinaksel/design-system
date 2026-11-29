@@ -190,13 +190,13 @@ pub fn Switch(
             aria-describedby=field_description_id()
             aria-label=label
             aria-checked=move || checked.get().to_string()
-            class="group relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full bg-gray-200 transition-colors duration-200 ease-in-out hover:bg-gray-300 aria-checked:bg-accent-600 aria-checked:hover:bg-accent-700 focus-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+            class="inline-flex relative items-center w-11 h-6 bg-gray-200 rounded-full transition-colors duration-200 ease-in-out cursor-pointer hover:bg-gray-300 focus-ring disabled:opacity-50 disabled:cursor-not-allowed group shrink-0 aria-checked:bg-accent-600 aria-checked:hover:bg-accent-700 motion-reduce:transition-none"
             prop:disabled=move || disabled.get()
             on:click=move |_| on_toggle.run(())
         >
             <span
                 aria-hidden="true"
-                class="pointer-events-none inline-block size-4 translate-x-1 rounded-full bg-surface shadow transition-transform duration-200 ease-in-out group-aria-checked:translate-x-6 motion-reduce:transition-none"
+                class="inline-block rounded-full shadow transition-transform duration-200 ease-in-out translate-x-1 pointer-events-none size-4 bg-surface group-aria-checked:translate-x-6 motion-reduce:transition-none"
             ></span>
         </button>
     }

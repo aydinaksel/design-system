@@ -66,7 +66,7 @@ impl ServerFacetRow {
             query.update(TableQuery::clear_all_column_filters);
         });
         Some(
-            view! { <div class="flex flex-wrap items-center gap-2">{buttons} {clear_all}</div> }
+            view! { <div class="flex flex-wrap gap-2 items-center">{buttons} {clear_all}</div> }
                 .into_any(),
         )
     }
@@ -144,10 +144,10 @@ fn facet_menu(query: UrlTableQuery, filtering: ServerFiltering, column: FacetCol
         }
         match offered.get() {
             Some(Err(message)) => {
-                view! { <p class="px-3 py-2 text-xs text-red-600">{message}</p> }.into_any()
+                view! { <p class="py-2 px-3 text-xs text-red-600">{message}</p> }.into_any()
             }
             _ => view! {
-                <p class="flex items-center gap-2 px-3 py-2 text-xs text-gray-400">
+                <p class="flex gap-2 items-center py-2 px-3 text-xs text-gray-400">
                     {icons::spinner("h-3.5 w-3.5")} "Loading Values\u{2026}"
                 </p>
             }

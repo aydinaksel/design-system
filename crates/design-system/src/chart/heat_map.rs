@@ -64,7 +64,7 @@ fn day_cell(
     top: f64,
     format: ValueFormat,
 ) -> AnyView {
-    let number = view! { <span class="text-[10px] opacity-70">{day.day()}</span> };
+    let number = view! { <span class="opacity-70 text-[10px]">{day.day()}</span> };
     let Some(amount) = value.filter(|_| in_range) else {
         let tone = if in_range {
             "bg-gray-50 text-gray-400"
@@ -82,7 +82,7 @@ fn day_cell(
             "{CELL_SHAPE_CLASS} {step_class}",
         )>
             {number}
-            <span class="truncate text-[11px] font-semibold tabular-nums">
+            <span class="font-semibold tabular-nums truncate text-[11px]">
                 {format.compact(amount)}
             </span>
         </div>
@@ -133,7 +133,7 @@ fn scale_legend(top: f64, format: ValueFormat) -> AnyView {
         .map(|fraction| {
             view! {
                 <span
-                    class="absolute -translate-x-1/2 tabular-nums"
+                    class="absolute tabular-nums -translate-x-1/2"
                     style=format!("left: {:.1}%", fraction * 100.0)
                 >
                     {format.compact(fraction * top)}
@@ -143,8 +143,8 @@ fn scale_legend(top: f64, format: ValueFormat) -> AnyView {
         .collect_view();
     view! {
         <div aria-hidden="true" class="mx-auto mt-6 w-64">
-            <div class="grid grid-cols-5 gap-px overflow-hidden rounded-sm">{swatches}</div>
-            <div class="relative mt-1 h-4 text-[10px] text-gray-500">{boundaries}</div>
+            <div class="grid overflow-hidden grid-cols-5 gap-px rounded-sm">{swatches}</div>
+            <div class="relative mt-1 h-4 text-gray-500 text-[10px]">{boundaries}</div>
         </div>
     }
     .into_any()

@@ -255,7 +255,7 @@ pub(super) fn error_alert(message: String) -> AnyView {
     view! {
         <div
             role="alert"
-            class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            class="py-3 px-4 text-sm text-red-700 bg-red-50 rounded-md border border-red-200"
         >
             <strong>"Error: "</strong>
             {message}
@@ -963,9 +963,9 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
             return ().into_any();
         }
         let row_count = row_count.map(
-            |summary| view! { <span class="text-sm text-gray-500 tabular-nums">{summary}</span> },
+            |summary| view! { <span class="text-sm tabular-nums text-gray-500">{summary}</span> },
         );
-        view! { <div class="mt-4 flex items-center gap-4">{row_count} {selection_summary}</div> }
+        view! { <div class="flex gap-4 items-center mt-4">{row_count} {selection_summary}</div> }
             .into_any()
     }
 
@@ -990,12 +990,12 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         let previous_page = move || query.update(TableQuery::return_to_previous_page);
         let next_page = move || query.update(TableQuery::advance_to_next_page);
         view! {
-            <div class="mt-4 flex items-center justify-between gap-4">
-                <div class="flex items-center gap-4">
-                    <span class="text-sm text-gray-500 tabular-nums">{range}</span>
+            <div class="flex gap-4 justify-between items-center mt-4">
+                <div class="flex gap-4 items-center">
+                    <span class="text-sm tabular-nums text-gray-500">{range}</span>
                     {self.selection_summary(true)}
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex gap-2 items-center">
                     {page_step_button(PageStep::Previous, on_first_page, previous_page)}
                     {page_step_button(PageStep::Next, on_last_page, next_page)}
                 </div>
@@ -1050,7 +1050,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         let sort_state = self.clone();
         let sortable = column.sortable;
         view! {
-            <span class="inline-flex items-center gap-1 align-middle">
+            <span class="inline-flex gap-1 items-center align-middle">
                 {column.header}
                 {move || match sort_state.displayed_sort() {
                     Some((current, ascending)) if current == index => {
@@ -1106,7 +1106,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
             >
                 <Popover align=menu_alignment(column.align)>
                     <PopoverTrigger class=trigger_class>
-                        <span class="-mx-1.5 inline-flex items-center rounded-md px-1.5 py-0.5 group-hover/sort:bg-gray-100 group-aria-expanded/sort:bg-gray-100 group-focus-visible/sort:outline-2 group-focus-visible/sort:outline-offset-2 group-focus-visible/sort:outline-focus">
+                        <span class="inline-flex items-center py-0.5 px-1.5 -mx-1.5 rounded-md group-aria-expanded/sort:bg-gray-100 group-hover/sort:bg-gray-100 group-focus-visible/sort:outline-2 group-focus-visible/sort:outline-offset-2 group-focus-visible/sort:outline-focus">
                             {label}
                         </span>
                     </PopoverTrigger>
@@ -1188,8 +1188,8 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
             }
         });
         let action = view! {
-            <div class="flex flex-col items-center gap-3">
-                {retry_button} <p class="max-w-prose break-words text-xs text-gray-400">{reason}</p>
+            <div class="flex flex-col gap-3 items-center">
+                {retry_button} <p class="max-w-prose text-xs text-gray-400 break-words">{reason}</p>
             </div>
         };
         view! {
@@ -1292,7 +1292,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                         {self.footer()}
                     </table>
                 </div>
-                <div class="table-edges text-sm" aria-hidden="true"></div>
+                <div class="text-sm table-edges" aria-hidden="true"></div>
                 {refresh_cover(pending, "inset-px rounded-[calc(var(--radius-xl)-1px)]")}
             </div>
         }

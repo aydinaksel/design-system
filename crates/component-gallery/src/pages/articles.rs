@@ -13,7 +13,7 @@ const SAMPLE_ARTICLE: &str = include_str!("../../assets/receiving-a-delivery.md"
 #[component]
 pub fn ArticlesPage() -> impl IntoView {
     view! {
-        <main class="mx-auto max-w-screen-2xl space-y-10 px-6 py-8">
+        <main class="py-8 px-6 mx-auto space-y-10 max-w-screen-2xl">
             <PageHeader
                 title="Articles"
                 description="Help docs and how-tos written in plain CommonMark."

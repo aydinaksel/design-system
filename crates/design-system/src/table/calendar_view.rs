@@ -206,8 +206,8 @@ fn day_cell(
             on:click=move |_| selected_day.set(Some(day))
         >
             {number}
-            <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <span class="flex h-7 min-w-7 items-center justify-center rounded-full bg-accent-100 px-1 text-xs font-medium text-accent-700 tabular-nums">
+            <div class="flex absolute inset-0 justify-center items-center pointer-events-none">
+                <span class="flex justify-center items-center px-1 h-7 text-xs font-medium tabular-nums rounded-full min-w-7 bg-accent-100 text-accent-700">
                     {count}
                 </span>
             </div>
@@ -253,7 +253,7 @@ fn month_step_button(
         <Tooltip label=label>
             <button
                 type="button"
-                class="cursor-pointer rounded p-1 text-gray-500 hover:bg-gray-200 hover:text-gray-800 focus-ring"
+                class="p-1 text-gray-500 rounded cursor-pointer hover:text-gray-800 hover:bg-gray-200 focus-ring"
                 aria-label=label
                 on:click=move |_| on_step()
             >
@@ -279,7 +279,7 @@ fn month_navigation(
                     icons::LucideGlyph::ChevronLeft,
                     move || show(month.get_untracked().previous()),
                 )}
-                <h2 class="w-36 text-center text-sm font-semibold text-gray-900">
+                <h2 class="w-36 text-sm font-semibold text-center text-gray-900">
                     {move || month.get().label()}
                 </h2>
                 {month_step_button(
@@ -288,11 +288,11 @@ fn month_navigation(
                     move || show(month.get_untracked().next()),
                 )}
             </div>
-            <div class="flex items-center gap-3">
-                <span class="text-xs text-gray-500 tabular-nums max-sm:hidden">{summary}</span>
+            <div class="flex gap-3 items-center">
+                <span class="text-xs tabular-nums text-gray-500 max-sm:hidden">{summary}</span>
                 <button
                     type="button"
-                    class="cursor-pointer rounded px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-200 hover:text-gray-900 focus-ring"
+                    class="py-1 px-2 text-xs font-medium text-gray-600 rounded cursor-pointer hover:text-gray-900 hover:bg-gray-200 focus-ring"
                     on:click=move |_| show(Month::current())
                 >
                     "Today"

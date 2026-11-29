@@ -6,7 +6,7 @@ use leptos::prelude::*;
 
 pub(crate) fn toasts() -> AnyView {
     view! {
-        <div class="flex flex-wrap items-center gap-3">
+        <div class="flex flex-wrap gap-3 items-center">
             <button
                 type="button"
                 class=button_class(ButtonTone::Secondary, ButtonSize::Standard)
@@ -65,7 +65,7 @@ fn RenameForm() -> impl IntoView {
     };
     view! {
         <Input value=name attr:data-autofocus="" />
-        <div class="mt-5 flex justify-end gap-2">
+        <div class="flex gap-2 justify-end mt-5">
             <button
                 type="button"
                 class=button_class(ButtonTone::Secondary, ButtonSize::Standard)
@@ -173,7 +173,7 @@ pub(crate) fn dialogs() -> AnyView {
         );
     };
     view! {
-        <div class="flex flex-wrap items-center gap-3">
+        <div class="flex flex-wrap gap-3 items-center">
             {gallery_button("Rename Item", ButtonTone::Secondary, move || form_open.set(true))}
             {gallery_button(
                 "Change Priority",

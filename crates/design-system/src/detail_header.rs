@@ -123,14 +123,14 @@ pub fn DetailHeader(
     };
 
     view! {
-        <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                <h1 class="flex min-w-0 flex-wrap items-baseline gap-x-2 text-xl font-bold tracking-tight text-gray-900">
+        <header class="flex flex-wrap gap-3 justify-between items-center mb-4">
+            <div class="flex flex-wrap gap-y-1 gap-x-3 items-center min-w-0">
+                <h1 class="flex flex-wrap gap-x-2 items-baseline min-w-0 text-xl font-bold tracking-tight text-gray-900">
                     <span>{move || title.get()}</span>
                     <span class=identifier_kind.text_class()>{move || identifier.get()}</span>
                 </h1>
             </div>
-            <div class="flex items-center gap-2">{back_link} {actions_menu}</div>
+            <div class="flex gap-2 items-center">{back_link} {actions_menu}</div>
         </header>
     }
     .into_any()

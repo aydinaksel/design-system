@@ -102,10 +102,10 @@ pub fn QrCodeButton(
 fn qr_dialog_contents(address: Signal<String>, title: Signal<String>) -> AnyView {
     let label = format!("QR Code: {}", title.get_untracked());
     view! {
-        <div class="flex flex-col items-center gap-4">
+        <div class="flex flex-col gap-4 items-center">
             <QrCode value=address label class="w-full max-w-64" />
-            <div class="flex w-full items-center gap-2 rounded-md bg-gray-50 py-1.5 pl-3 pr-1.5">
-                <span class="min-w-0 flex-1 break-all font-mono text-xs text-gray-600">
+            <div class="flex gap-2 items-center py-1.5 pr-1.5 pl-3 w-full bg-gray-50 rounded-md">
+                <span class="flex-1 min-w-0 font-mono text-xs text-gray-600 break-all">
                     {move || address.get()}
                 </span>
                 <CopyButton

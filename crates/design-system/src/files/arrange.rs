@@ -304,9 +304,9 @@ impl Arranging {
 pub(super) fn arrange_toolbar(arranging: Arranging) -> AnyView {
     let saving = arranging.saving;
     view! {
-        <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-3 justify-between items-center">
             <p class="text-xs text-gray-500">"Drag files into order, or use the arrow buttons."</p>
-            <div class="flex items-center gap-2">
+            <div class="flex gap-2 items-center">
                 <button
                     type="button"
                     class=format!(
@@ -435,7 +435,7 @@ impl ItemButtons {
             )
         });
         view! {
-            <span class="flex shrink-0 items-center gap-1">
+            <span class="flex gap-1 items-center shrink-0">
                 {step_button(
                     arranging,
                     key.clone(),
@@ -487,7 +487,7 @@ fn arrange_item(
     let drag_key = key.clone();
     let handle = view! {
         <span
-            class="flex shrink-0 cursor-grab touch-none items-center justify-center rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700 active:cursor-grabbing"
+            class="flex justify-center items-center p-1 text-gray-400 rounded-md hover:text-gray-700 hover:bg-gray-100 shrink-0 cursor-grab touch-none active:cursor-grabbing"
             aria-hidden="true"
             on:pointerdown=move |event: PointerEvent| arranging.start_drag(&drag_key, &event)
         >
@@ -528,7 +528,7 @@ fn arrange_item(
                 {name_bubble}
                 {handle}
                 {arrange_media(file, layout)}
-                <span class="flex min-w-0 flex-1 items-center gap-2 text-sm">
+                <span class="flex flex-1 gap-2 items-center min-w-0 text-sm">
                     {name} {primary_badge}
                 </span>
                 <span class="w-36 shrink-0">{picker}</span>
@@ -553,12 +553,12 @@ fn arrange_item(
                 {name_bubble}
                 <span class="relative">
                     {arrange_media(file, layout)}
-                    <span class="absolute left-2 top-2">{primary_badge}</span>
-                    <span class="absolute right-2 top-2 rounded-md bg-surface/90 shadow-sm">
+                    <span class="absolute top-2 left-2">{primary_badge}</span>
+                    <span class="absolute top-2 right-2 rounded-md shadow-sm bg-surface/90">
                         {handle}
                     </span>
                 </span>
-                <span class="flex min-w-0 flex-col gap-2 p-2">
+                <span class="flex flex-col gap-2 p-2 min-w-0">
                     <span class="min-w-0 text-sm">{name}</span>
                     {picker}
                     {buttons}

@@ -31,7 +31,7 @@ pub fn ConfirmDialog(
                     alert=true
                     on_close=Callback::new(move |()| open.set(false))
                 >
-                    <div class="flex justify-end gap-2">
+                    <div class="flex gap-2 justify-end">
                         <button
                             type="button"
                             data-autofocus

@@ -19,7 +19,7 @@ pub fn NotFoundPage() -> impl IntoView {
     let brand = brand();
 
     view! {
-        <main class="mx-auto max-w-5xl px-6 py-20 text-center">
+        <main class="py-20 px-6 mx-auto max-w-5xl text-center">
             <h1 class="text-2xl font-semibold tracking-tight text-gray-900">"Page not found"</h1>
             <p class="mt-2 text-sm text-gray-600">"The page you asked for does not exist."</p>
             <p class="mt-6">

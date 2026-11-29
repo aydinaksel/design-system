@@ -43,9 +43,9 @@ impl TableToolbar {
             || controls.is_some();
         let controls_row = has_controls_row.then(|| {
             let display_controls = controls
-                .map(|controls| view! { <div class="ml-auto flex flex-wrap items-center gap-2">{controls}</div> });
+                .map(|controls| view! { <div class="flex flex-wrap gap-2 items-center ml-auto">{controls}</div> });
             view! {
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="flex flex-wrap gap-2 items-center">
                     {filter_toggle} {search_box} {filters} {display_controls}
                 </div>
             }
@@ -67,7 +67,7 @@ impl TableToolbar {
         if tabs.is_none() && controls_row.is_none() && facets_row.is_none() {
             return ().into_any();
         }
-        view! { <div class="mb-4 flex flex-col gap-3">{tabs} {controls_row} {facets_row}</div> }
+        view! { <div class="flex flex-col gap-3 mb-4">{tabs} {controls_row} {facets_row}</div> }
             .into_any()
     }
 

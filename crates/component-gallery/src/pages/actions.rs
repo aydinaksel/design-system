@@ -37,7 +37,7 @@ pub(crate) fn buttons() -> AnyView {
                 })
                 .collect_view();
             view! {
-                <div class="flex flex-wrap items-center gap-3">
+                <div class="flex flex-wrap gap-3 items-center">
                     <span class="w-20 text-xs text-gray-500">{*size_label}</span>
                     {buttons}
                     <IconButton
@@ -60,7 +60,7 @@ pub(crate) fn buttons() -> AnyView {
     };
     view! {
         <div class="space-y-4">
-            {rows} <div class="flex flex-wrap items-center gap-3">
+            {rows} <div class="flex flex-wrap gap-3 items-center">
                 <span class="w-20 text-xs text-gray-500">"States"</span>
                 <Button glyph=Some(LucideGlyph::Plus)>"Add Contact"</Button>
                 <Button tone=ButtonTone::Primary busy=saving on_click=save>
@@ -79,7 +79,7 @@ pub(crate) fn buttons() -> AnyView {
 
 pub(crate) fn button_group() -> AnyView {
     view! {
-        <div class="flex flex-wrap items-center gap-6">
+        <div class="flex flex-wrap gap-6 items-center">
             <ButtonGroup>
                 <button
                     type="button"
@@ -187,7 +187,7 @@ pub(crate) fn menus() -> AnyView {
         ]
     };
     view! {
-        <div class="flex flex-wrap items-center gap-6">
+        <div class="flex flex-wrap gap-6 items-center">
             <DropdownMenu label="Actions" entries=entries() />
             <OverflowMenu entries=entries() />
             <span class="text-sm text-gray-500">{move || last_action.get()}</span>

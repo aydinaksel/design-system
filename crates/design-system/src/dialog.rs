@@ -199,7 +199,7 @@ pub fn Dialog(
         view! {
             <button
                 type="button"
-                class="cursor-pointer rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                class="p-1 text-gray-400 rounded cursor-pointer hover:text-gray-600 hover:bg-gray-100"
                 aria-label="Close"
                 on:click=move |_| on_close.run(())
             >
@@ -216,7 +216,7 @@ pub fn Dialog(
     });
     let content = view! {
         <div class="mb-4">
-            <div class="flex items-start justify-between gap-4">
+            <div class="flex gap-4 justify-between items-start">
                 <h2 id=title_id.clone() class="text-base font-semibold text-gray-900">
                     {move || title.get()}
                 </h2>

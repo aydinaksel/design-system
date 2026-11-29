@@ -38,10 +38,10 @@ pub(super) fn drop_zone_view(
     };
     view! {
         <div class="pointer-coarse:hidden">{drop_zone(hint.clone(), disabled, open_picker)}</div>
-        <div class="hidden flex-col items-center gap-3 rounded-xl border-2 border-dashed border-gray-300 bg-surface px-6 py-8 text-center pointer-coarse:flex">
+        <div class="hidden flex-col gap-3 items-center py-8 px-6 text-center rounded-xl border-2 border-gray-300 border-dashed bg-surface pointer-coarse:flex">
             {icons::icon(LucideGlyph::Camera, "h-5 w-5 text-gray-400")}
             <span class="text-xs text-gray-500">{hint}</span>
-            <div class="flex flex-wrap justify-center gap-2">
+            <div class="flex flex-wrap gap-2 justify-center">
                 {large_button(
                     "Take Photo",
                     LucideGlyph::Camera,
@@ -66,7 +66,7 @@ fn drop_zone(hint: String, disabled: Signal<bool>, open_picker: Callback<()>) ->
     view! {
         <button
             type="button"
-            class="flex w-full cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-gray-300 bg-surface px-6 py-8 text-center text-sm transition-colors hover:border-gray-400 focus-ring disabled:cursor-not-allowed disabled:opacity-60"
+            class="flex flex-col gap-1 items-center py-8 px-6 w-full text-sm text-center rounded-xl border-2 border-gray-300 border-dashed transition-colors cursor-pointer hover:border-gray-400 focus-ring disabled:opacity-60 disabled:cursor-not-allowed bg-surface"
             prop:disabled=move || disabled.get()
             on:click=move |_| open_picker.run(())
         >
@@ -128,9 +128,9 @@ pub(super) fn toolbar_view(
         compact_button("Arrange", LucideGlyph::ArrowUpDown, unavailable, begin)
     });
     view! {
-        <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-3 justify-between items-center">
             <p class="text-xs text-gray-500">{hint}</p>
-            <div class="flex items-center gap-2">
+            <div class="flex gap-2 items-center">
                 {arrange} {camera}
                 {compact_button("Add Files", LucideGlyph::Upload, disabled, open_picker)}
             </div>

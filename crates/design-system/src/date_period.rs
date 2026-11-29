@@ -328,7 +328,7 @@ pub fn PeriodFilter(#[prop(into)] current: Signal<Option<DateSpan>>) -> impl Int
     };
 
     view! {
-        <div class="flex flex-wrap items-center gap-3">
+        <div class="flex flex-wrap gap-3 items-center">
             <div class="w-48">
                 <Listbox options=period_options() selected=selected />
             </div>

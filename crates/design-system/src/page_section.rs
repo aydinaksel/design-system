@@ -19,7 +19,7 @@ pub fn PageSection(
     view! {
         <section aria-labelledby=heading_id class="w-full">
             <div class=SECTION_HEADING_ROW_CLASS>
-                {heading} <div class="ml-auto flex items-center gap-2">{actions}</div>
+                {heading} <div class="flex gap-2 items-center ml-auto">{actions}</div>
             </div>
             {children()}
         </section>

@@ -196,7 +196,7 @@ impl<Draft: Clone + Send + Sync + 'static> LineForm<Draft> {
     #[must_use]
     pub fn shown(&self, key: &'static str, value: Signal<String>) -> LineCell {
         let view = view! {
-            <div class="line-shown flex h-8 items-center px-3 text-sm tabular-nums text-gray-900">
+            <div class="flex items-center px-3 h-8 text-sm tabular-nums text-gray-900 line-shown">
                 {move || value.get()}
             </div>
         };
@@ -223,10 +223,10 @@ impl<Draft: Clone + Send + Sync + 'static> LineForm<Draft> {
         let reset_class = override_class.clone();
         let view = view! {
             <div
-                class="line-overridden flex items-center gap-1"
+                class="flex gap-1 items-center line-overridden"
                 class:hidden=move || !overridden.get()
             >
-                <div class="min-w-0 flex-1">{control}</div>
+                <div class="flex-1 min-w-0">{control}</div>
                 <Tooltip label=USE_CALCULATED_LABEL>
                     <button
                         type="button"
@@ -239,7 +239,7 @@ impl<Draft: Clone + Send + Sync + 'static> LineForm<Draft> {
                 </Tooltip>
             </div>
             <div
-                class="line-calculated flex h-8 items-center justify-between gap-1 px-3 text-sm tabular-nums"
+                class="flex gap-1 justify-between items-center px-3 h-8 text-sm tabular-nums line-calculated"
                 class:hidden=move || overridden.get()
             >
                 <Tooltip label=CALCULATED_LABEL>
@@ -547,7 +547,7 @@ where
             }
         };
         view! {
-            <div class="flex h-8 items-center justify-end gap-0.5">
+            <div class="flex gap-0.5 justify-end items-center h-8">
                 <Tooltip label=SAVE_LABEL>
                     <button
                         type="button"
@@ -583,7 +583,7 @@ where
         saved: Option<&Row>,
     ) -> AnyView {
         if column.key == ACTIONS_KEY {
-            return view! { <td class="px-2 py-1 align-top">{self.save_controls()}</td> }
+            return view! { <td class="py-1 px-2 align-top">{self.save_controls()}</td> }
                 .into_any();
         }
         let position = cells.iter().position(|(key, _)| *key == column.key);
@@ -658,7 +658,7 @@ where
                     })
                     .collect_view();
                 view! {
-                    <div role="alert" class="space-y-2 rounded-lg bg-accent-50/40 p-3">
+                    <div role="alert" class="p-3 space-y-2 rounded-lg bg-accent-50/40">
                         {issue_views}
                     </div>
                 }
@@ -1020,7 +1020,7 @@ where
                 search=search
                 search_placeholder=search_placeholder
             />
-            <div class="mt-3 flex items-center gap-3 empty:hidden">{add_button} {locked_note}</div>
+            <div class="flex gap-3 items-center mt-3 empty:hidden">{add_button} {locked_note}</div>
             {line_dialog}
             <ConfirmDialog
                 open=confirming

@@ -54,7 +54,7 @@ pub fn DatePicker(
     let trigger_text = move || {
         match selected_date.get() {
         Some(date) => {
-            view! { <span class="flex-1 text-left tabular-nums">{date.format(DATE_FORMAT).to_string()}</span> }
+            view! { <span class="flex-1 tabular-nums text-left">{date.format(DATE_FORMAT).to_string()}</span> }
                 .into_any()
         }
         None => view! { <span class="flex-1 text-left text-gray-400">{placeholder.clone()}</span> }.into_any(),
@@ -86,7 +86,7 @@ pub fn DatePicker(
     });
 
     view! {
-        <div class="flex items-center gap-1">
+        <div class="flex gap-1 items-center">
             <Popover state=popover>
                 <PopoverTrigger
                     class=trigger_class
@@ -154,7 +154,7 @@ fn CalendarPanel(
 
     view! {
         <div>
-            <div class="mb-2 flex items-center justify-between">
+            <div class="flex justify-between items-center mb-2">
                 <button
                     type="button"
                     class=MONTH_STEP_CLASS
@@ -180,8 +180,8 @@ fn CalendarPanel(
                     "flex h-8 w-9 items-center justify-center text-xs font-medium text-gray-400",
                 )}
             </div>
-            <div class="grid grid-cols-7 justify-items-center gap-y-0.5">{day_cells}</div>
-            <div class="mt-2 flex justify-center border-t border-divider pt-2">
+            <div class="grid grid-cols-7 gap-y-0.5 justify-items-center">{day_cells}</div>
+            <div class="flex justify-center pt-2 mt-2 border-t border-divider">
                 <button
                     type="button"
                     class=button_class(ButtonTone::Secondary, ButtonSize::Compact)

@@ -146,7 +146,7 @@ fn slopes(entries: &[SlopeEntry], range: ValueRange) -> AnyView {
         .collect_view();
     view! {
         <svg
-            class="absolute inset-0 h-full w-full overflow-visible"
+            class="overflow-visible absolute inset-0 w-full h-full"
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
         >
@@ -200,7 +200,7 @@ pub fn SlopeChart(
             let range = ValueRange::covering(rows);
             let (labels, series) = table_shape(rows, &table_from, &table_to);
             view! {
-                <div aria-hidden="true" class="flex h-72 gap-4">
+                <div aria-hidden="true" class="flex gap-4 h-72">
                     <div class=LABEL_COLUMN_CLASS>
                         {side_labels(rows, range, Side::From, format)}
                     </div>
@@ -216,7 +216,7 @@ pub fn SlopeChart(
         <figure aria-label=name.label aria-labelledby=name.labelled_by>
             <div
                 aria-hidden="true"
-                class="mb-4 flex justify-between gap-4 text-xs font-semibold text-gray-900"
+                class="flex gap-4 justify-between mb-4 text-xs font-semibold text-gray-900"
             >
                 <span class="w-48 text-right">{from_label}</span>
                 <span class="w-48">{to_label}</span>

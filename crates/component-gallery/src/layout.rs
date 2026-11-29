@@ -37,9 +37,9 @@ fn navigation() -> AnyView {
 #[component]
 pub fn GalleryLayout() -> impl IntoView {
     view! {
-        <div class="flex h-dvh overflow-hidden">
+        <div class="flex overflow-hidden h-dvh">
             <Sidebar cookie_prefix=SIDEBAR_COOKIE_PREFIX>{navigation()}</Sidebar>
-            <div class="min-w-0 flex-1 overflow-y-auto pt-12 sm:pt-0">
+            <div class="overflow-y-auto flex-1 pt-12 min-w-0 sm:pt-0">
                 <Outlet />
             </div>
         </div>

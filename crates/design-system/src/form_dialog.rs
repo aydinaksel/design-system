@@ -37,7 +37,7 @@ pub fn FormDialog(
             view! {
                 <p
                     role="alert"
-                    class="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+                    class="py-2 px-3 mt-4 text-sm text-red-700 bg-red-50 rounded-md border border-red-200"
                 >
                     {message}
                 </p>
@@ -46,11 +46,11 @@ pub fn FormDialog(
     };
     let content = view! {
         <form on:submit=submit novalidate>
-            <fieldset prop:disabled=move || saving.get() class="min-w-0 space-y-6">
+            <fieldset prop:disabled=move || saving.get() class="space-y-6 min-w-0">
                 {children()}
             </fieldset>
             {error_view}
-            <div class="mt-6 flex justify-end gap-2">
+            <div class="flex gap-2 justify-end mt-6">
                 <button
                     type="button"
                     class=button_class(ButtonTone::Secondary, ButtonSize::Standard)

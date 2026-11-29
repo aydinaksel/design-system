@@ -61,7 +61,7 @@ pub fn CardGrid(#[prop(optional)] class: &'static str, children: Children) -> im
 #[component]
 pub fn Card(#[prop(into)] href: String, image: AnyView, children: Children) -> impl IntoView {
     view! {
-        <li class="overflow-hidden rounded-xl border border-edge bg-surface transition hover:border-edge-hover">
+        <li class="overflow-hidden rounded-xl border transition border-edge bg-surface hover:border-edge-hover">
             <A href=href>{image} <div class="p-4">{children()}</div></A>
         </li>
     }

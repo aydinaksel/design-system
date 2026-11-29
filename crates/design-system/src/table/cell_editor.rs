@@ -248,7 +248,7 @@ where
                 view! { <span class="text-gray-400 group-hover:text-accent-700">{EMPTY_VALUE_LABEL}</span> }.into_any()
             } else {
                 view! {
-                    <span class="truncate border-b border-dotted border-gray-400 group-hover:border-solid group-hover:border-accent-600 group-hover:text-accent-700">
+                    <span class="border-b border-gray-400 border-dotted group-hover:border-solid truncate group-hover:border-accent-600 group-hover:text-accent-700">
                         {text}
                     </span>
                 }.into_any()
@@ -314,7 +314,7 @@ where
                                     }
                                 })
                         }}
-                        <div class="mt-3 flex justify-end gap-2">
+                        <div class="flex gap-2 justify-end mt-3">
                             <button
                                 type="button"
                                 class=button_class(ButtonTone::Secondary, ButtonSize::Compact)

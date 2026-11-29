@@ -10,8 +10,8 @@ pub fn Disclosure(
 ) -> impl IntoView {
     view! {
         <details class="group/disclosure details-motion" open=open_at_start>
-            <summary class="flex w-full cursor-pointer list-none items-start justify-between gap-2 rounded-md text-left focus-ring [&::-webkit-details-marker]:hidden">
-                <span class="min-w-0 flex-1">{move || summary.run()}</span>
+            <summary class="flex gap-2 justify-between items-start w-full list-none text-left rounded-md cursor-pointer focus-ring [&::-webkit-details-marker]:hidden">
+                <span class="flex-1 min-w-0">{move || summary.run()}</span>
                 {icons::icon(
                     icons::LucideGlyph::ChevronDown,
                     "mt-0.5 h-4 w-4 shrink-0 text-gray-400 transition-transform group-hover/disclosure:text-gray-600 group-open/disclosure:rotate-180",

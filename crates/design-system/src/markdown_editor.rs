@@ -206,13 +206,13 @@ pub fn MarkdownEditor(
         }
     };
     view! {
-        <div class="rounded-lg border border-control-edge bg-surface shadow-sm focus-within:border-focus focus-within:ring-1 focus-within:ring-focus">
-            <div class="flex items-center justify-between gap-2 border-b border-divider px-1.5 py-1">
-                <div class="flex items-center gap-1">
+        <div class="rounded-lg border shadow-sm focus-within:ring-1 border-control-edge bg-surface focus-within:border-focus focus-within:ring-focus">
+            <div class="flex gap-2 justify-between items-center py-1 px-1.5 border-b border-divider">
+                <div class="flex gap-1 items-center">
                     {mode_button("Write", writing, move || previewing.set(false))}
                     {mode_button("Preview", previewing.into(), move || previewing.set(true))}
                 </div>
-                <div class="flex items-center gap-0.5" class:hidden=move || previewing.get()>
+                <div class="flex gap-0.5 items-center" class:hidden=move || previewing.get()>
                     {formatting_buttons(textarea, value)}
                 </div>
             </div>
@@ -221,7 +221,7 @@ pub fn MarkdownEditor(
                 id=field_control_id()
                 aria-describedby=field_description_id()
                 aria-invalid=move || invalid.get().to_string()
-                class="block field-sizing-content min-h-40 max-h-96 w-full resize-y supports-[field-sizing:content]:resize-none rounded-b-lg border-0 bg-transparent px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-0"
+                class="block py-2 px-3 w-full max-h-96 text-sm text-gray-900 bg-transparent rounded-b-lg border-0 resize-y focus:ring-0 focus:outline-none field-sizing-content min-h-40 supports-[field-sizing:content]:resize-none placeholder:text-gray-400"
                 class:hidden=move || previewing.get()
                 placeholder=placeholder
                 prop:value=move || value.get()
@@ -229,7 +229,7 @@ pub fn MarkdownEditor(
                 on:change=move |event: Event| on_user_validity(&event)
                 on:blur=while_mounted(move |event: FocusEvent| on_leave(&event))
             ></textarea>
-            <div class="min-h-40 px-3 py-2" class:hidden=move || !previewing.get()>
+            <div class="py-2 px-3 min-h-40" class:hidden=move || !previewing.get()>
                 {preview}
             </div>
         </div>

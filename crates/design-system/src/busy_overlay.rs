@@ -16,11 +16,11 @@ pub fn BusyOverlay(
         visible.get().then(|| {
             view! {
                 <Portal>
-                    <div class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/40 p-4 transition-opacity duration-200 ease-out starting:opacity-0 motion-reduce:transition-none">
+                    <div class="flex fixed inset-0 z-50 justify-center items-center p-4 transition-opacity duration-200 ease-out bg-gray-900/40 starting:opacity-0 motion-reduce:transition-none">
                         <div
                             role="status"
                             aria-live="polite"
-                            class="flex items-center gap-3 rounded-xl bg-surface px-6 py-4 shadow-lg"
+                            class="flex gap-3 items-center py-4 px-6 rounded-xl shadow-lg bg-surface"
                         >
                             {icons::spinner("h-5 w-5 text-accent-600")}
                             <span class="text-sm font-medium text-gray-700">

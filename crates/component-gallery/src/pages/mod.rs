@@ -37,8 +37,8 @@ pub(crate) const STONE_FACETS: [design_system::table::ServerFacet; 5] = [
 pub(crate) fn section(title: &'static str, content: AnyView) -> AnyView {
     view! {
         <section class="space-y-3">
-            <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-500">{title}</h2>
-            <div class="rounded-xl border border-edge p-6">{content}</div>
+            <h2 class="text-xs font-semibold tracking-wide text-gray-500 uppercase">{title}</h2>
+            <div class="p-6 rounded-xl border border-edge">{content}</div>
         </section>
     }
     .into_any()

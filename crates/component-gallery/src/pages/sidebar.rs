@@ -35,7 +35,7 @@ pub fn SidebarPage() -> impl IntoView {
     let pathname = use_location().pathname;
 
     view! {
-        <div class="flex h-dvh overflow-hidden">
+        <div class="flex overflow-hidden h-dvh">
             <Sidebar
                 cookie_prefix="gallery_sidebar"
                 footer=|| view! { <SidebarUser name="Ada Lovelace" entries=account_entries() /> }
@@ -78,14 +78,14 @@ pub fn SidebarPage() -> impl IntoView {
                     />
                 </NavigationSection>
             </Sidebar>
-            <main class="flex-1 overflow-y-auto px-8 pb-8 pt-20 sm:pt-8">
+            <main class="overflow-y-auto flex-1 px-8 pt-20 pb-8 sm:pt-8">
                 <h1 class="text-2xl font-bold tracking-tight">"Sidebar"</h1>
                 <p class="mt-1 text-sm text-gray-500">
                     "Collapse it with the button by the brand, open and close sections by their headers, and reload: both survive in cookies."
                 </p>
                 <p class="mt-6 text-sm text-gray-700">
                     "Current Page: "
-                    <code class="rounded bg-gray-100 px-1.5 py-0.5">{move || pathname.get()}</code>
+                    <code class="py-0.5 px-1.5 bg-gray-100 rounded">{move || pathname.get()}</code>
                 </p>
                 <A href="/" attr:class="mt-6 inline-block text-sm text-accent-600 hover:underline">
                     "Back to the Gallery"

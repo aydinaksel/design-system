@@ -81,7 +81,7 @@ fn facet_groups(
         })
     };
     view! {
-        <div class="min-h-0 flex-1 divide-y divide-divider overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+        <div class="overflow-y-auto overscroll-contain flex-1 min-h-0 divide-y divide-divider [scrollbar-width:thin]">
             {groups}
         </div>
     }
@@ -191,11 +191,11 @@ impl FacetControls {
                 <div class=panel_class>
                     <div class=header_class>
                         <h2 class=LABEL_CLASS>"Filters"</h2>
-                        <div class="flex items-center gap-2">
+                        <div class="flex gap-2 items-center">
                             {clear_all_button(self.query)} <Tooltip label="Hide Filters">
                                 <button
                                     type="button"
-                                    class="cursor-pointer rounded p-1 text-gray-400 hover:bg-gray-200 hover:text-gray-700"
+                                    class="p-1 text-gray-400 rounded cursor-pointer hover:text-gray-700 hover:bg-gray-200"
                                     aria-label="Hide Filters"
                                     on:click=move |_| self.collapsed.set(true)
                                 >
@@ -236,20 +236,20 @@ impl FacetControls {
                 <dialog
                     node_ref=sheet
                     aria-label="Filters"
-                    class="m-0 h-dvh max-h-none w-screen max-w-none flex-col border-0 bg-surface p-0 text-gray-900 open:flex"
+                    class="flex-col p-0 m-0 w-screen max-w-none text-gray-900 border-0 h-dvh max-h-none bg-surface open:flex"
                     on:cancel=move |event: leptos::ev::Event| {
                         event.prevent_default();
                         sheet_open.set(false);
                     }
                 >
-                    <div class="flex shrink-0 items-center justify-between gap-2 border-b border-edge px-4 py-3">
+                    <div class="flex gap-2 justify-between items-center py-3 px-4 border-b shrink-0 border-edge">
                         <h2 class="text-base font-semibold text-gray-900">"Filters"</h2>
-                        <div class="flex items-center gap-3">
+                        <div class="flex gap-3 items-center">
                             {clear_all_button(self.query)}
                             <button
                                 type="button"
                                 node_ref=close_button
-                                class="cursor-pointer rounded p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-800"
+                                class="p-1.5 text-gray-500 rounded cursor-pointer hover:text-gray-800 hover:bg-gray-100"
                                 aria-label="Close Filters"
                                 on:click=move |_| sheet_open.set(false)
                             >
@@ -258,7 +258,7 @@ impl FacetControls {
                         </div>
                     </div>
                     {self.groups()}
-                    <div class="shrink-0 border-t border-edge p-4">
+                    <div class="p-4 border-t shrink-0 border-edge">
                         <button
                             type="button"
                             class=format!(
@@ -341,7 +341,7 @@ fn ServerFacetGroup(
         }
         if !loaded.get() {
             return view! {
-                <div class="flex justify-center pb-3 pt-1" role="status" aria-label="Loading">
+                <div class="flex justify-center pt-1 pb-3" role="status" aria-label="Loading">
                     {icons::spinner("h-4 w-4 text-gray-400")}
                 </div>
             }
@@ -383,7 +383,7 @@ fn ServerFacetGroup(
                 {icons::icon(
                     icons::LucideGlyph::ChevronRight,
                     "h-4 w-4 shrink-0 text-gray-400 transition-transform group-open/facet:rotate-90",
-                )} <span class="min-w-0 flex-1 truncate">{facet.label}</span>
+                )} <span class="flex-1 min-w-0 truncate">{facet.label}</span>
                 {move || count_badge(selected_count(query, column_key))}
             </summary>
             {body}

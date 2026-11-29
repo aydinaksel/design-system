@@ -73,7 +73,7 @@ pub fn ClientSideTablePage() -> impl IntoView {
     });
 
     view! {
-        <main class="mx-auto max-w-screen-2xl px-6 py-8 sm:flex sm:h-full sm:flex-col">
+        <main class="py-8 px-6 mx-auto max-w-screen-2xl sm:flex sm:flex-col sm:h-full">
             <PageHeader title="Client-Side Table" />
             <DataTable
                 rows=rows

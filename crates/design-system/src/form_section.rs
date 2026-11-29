@@ -77,9 +77,9 @@ pub fn FormSection(
                 }
             >
                 <div>{children()}</div>
-                <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-b-[calc(var(--radius-xl)-1px)] border-t border-edge bg-gray-50 px-4 py-2">
+                <div class="flex flex-wrap gap-y-2 gap-x-3 justify-between items-center py-2 px-4 bg-gray-50 border-t rounded-b-[calc(var(--radius-xl)-1px)] border-edge">
                     <div aria-live="polite">{error_text}</div>
-                    <div class="ml-auto flex gap-2">
+                    <div class="flex gap-2 ml-auto">
                         {cancel}
                         <button
                             type="submit"
@@ -135,8 +135,8 @@ pub fn FormRow(
             >
                 {label_text}
             </label>
-            <div class="flex min-w-0 flex-1 pb-1.5 pt-1 text-sm @sm:justify-end @sm:py-0">
-                <div class="min-w-0 max-w-sm flex-1 text-left">
+            <div class="flex flex-1 pt-1 pb-1.5 min-w-0 text-sm @sm:justify-end @sm:py-0">
+                <div class="flex-1 min-w-0 max-w-sm text-left">
                     <Provider value=element_ids>{children()}</Provider>
                 </div>
             </div>

@@ -29,7 +29,7 @@ pub fn Meter(
             aria-valuemin="0"
             aria-valuemax=maximum.to_string()
             aria-valuenow=move || value.get().to_string()
-            class="h-2 w-full overflow-hidden rounded-full bg-gray-200"
+            class="overflow-hidden w-full h-2 bg-gray-200 rounded-full"
         >
             <div
                 class=move || {

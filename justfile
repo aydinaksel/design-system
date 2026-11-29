@@ -1,14 +1,14 @@
 default: check
 
 fmt:
-    leptosfmt --quiet crates
+    leptosfmt --quiet --experimental-tailwind crates
     cargo fmt
 
 check:
     #!/usr/bin/env bash
     set -euo pipefail
     cargo fmt --check
-    leptosfmt --check crates
+    leptosfmt --check --experimental-tailwind crates
     cargo clippy --workspace --all-targets -- --deny warnings
     cargo test --workspace
     cargo clippy -p component-gallery --no-default-features --features ssr \

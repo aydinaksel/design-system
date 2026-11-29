@@ -91,7 +91,7 @@ pub fn ImageGallery(
 
 fn empty_gallery() -> AnyView {
     view! {
-        <div class="aspect-square w-full rounded-xl border border-edge bg-gray-100 flex items-center justify-center">
+        <div class="flex justify-center items-center w-full bg-gray-100 rounded-xl border aspect-square border-edge">
             <span class="text-sm text-gray-400">"No images"</span>
         </div>
     }
@@ -115,18 +115,18 @@ fn GalleryStage(
     );
 
     view! {
-        <div class="relative aspect-square w-full rounded-xl border border-edge overflow-hidden bg-surface">
+        <div class="overflow-hidden relative w-full rounded-xl border aspect-square border-edge bg-surface">
             <img
                 src=image.display_url
                 srcset=image.source_set
                 sizes="(min-width: 1024px) 32rem, 100vw"
-                class="h-full w-full object-contain"
+                class="object-contain w-full h-full"
             />
             <Show when=move || { count > 1 }>
                 <div>
                     <button
                         type="button"
-                        class="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-surface/80 p-2 shadow hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed"
+                        class="absolute left-2 top-1/2 p-2 rounded-full shadow -translate-y-1/2 disabled:opacity-30 disabled:cursor-not-allowed bg-surface/80 hover:bg-surface"
                         disabled=!can_go_previous
                         on:click=move |_| selected_image.set(position.saturating_sub(1))
                     >
@@ -134,13 +134,13 @@ fn GalleryStage(
                     </button>
                     <button
                         type="button"
-                        class="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-surface/80 p-2 shadow hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed"
+                        class="absolute right-2 top-1/2 p-2 rounded-full shadow -translate-y-1/2 disabled:opacity-30 disabled:cursor-not-allowed bg-surface/80 hover:bg-surface"
                         disabled=!can_go_next
                         on:click=move |_| selected_image.set(position.saturating_add(1))
                     >
                         {icons::icon(icons::LucideGlyph::ChevronRight, "h-5 w-5")}
                     </button>
-                    <div class="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-3 py-1 text-xs text-white">
+                    <div class="absolute bottom-3 left-1/2 py-1 px-3 text-xs text-white rounded-full -translate-x-1/2 bg-black/50">
                         {caption.clone()}
                     </div>
                 </div>
@@ -179,7 +179,7 @@ fn GalleryThumbnails(
                 >
                     <img
                         src=image.thumbnail_url
-                        class="h-full w-full object-cover"
+                        class="object-cover w-full h-full"
                         loading="lazy"
                     />
                 </button>
@@ -188,7 +188,7 @@ fn GalleryThumbnails(
         })
         .collect::<Vec<AnyView>>();
 
-    view! { <div class="mt-3 flex gap-2 overflow-x-auto pb-1">{thumbnails}</div> }.into_any()
+    view! { <div class="flex overflow-x-auto gap-2 pb-1 mt-3">{thumbnails}</div> }.into_any()
 }
 
 fn step_backward(position: Option<usize>) -> Option<usize> {
@@ -211,7 +211,7 @@ pub fn ImageGrid(#[prop(into)] images: Signal<Vec<GalleryImage>>) -> impl IntoVi
         {move || {
             let views = images.get();
             if views.is_empty() {
-                return view! { <p class="py-8 text-center text-sm text-gray-500">"No images"</p> }
+                return view! { <p class="py-8 text-sm text-center text-gray-500">"No images"</p> }
                     .into_any();
             }
             view! {
@@ -224,20 +224,20 @@ pub fn ImageGrid(#[prop(into)] images: Signal<Vec<GalleryImage>>) -> impl IntoVi
                                 <li>
                                     <button
                                         type="button"
-                                        class="group block w-full cursor-pointer text-left"
+                                        class="block w-full text-left cursor-pointer group"
                                         on:click=move |_| enlarged.set(Some(index))
                                     >
-                                        <div class="aspect-square overflow-hidden rounded-xl border border-edge bg-surface group-hover:border-edge-hover">
+                                        <div class="overflow-hidden rounded-xl border aspect-square border-edge bg-surface group-hover:border-edge-hover">
                                             <img
                                                 src=image.display_url
                                                 srcset=image.source_set
                                                 sizes="(min-width: 1536px) 16vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
                                                 alt=image.label.clone()
-                                                class="h-full w-full object-contain"
+                                                class="object-contain w-full h-full"
                                                 loading="lazy"
                                             />
                                         </div>
-                                        <p class="mt-1.5 truncate text-sm text-gray-600">
+                                        <p class="mt-1.5 text-sm text-gray-600 truncate">
                                             {image.label}
                                         </p>
                                     </button>
@@ -297,7 +297,7 @@ fn EnlargedImage(
         <dialog
             node_ref=dialog
             aria-label=dialog_label
-            class="m-0 h-dvh max-h-none w-screen max-w-none items-center justify-center border-0 bg-gray-900/90 p-4 opacity-0 backdrop:bg-transparent transition-[opacity,display,overlay] transition-discrete duration-150 ease-in open:flex open:opacity-100 open:duration-200 open:ease-out starting:open:opacity-0 motion-reduce:transition-none sm:p-12"
+            class="justify-center items-center p-4 m-0 w-screen max-w-none border-0 opacity-0 duration-150 ease-in sm:p-12 h-dvh max-h-none bg-gray-900/90 backdrop:bg-transparent transition-[opacity,display,overlay] transition-discrete open:flex open:opacity-100 open:duration-200 open:ease-out starting:open:opacity-0 motion-reduce:transition-none"
             on:click=move |_| enlarged.set(None)
             on:cancel=move |event: leptos::ev::Event| {
                 event.prevent_default();
@@ -310,12 +310,12 @@ fn EnlargedImage(
                 srcset=image.source_set
                 sizes="100vw"
                 alt=image.label
-                class="max-h-full max-w-full object-contain"
+                class="object-contain max-w-full max-h-full"
                 on:click=|event| event.stop_propagation()
             />
             <button
                 type="button"
-                class="absolute right-4 top-4 cursor-pointer rounded-full bg-surface/80 p-2 shadow hover:bg-surface"
+                class="absolute top-4 right-4 p-2 rounded-full shadow cursor-pointer bg-surface/80 hover:bg-surface"
                 aria-label="Close"
                 title="Close"
                 on:click=move |_| enlarged.set(None)
@@ -346,7 +346,7 @@ fn EnlargedImage(
             >
                 {icons::icon(icons::LucideGlyph::ChevronRight, "h-5 w-5")}
             </button>
-            <div class="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-3 py-1 text-sm text-white">
+            <div class="absolute bottom-4 left-1/2 py-1 px-3 text-sm text-white rounded-full -translate-x-1/2 bg-black/50">
                 {caption}
             </div>
         </dialog>

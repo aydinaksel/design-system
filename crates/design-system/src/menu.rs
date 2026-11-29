@@ -398,7 +398,7 @@ pub fn RowActions(
     });
     view! {
         <div
-            class="-my-1.5 flex items-center justify-end gap-0.5"
+            class="flex gap-0.5 justify-end items-center -my-1.5"
             on:click=|event: MouseEvent| event.stop_propagation()
         >
             {edit_button}
@@ -598,7 +598,7 @@ fn menu_entry(state: MenuState, entry: MenuEntry) -> AnyView {
                 <div role="group" aria-label=heading>
                     <div
                         aria-hidden="true"
-                        class="px-3 pb-1 pt-1.5 text-xs font-medium text-gray-500"
+                        class="px-3 pt-1.5 pb-1 text-xs font-medium text-gray-500"
                     >
                         {heading}
                     </div>
@@ -625,7 +625,7 @@ fn item_content(item: &MenuItem) -> AnyView {
             .shortcut
             .map(|keys| {
                 view! {
-                    <kbd class="invisible ml-auto pl-6 font-sans text-xs text-gray-500 group-focus:visible">
+                    <kbd class="invisible pl-6 ml-auto font-sans text-xs text-gray-500 group-focus:visible">
                         {keys}
                     </kbd>
                 }
@@ -668,7 +668,7 @@ fn disabled_menu_item(item: &MenuItem) -> AnyView {
         view! {
             <p
                 id=reason_id
-                class="max-w-64 whitespace-normal px-3 pb-1.5 pl-9 text-xs text-gray-500"
+                class="px-3 pb-1.5 pl-9 text-xs text-gray-500 whitespace-normal max-w-64"
             >
                 {reason}
             </p>
@@ -681,7 +681,7 @@ fn disabled_menu_item(item: &MenuItem) -> AnyView {
                 aria-disabled="true"
                 aria-describedby=described_by
                 tabindex="-1"
-                class="menu-item flex w-full cursor-not-allowed items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-left text-gray-700 opacity-50 focus:bg-gray-100 focus:outline-none"
+                class="flex gap-2 items-center py-1.5 px-3 w-full text-left text-gray-700 whitespace-nowrap rounded-lg opacity-50 cursor-not-allowed focus:bg-gray-100 focus:outline-none menu-item"
                 on:mousemove=|event: MouseEvent| focus_on_hover(&event)
             >
                 {item_content(item)}

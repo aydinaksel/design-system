@@ -232,12 +232,12 @@ pub fn Listbox(
                     Some(label) => view! { <span class="block truncate">{label}</span> }.into_any(),
                     None => {
                         view! {
-                            <span class="block truncate text-gray-400">{placeholder.clone()}</span>
+                            <span class="block text-gray-400 truncate">{placeholder.clone()}</span>
                         }
                             .into_any()
                     }
                 }}
-                <span class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5">
+                <span class="flex absolute inset-y-0 right-0 items-center pr-2.5 pointer-events-none">
                     {icons::icon(icons::LucideGlyph::ChevronsUpDown, "h-4 w-4 text-gray-400")}
                 </span>
             </button>

@@ -23,10 +23,10 @@ pub(crate) fn reference_overlay(
     let top_percent = scale.percent_from_top(line.value);
     view! {
         <div
-            class="pointer-events-none absolute inset-x-0 z-[5] border-t-2 border-dashed border-gray-700"
+            class="absolute inset-x-0 border-t-2 border-gray-700 border-dashed pointer-events-none z-[5]"
             style=format!("top: {top_percent:.3}%")
         >
-            <span class="absolute bottom-full left-0 mb-0.5 rounded-sm bg-surface/90 px-1 text-xs font-medium whitespace-nowrap text-gray-900">
+            <span class="absolute left-0 bottom-full px-1 mb-0.5 text-xs font-medium text-gray-900 whitespace-nowrap rounded-sm bg-surface/90">
                 {format!("{} {}", line.label, format.compact(line.value))}
             </span>
         </div>

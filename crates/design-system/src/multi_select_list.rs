@@ -100,7 +100,7 @@ fn option_row(
 
 fn clear_selection_item(on_clear: Callback<()>) -> AnyView {
     view! {
-        <div class="border-t border-divider p-1">
+        <div class="p-1 border-t border-divider">
             <button
                 type="button"
                 class=ITEM_CLASS
@@ -216,7 +216,7 @@ pub fn MultiSelectList(
 
     let search_box = searchable.then(|| {
         view! {
-            <div class="border-b border-divider p-2.5">
+            <div class="p-2.5 border-b border-divider">
                 <SearchInput
                     value=value_search
                     placeholder=search_placeholder
@@ -232,7 +232,7 @@ pub fn MultiSelectList(
     let rows = move || {
         let all = visible.get();
         if all.is_empty() {
-            return view! { <div class="px-3 py-1.5 text-sm text-gray-400">"No matches."</div> }
+            return view! { <div class="py-1.5 px-3 text-sm text-gray-400">"No matches."</div> }
                 .into_any();
         }
         all.into_iter()

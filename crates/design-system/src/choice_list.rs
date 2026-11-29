@@ -209,7 +209,7 @@ pub fn ChoiceList(
             aria-label=label
             aria-activedescendant=move || highlighted.get().map(tracked_option_id)
             data-autofocus=autofocus.then_some("")
-            class="max-h-72 overflow-y-auto overscroll-contain rounded-xl border border-edge bg-surface p-1 text-sm focus-ring"
+            class="overflow-y-auto overscroll-contain p-1 max-h-72 text-sm rounded-xl border focus-ring border-edge bg-surface"
             on:keydown=on_keydown
         >
             {rows}

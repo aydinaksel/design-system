@@ -64,7 +64,7 @@ impl CheckState {
     fn mark(self) -> Option<AnyView> {
         match self {
             Self::Unchecked => None,
-            Self::Mixed => Some(view! { <span class="h-0.5 w-2 rounded-full bg-white"></span> }.into_any()),
+            Self::Mixed => Some(view! { <span class="w-2 h-0.5 bg-white rounded-full"></span> }.into_any()),
             Self::Checked => Some(
                 view! { <Icon glyph=LucideGlyph::Check class=MARK_TICK_CLASS stroke_width=TICK_STROKE_WIDTH /> }
                     .into_any(),
@@ -84,7 +84,7 @@ pub(crate) fn check_button(
             role="checkbox"
             aria-checked=move || state.get().spoken()
             aria-label=label
-            class="inline-flex size-4 cursor-pointer items-center justify-center rounded align-middle focus-ring"
+            class="inline-flex justify-center items-center align-middle rounded cursor-pointer focus-ring size-4"
             on:click=on_click
         >
             <span
@@ -111,17 +111,17 @@ pub fn Checkbox(
     #[prop(optional, into)] disabled: Signal<bool>,
 ) -> impl IntoView {
     view! {
-        <span class="relative inline-flex size-4 shrink-0 items-center justify-center">
+        <span class="inline-flex relative justify-center items-center size-4 shrink-0">
             <input
                 type="checkbox"
-                class="peer size-4 cursor-pointer appearance-none rounded border border-control-edge bg-surface transition-colors hover:border-control-edge-hover checked:border-accent-600 checked:bg-accent-600 checked:hover:border-accent-700 checked:hover:bg-accent-700 focus-ring disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:checked:border-control-edge disabled:checked:bg-gray-300"
+                class="rounded border transition-colors appearance-none cursor-pointer focus-ring disabled:bg-gray-100 disabled:border-gray-200 disabled:cursor-not-allowed peer size-4 border-control-edge bg-surface checked:border-accent-600 checked:bg-accent-600 checked:hover:border-accent-700 checked:hover:bg-accent-700 hover:border-control-edge-hover disabled:checked:border-control-edge disabled:checked:bg-gray-300"
                 prop:checked=move || checked.get()
                 prop:disabled=move || disabled.get()
                 on:change=move |_| on_toggle.run(())
             />
             <Icon
                 glyph=LucideGlyph::Check
-                class="pointer-events-none absolute size-3 text-white invisible peer-checked:visible"
+                class="absolute invisible text-white pointer-events-none size-3 peer-checked:visible"
                 stroke_width=TICK_STROKE_WIDTH
             />
         </span>

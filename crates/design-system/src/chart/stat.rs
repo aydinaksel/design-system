@@ -76,7 +76,7 @@ fn change_line(change: &StatChange) -> AnyView {
         .glyph()
         .map(|glyph| view! { <span aria-hidden="true">{icon(glyph, "size-3.5")}</span> });
     view! {
-        <p class="flex flex-wrap items-center gap-x-1.5 text-sm">
+        <p class="flex flex-wrap gap-x-1.5 items-center text-sm">
             <span class=format!(
                 "inline-flex items-center gap-0.5 font-medium tabular-nums {}",
                 change.tone_class(),
@@ -97,9 +97,9 @@ pub fn StatTile(
     #[prop(optional, into)] footnote: Option<String>,
 ) -> impl IntoView {
     view! {
-        <div class="flex flex-col gap-1 rounded-xl border border-edge bg-surface p-5">
+        <div class="flex flex-col gap-1 p-5 rounded-xl border border-edge bg-surface">
             <p class="text-sm text-gray-500">{label}</p>
-            <p class="text-3xl font-semibold tracking-tight tabular-nums text-gray-900">{value}</p>
+            <p class="text-3xl font-semibold tabular-nums tracking-tight text-gray-900">{value}</p>
             {change.map(|change| change_line(&change))}
             {footnote.map(|text| view! { <p class="mt-2 text-xs text-gray-500">{text}</p> })}
         </div>

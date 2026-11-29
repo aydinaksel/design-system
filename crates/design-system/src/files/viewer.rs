@@ -42,7 +42,7 @@ fn file_actions(file: &StoredFile) -> AnyView {
 fn unavailable_view(file: &StoredFile, message: &'static str) -> AnyView {
     let kind = file.kind();
     view! {
-        <div class="flex flex-col items-center gap-3 p-6 text-center text-sm text-gray-600">
+        <div class="flex flex-col gap-3 items-center p-6 text-sm text-center text-gray-600">
             {icons::icon(kind.glyph(), format!("h-10 w-10 {}", kind.icon_color_class()))}
             <p>{message}</p> {download_link(file)}
         </div>
@@ -63,7 +63,7 @@ fn image_view(file: &StoredFile) -> AnyView {
             <img
                 src=url.clone()
                 alt=name.clone()
-                class="max-h-full max-w-full object-contain"
+                class="object-contain max-w-full max-h-full"
                 on:error=move |_| broken.set(true)
             />
         </Show>
@@ -78,7 +78,7 @@ fn preview_view(file: &StoredFile) -> AnyView {
             <iframe
                 src=file.url.clone()
                 title=file.name.clone()
-                class="h-full w-full bg-surface"
+                class="w-full h-full bg-surface"
             ></iframe>
         }
         .into_any(),
@@ -188,16 +188,16 @@ fn viewer_dialog(
             <div
                 data-autofocus=""
                 tabindex="-1"
-                class="flex min-h-0 flex-1 flex-col gap-3 focus:outline-none"
+                class="flex flex-col flex-1 gap-3 min-h-0 focus:outline-none"
                 on:keydown=on_keydown
             >
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="flex flex-wrap gap-2 items-center">
                     {step_button("Previous", LucideGlyph::ChevronLeft, has_previous, previous)}
                     {step_button("Next", LucideGlyph::ChevronRight, has_next, next)}
                     <span class="flex-1"></span>
                     {move || current.get().map(|file| file_actions(&file))}
                 </div>
-                <div class="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-md bg-gray-100">
+                <div class="flex overflow-hidden flex-1 justify-center items-center min-h-0 bg-gray-100 rounded-md">
                     {move || current.get().map(|file| preview_view(&file))}
                 </div>
             </div>

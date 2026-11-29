@@ -218,7 +218,7 @@ struct EditingScope(RwSignal<Option<ActiveEditor>>);
 pub fn FieldGrid(children: Children) -> impl IntoView {
     let grid = move || {
         view! {
-            <div class="grid items-start gap-6 grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]">
+            <div class="grid gap-6 items-start grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]">
                 {children()}
             </div>
         }
@@ -736,7 +736,7 @@ pub fn FieldSection(
         view! {
             <div class=SECTION_HEADING_ROW_CLASS>
                 {heading}
-                <div class="ml-auto flex items-center gap-2" class:hidden=move || loading.get()>
+                <div class="flex gap-2 items-center ml-auto" class:hidden=move || loading.get()>
                     {actions}
                     {edit_controls}
                 </div>
@@ -1014,7 +1014,7 @@ pub fn FieldRow(
                     }
                 }>
                     <div class="order-last mt-0.5 @sm:order-none">{revert}</div>
-                    <div class="min-w-0 max-w-sm flex-1 text-left">
+                    <div class="flex-1 min-w-0 max-w-sm text-left">
                         {move || showing_editor.get().then(|| editor.view.run())}
                         <p
                             id=error_id
@@ -1040,7 +1040,7 @@ pub fn FieldRow(
             <dt class=format!(
                 "{LABEL_COLUMN_CLASS} {ALIGNED_WITH_CONTROL_TEXT_CLASS}",
             )>{label_view}</dt>
-            <dd class="min-w-0 flex-1 text-sm text-gray-900">
+            <dd class="flex-1 min-w-0 text-sm text-gray-900">
                 <Provider value=element_ids>
                     <div class=move || {
                         if showing_editor.get() {

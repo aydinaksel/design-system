@@ -17,14 +17,14 @@ fn metric_button(index: usize, metric: ChartMetric, selected: RwSignal<usize>) -
     view! {
         <button
             type="button"
-            class="flex flex-1 cursor-pointer flex-col justify-center gap-1 border-t border-edge px-6 py-4 text-left transition-colors even:border-l hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus aria-pressed:bg-gray-50 sm:border-t-0 sm:border-l sm:px-8 sm:py-6"
+            class="flex flex-col flex-1 gap-1 justify-center py-4 px-6 text-left border-t transition-colors cursor-pointer sm:py-6 sm:px-8 sm:border-t-0 sm:border-l even:border-l hover:bg-gray-50 border-edge aria-pressed:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
             aria-pressed=move || (selected.get() == index).to_string()
             on:click=move |_| selected.set(index)
         >
-            <span class="flex items-center gap-2 text-xs text-gray-500">
+            <span class="flex gap-2 items-center text-xs text-gray-500">
                 {line_key(metric.color)} {metric.label}
             </span>
-            <span class="text-lg leading-none font-bold text-gray-900 sm:text-3xl">
+            <span class="text-lg font-bold leading-none text-gray-900 sm:text-3xl">
                 {metric.value}
             </span>
         </button>
@@ -39,7 +39,7 @@ fn source_line(source: Option<String>, source_href: Option<String>) -> Option<An
     let text = source?;
     let named = match source_href {
         Some(href) => view! {
-            <a href=href class="underline underline-offset-2 hover:text-gray-900">
+            <a href=href class="underline hover:text-gray-900 underline-offset-2">
                 {text}
             </a>
         }
@@ -104,7 +104,7 @@ pub fn ChartCard(
     let footer_lines = [source_line(source, source_href), notes_list(notes)];
     let footer = footer_lines.iter().any(Option::is_some).then(|| {
         view! {
-            <footer class="space-y-1 border-t border-edge px-6 py-3 text-xs text-gray-500">
+            <footer class="py-3 px-6 space-y-1 text-xs text-gray-500 border-t border-edge">
                 {footer_lines}
             </footer>
         }
@@ -115,8 +115,8 @@ pub fn ChartCard(
             aria-labelledby=section_labelled_by
             class="overflow-hidden rounded-xl border border-edge bg-surface shadow-xs"
         >
-            <header class="flex flex-col items-stretch border-b border-edge sm:flex-row">
-                <div class="flex flex-1 flex-col justify-center gap-1 px-6 py-4">
+            <header class="flex flex-col items-stretch border-b sm:flex-row border-edge">
+                <div class="flex flex-col flex-1 gap-1 justify-center py-4 px-6">
                     {heading_element(
                         heading_level,
                         Some(heading_id),
@@ -134,7 +134,7 @@ pub fn ChartCard(
                 </div>
                 {metric_row}
             </header>
-            <div class="px-2 py-4 sm:p-6">
+            <div class="py-4 px-2 sm:p-6">
                 <Provider value=frame>{children()}</Provider>
             </div>
             {footer}

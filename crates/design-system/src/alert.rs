@@ -37,7 +37,7 @@ pub fn Alert(
             class=format!("flex gap-3 rounded-md border px-4 py-3 text-sm {}", tone.surface_class())
         >
             {icons::icon(glyph(tone), format!("mt-0.5 h-4 w-4 shrink-0 {}", tone.icon_class()))}
-            <div class="min-w-0 flex-1 space-y-1">{title_view} {body}</div>
+            <div class="flex-1 space-y-1 min-w-0">{title_view} {body}</div>
         </div>
     }
     .into_any()

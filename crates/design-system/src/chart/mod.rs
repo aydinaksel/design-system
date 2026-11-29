@@ -103,7 +103,7 @@ pub(crate) struct KeyedValue {
 
 pub(crate) fn keyed_value_row(entry: &KeyedValue, format: ValueFormat) -> AnyView {
     view! {
-        <div class="flex items-center gap-2">
+        <div class="flex gap-2 items-center">
             {line_key(entry.color)} <span class="flex-1 text-gray-500">{entry.label.clone()}</span>
             <span class="font-semibold tabular-nums text-gray-900">{format.full(entry.value)}</span>
         </div>
@@ -140,12 +140,12 @@ pub(crate) fn legend(series: &[ChartSeries]) -> AnyView {
         return ().into_any();
     }
     view! {
-        <ul class="flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-gray-500">
+        <ul class="flex flex-wrap gap-y-2 gap-x-6 justify-center text-xs text-gray-500">
             {series
                 .iter()
                 .map(|entry| {
                     view! {
-                        <li class="flex items-center gap-2">
+                        <li class="flex gap-2 items-center">
                             {swatch(entry.color)} {entry.label.clone()}
                         </li>
                     }

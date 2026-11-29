@@ -89,7 +89,7 @@ impl<Row: Clone + Send + Sync + 'static> FacetRow<Row> {
             .map(|index| self.facet_button(index))
             .collect_view();
         Some(
-            view! { <div class="flex flex-wrap items-center gap-2">{buttons} {self.clear_all_button()}</div> }
+            view! { <div class="flex flex-wrap gap-2 items-center">{buttons} {self.clear_all_button()}</div> }
             .into_any(),
         )
     }

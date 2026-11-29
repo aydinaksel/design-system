@@ -28,18 +28,18 @@ pub(crate) fn badges_and_hints() -> AnyView {
         .map(|(tone, label)| badge(*label, *tone))
         .collect_view();
     view! {
-        <div class="flex flex-wrap items-center gap-4">
+        <div class="flex flex-wrap gap-4 items-center">
             {badges} <span class="text-sm text-gray-700">
                 <HelpTerm help="A tooltip on hover">"Hover Me"</HelpTerm>
             </span>
-            <span class="inline-flex items-center gap-1 text-sm text-gray-700">
+            <span class="inline-flex gap-1 items-center text-sm text-gray-700">
                 "TRVT-048"
                 <CopyButton
                     value="TRVT-048".to_string()
                     tone=ButtonTone::Ghost
                     size=ButtonSize::Dense
                 />
-            </span> <span class="inline-flex items-center gap-2">
+            </span> <span class="inline-flex gap-2 items-center">
                 <CopyButton
                     value="TRVT-048".to_string()
                     label="Copy SKU"
@@ -103,12 +103,12 @@ pub(crate) fn meters() -> AnyView {
             }
         })
         .collect_view();
-    view! { <div class="max-w-md space-y-4">{meters}</div> }.into_any()
+    view! { <div class="space-y-4 max-w-md">{meters}</div> }.into_any()
 }
 
 pub(crate) fn disclosures() -> AnyView {
     view! {
-        <div class="max-w-xl space-y-4 text-sm">
+        <div class="space-y-4 max-w-xl text-sm">
             <Disclosure
                 summary=|| {
                     view! {
@@ -143,7 +143,7 @@ const DELIVERY_ADDRESS: &str = "https://hermes.chichek.co.uk/deliveries/DN-10482
 
 pub(crate) fn qr_codes() -> AnyView {
     view! {
-        <div class="flex flex-wrap items-start gap-8">
+        <div class="flex flex-wrap gap-8 items-start">
             <QrCodeButton
                 address=DELIVERY_ADDRESS.to_owned()
                 title="Delivery DN-10482"
@@ -188,7 +188,7 @@ pub(crate) fn images() -> AnyView {
             .into_any();
     view! {
         <ImageGrid images=gallery_images.clone() />
-        <div class="mt-8 grid gap-8 lg:grid-cols-2">
+        <div class="grid gap-8 mt-8 lg:grid-cols-2">
             <ImageGallery images=Signal::stored(gallery_images) selected_image=RwSignal::new(0) />
             <CardGrid>
                 {cards} <Card href="#missing" image=missing_image>

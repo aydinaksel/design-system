@@ -23,7 +23,7 @@ pub(crate) fn banded_page(
     let tabs =
         tabs.map(|tabs| view! { <Provider value=TabsOnSharedBorder>{tabs.run()}</Provider> });
     view! {
-        <div class="shrink-0 border-b border-edge">
+        <div class="border-b shrink-0 border-edge">
             <div class=format!("{PAGE_WIDTH_CLASS} pt-8")>{header} {tabs}</div>
         </div>
         <div class=format!("{PAGE_WIDTH_CLASS} {body_class}")>{body}</div>

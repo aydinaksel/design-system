@@ -602,7 +602,7 @@ pub fn Combobox(
                         {detail
                             .map(|detail| {
                                 view! {
-                                    <span class="shrink-0 text-xs tabular-nums text-gray-500">
+                                    <span class="text-xs tabular-nums text-gray-500 shrink-0">
                                         {detail}
                                     </span>
                                 }
@@ -625,7 +625,7 @@ pub fn Combobox(
                     view! {
                         <div
                             aria-hidden="true"
-                            class="px-3 pb-1 pt-1.5 text-xs font-medium text-gray-500"
+                            class="px-3 pt-1.5 pb-1 text-xs font-medium text-gray-500"
                         >
                             {heading}
                         </div>

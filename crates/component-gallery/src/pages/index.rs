@@ -12,11 +12,11 @@ fn entry_link(entry: Entry) -> AnyView {
             href=entry.href
             attr:class="flex items-center gap-3 rounded-xl border border-edge bg-surface p-4 transition-colors hover:border-edge-hover hover:bg-row-hover"
         >
-            <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-600">
+            <div class="flex justify-center items-center text-gray-600 bg-gray-100 rounded-lg size-9 shrink-0">
                 {icons::icon(entry.glyph, "size-4")}
             </div>
             <div class="min-w-0">
-                <p class="truncate text-sm font-medium text-gray-900">{entry.title}</p>
+                <p class="text-sm font-medium text-gray-900 truncate">{entry.title}</p>
                 <p class="text-sm text-gray-500">{entry.summary}</p>
             </div>
         </A>
@@ -39,7 +39,7 @@ fn group_view(group: &Group) -> AnyView {
 pub fn IndexPage() -> impl IntoView {
     let groups = GROUPS.iter().map(group_view).collect_view();
     view! {
-        <main class="mx-auto max-w-screen-2xl space-y-8 px-6 py-8">
+        <main class="py-8 px-6 mx-auto space-y-8 max-w-screen-2xl">
             <PageHeader
                 title="Component Gallery"
                 description="Every component in the design system, drawn with fake data."

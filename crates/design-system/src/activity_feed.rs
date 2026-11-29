@@ -148,7 +148,7 @@ impl ActivityBody {
     fn full_view(self) -> AnyView {
         match self {
             Self::Text(text) => {
-                view! { <p class="whitespace-pre-line text-sm text-gray-700">{text}</p> }.into_any()
+                view! { <p class="text-sm text-gray-700 whitespace-pre-line">{text}</p> }.into_any()
             }
             Self::Markdown(text) => view! { <MarkdownText text=text /> }.into_any(),
         }
@@ -242,16 +242,16 @@ fn summary_view(entry: &ActivityEntry) -> AnyView {
         .as_ref()
         .map(ActivityBody::preview)
         .filter(|preview| !preview.is_empty())
-        .map(|preview| view! { <p class="mt-0.5 truncate text-sm text-gray-500">{preview}</p> });
+        .map(|preview| view! { <p class="mt-0.5 text-sm text-gray-500 truncate">{preview}</p> });
     view! {
         {icon_tile(entry.kind)}
-        <div class="min-w-0 flex-1">
+        <div class="flex-1 min-w-0">
             <p class=subject_class title=full_subject>
                 {subject}
             </p>
             {preview}
         </div>
-        <span class="shrink-0 text-xs tabular-nums text-gray-500">{entry.row_meta()}</span>
+        <span class="text-xs tabular-nums text-gray-500 shrink-0">{entry.row_meta()}</span>
     }
     .into_any()
 }
@@ -286,13 +286,13 @@ fn entry_actions(
 fn entry_view(entry: ActivityEntry, opened: RwSignal<Option<ActivityEntry>>) -> AnyView {
     let summary = summary_view(&entry);
     if !entry.opens() {
-        return view! { <li class="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left">{summary}</li> }.into_any();
+        return view! { <li class="flex flex-1 gap-3 items-center py-3 px-4 min-w-0 text-left">{summary}</li> }.into_any();
     }
     view! {
         <li class="transition-colors hover:bg-row-hover">
             <button
                 type="button"
-                class="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+                class="flex gap-3 items-center py-3 px-4 w-full text-left cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
                 on:click=move |_| opened.set(Some(entry.clone()))
             >
                 {summary}
@@ -322,7 +322,7 @@ fn entry_dialog(entry: ActivityEntry, changes: EntryChanges, on_close: Callback<
         >
             <div class="space-y-6">
                 {body}
-                <div class="flex items-center gap-2">
+                <div class="flex gap-2 items-center">
                     {actions} <div class="ml-auto"></div> {thread_link}
                     <button
                         type="button"
@@ -361,7 +361,7 @@ fn day_view(
     view! {
         <section class="space-y-2">
             <h3 class=LABEL_CLASS>{day}</h3>
-            <ul class="divide-y divide-divider overflow-hidden rounded-xl border border-edge bg-surface">
+            <ul class="overflow-hidden rounded-xl border divide-y divide-divider border-edge bg-surface">
                 {rows}
             </ul>
         </section>
@@ -465,9 +465,9 @@ pub fn ActivityFeed(
     };
     view! {
         <div class="space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-2">{filter_chips(entries, chosen)}</div>
-                <div class="flex items-center gap-2">{actions}</div>
+            <div class="flex flex-wrap gap-3 justify-between items-center">
+                <div class="flex flex-wrap gap-2 items-center">{filter_chips(entries, chosen)}</div>
+                <div class="flex gap-2 items-center">{actions}</div>
             </div>
             {feed}
             {dialog}

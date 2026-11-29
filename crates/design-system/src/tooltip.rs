@@ -170,7 +170,7 @@ fn bubble_view(
             <div
                 node_ref=panel.node
                 aria-hidden="true"
-                class="pointer-events-none fixed z-[70] w-max max-w-xs whitespace-normal break-words rounded-md bg-gray-900 px-3 py-1.5 text-xs text-white shadow-md motion-safe:animate-fade-in"
+                class="fixed py-1.5 px-3 w-max max-w-xs text-xs text-white whitespace-normal break-words bg-gray-900 rounded-md shadow-md pointer-events-none z-[70] motion-safe:animate-fade-in"
                 style=move || panel.style()
             >
                 {move || label.get()}
@@ -320,7 +320,7 @@ pub fn HelpTerm(
             <span
                 tabindex="0"
                 aria-describedby=help_id
-                class="cursor-help rounded-sm underline decoration-gray-300 decoration-dotted underline-offset-4 focus-ring"
+                class="underline rounded-sm focus-ring cursor-help decoration-gray-300 decoration-dotted underline-offset-4"
             >
                 {children()}
             </span>

@@ -167,7 +167,7 @@ fn image_or_icon(file: &StoredFile, size: MediaSize) -> AnyView {
                 src=image_url.clone()
                 alt=""
                 loading="lazy"
-                class="h-full w-full object-cover"
+                class="object-cover w-full h-full"
                 on:error=move |_| broken.set(true)
             />
         </Show>
@@ -194,10 +194,10 @@ fn media_view(item: &FileItem, size: MediaSize) -> AnyView {
     let tile_badge = matches!(size, MediaSize::Tile)
         .then(|| primary_badge(item))
         .flatten()
-        .map(|badge| view! { <span class="absolute left-2 top-2">{badge}</span> });
+        .map(|badge| view! { <span class="absolute top-2 left-2">{badge}</span> });
     let busy_overlay = item.state.busy_message().map(|_| {
         view! {
-            <span class="absolute inset-0 flex items-center justify-center bg-surface/60 text-gray-500">
+            <span class="flex absolute inset-0 justify-center items-center text-gray-500 bg-surface/60">
                 {icons::spinner(size.icon_class())}
             </span>
         }
@@ -229,7 +229,7 @@ pub(super) fn name_view(
     view! {
         <span node_ref=anchor class=format!("flex min-w-0 {text_class}")>
             <span class="truncate">{head}</span>
-            <span class="shrink-0 whitespace-pre">{kept_ending}</span>
+            <span class="whitespace-pre shrink-0">{kept_ending}</span>
         </span>
     }
     .into_any()
@@ -239,7 +239,7 @@ fn detail_view(item: &FileItem, settled_details: Option<String>) -> Option<AnyVi
     if let ItemState::Failed(reason) = &item.state {
         return Some(
             view! {
-                <span class="block truncate text-xs text-red-700">
+                <span class="block text-xs text-red-700 truncate">
                     <span class="sr-only">"Failed: "</span>
                     {reason.clone()}
                 </span>
@@ -252,7 +252,7 @@ fn detail_view(item: &FileItem, settled_details: Option<String>) -> Option<AnyVi
         .busy_message()
         .map(str::to_owned)
         .or(settled_details)?;
-    Some(view! { <span class="block truncate text-xs text-gray-500">{text}</span> }.into_any())
+    Some(view! { <span class="block text-xs text-gray-500 truncate">{text}</span> }.into_any())
 }
 
 fn open_overlay(item: &FileItem, open_key: RwSignal<Option<String>>) -> Option<AnyView> {
@@ -366,7 +366,7 @@ fn actions_view(
     }
     (!actions.is_empty()).then(|| {
         view! {
-            <span data-file-actions="" class="relative z-10 flex shrink-0 items-center gap-1">
+            <span data-file-actions="" class="flex relative z-10 gap-1 items-center shrink-0">
                 {actions}
             </span>
         }
@@ -396,8 +396,8 @@ fn file_row(
         >
             {open_overlay(item, open_key)}
             {media_view(item, MediaSize::Row)}
-            <span class="pointer-events-none relative min-w-0 flex-1 text-sm">
-                <span class="flex min-w-0 items-center gap-2">
+            <span class="relative flex-1 min-w-0 text-sm pointer-events-none">
+                <span class="flex gap-2 items-center min-w-0">
                     {name_view(&item.file, NAME_CLASS, name_tooltip.anchor)} {row_badge}
                 </span>
                 {details}
@@ -435,8 +435,8 @@ fn file_tile(
         >
             {open_overlay(item, open_key)}
             {media_view(item, MediaSize::Tile)}
-            <span class="flex min-w-0 items-center gap-1 p-2">
-                <span class="pointer-events-none relative min-w-0 flex-1 text-sm">
+            <span class="flex gap-1 items-center p-2 min-w-0">
+                <span class="relative flex-1 min-w-0 text-sm pointer-events-none">
                     {name_view(&item.file, NAME_CLASS, name_tooltip.anchor)} {details}
                 </span>
                 {actions_view(item, handlers, false)}
@@ -564,7 +564,7 @@ pub fn file_cell(file: &StoredFile) -> AnyView {
     };
     view! {
         <span
-            class="flex max-w-xs min-w-0 items-center gap-2"
+            class="flex gap-2 items-center min-w-0 max-w-xs"
             on:mouseover=move |event: MouseEvent| name_tooltip.pointer_over(&event)
             on:mouseleave=move |_| name_tooltip.hide()
             on:focusin=move |event: FocusEvent| name_tooltip.focused(&event)

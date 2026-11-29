@@ -50,11 +50,11 @@ fn bar_row(
         .into_any()
     });
     let content = view! {
-        <div class="relative grid grid-cols-[minmax(0,11rem)_1fr] items-center gap-3">
-            <span class="truncate text-sm text-gray-700" title=entry.label.clone()>
+        <div class="grid relative gap-3 items-center grid-cols-[minmax(0,11rem)_1fr]">
+            <span class="text-sm text-gray-700 truncate" title=entry.label.clone()>
                 {entry.label.clone()}
             </span>
-            <div node_ref=hover.anchor class="flex h-8 items-center">
+            <div node_ref=hover.anchor class="flex items-center h-8">
                 <span
                     class=format!(
                         "h-full rounded-r-[4px] transition-opacity group-hover/bar:opacity-80 group-focus-visible/bar:opacity-80 {fill_class}",
@@ -113,7 +113,7 @@ pub fn HorizontalBarChart(
         let mut bars = entries.get();
         let other = remainder.get();
         if bars.is_empty() {
-            return view! { <p class="py-8 text-center text-sm text-gray-500">{empty_message}</p> }
+            return view! { <p class="py-8 text-sm text-center text-gray-500">{empty_message}</p> }
                 .into_any();
         }
         let total: f64 = bars

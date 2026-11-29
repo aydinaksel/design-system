@@ -22,7 +22,7 @@ fn panel(
 ) -> AnyView {
     let title = line.label.clone();
     view! {
-        <section class="min-w-0 space-y-4">
+        <section class="space-y-4 min-w-0">
             {heading_element(title_level, None, "text-sm font-medium text-gray-900", title.clone())}
             <LineChart
                 labels=labels
@@ -60,7 +60,7 @@ pub fn SmallMultiples(
             role="group"
             aria-label=name.label
             aria-labelledby=name.labelled_by
-            class="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 xl:grid-cols-3"
+            class="grid grid-cols-1 gap-y-6 gap-x-8 sm:grid-cols-2 xl:grid-cols-3"
         >
             {panels}
         </div>

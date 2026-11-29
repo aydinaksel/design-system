@@ -186,7 +186,7 @@ fn plot_layer(series: &[ChartSeries], scale: &ValueScale) -> AnyView {
     view! {
         <svg
             aria-hidden="true"
-            class="absolute inset-0 h-full w-full overflow-visible"
+            class="overflow-visible absolute inset-0 w-full h-full"
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
         >
@@ -250,7 +250,7 @@ fn tooltip_rows(series: &[ChartSeries], index: usize, format: ValueFormat) -> An
                 },
             );
             view! {
-                <div class="flex items-center gap-2">
+                <div class="flex gap-2 items-center">
                     {line_key(line.color)}
                     <span class="flex-1 text-gray-500">{line.label.clone()}</span> {reading}
                 </div>
@@ -302,7 +302,7 @@ fn hover_layer(
         ></span>
         {markers}
         <div
-            class="absolute top-0 z-10 min-w-44 space-y-1.5 rounded-lg border border-edge bg-surface px-3 py-2 text-xs shadow-lg"
+            class="absolute top-0 z-10 py-2 px-3 space-y-1.5 text-xs rounded-lg border shadow-lg min-w-44 border-edge bg-surface"
             style=format!("left: {left_percent:.3}%; transform: translateX({tooltip_offset})")
         >
             <div class="font-medium text-gray-900">{label.long.clone()}</div>
@@ -340,7 +340,7 @@ fn end_labels(series: &[ChartSeries], scale: &ValueScale) -> AnyView {
         .map(|((_, line), top_percent)| {
             view! {
                 <span
-                    class="absolute inset-x-0 flex -translate-y-1/2 items-center gap-1.5"
+                    class="flex absolute inset-x-0 gap-1.5 items-center -translate-y-1/2"
                     style=format!("top: {top_percent:.3}%")
                 >
                     {line_key(line.color)}
@@ -352,7 +352,7 @@ fn end_labels(series: &[ChartSeries], scale: &ValueScale) -> AnyView {
         })
         .collect_view();
     view! {
-        <div aria-hidden="true" class="relative w-28 shrink-0 text-xs font-medium text-gray-700">
+        <div aria-hidden="true" class="relative w-28 text-xs font-medium text-gray-700 shrink-0">
             {labels}
         </div>
     }
@@ -442,7 +442,7 @@ pub fn LineChart(
     view! {
         <figure>
             <div class=height.plot_row_class()>
-                <div class="relative w-12 shrink-0 text-right text-xs tabular-nums text-gray-500">
+                <div class="relative w-12 text-xs tabular-nums text-right text-gray-500 shrink-0">
                     {move || value_axis(&scale.get(), format)}
                 </div>
                 <div class="relative flex-1" node_ref=plot_area>
@@ -452,13 +452,13 @@ pub fn LineChart(
                         (point_count() == 0)
                             .then(|| {
                                 view! {
-                                    <p class="absolute inset-0 flex items-center justify-center text-sm text-gray-500">
+                                    <p class="flex absolute inset-0 justify-center items-center text-sm text-gray-500">
                                         {empty_message}
                                     </p>
                                 }
                             })
                     }}
-                    <div aria-live="polite" class="pointer-events-none absolute inset-0">
+                    <div aria-live="polite" class="absolute inset-0 pointer-events-none">
                         {move || {
                             active_index
                                 .get()
@@ -474,7 +474,7 @@ pub fn LineChart(
                         }}
                     </div>
                     <div
-                        class="absolute inset-0 cursor-crosshair rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
+                        class="absolute inset-0 rounded-sm cursor-crosshair focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
                         tabindex="0"
                         role="group"
                         aria-label=name.label

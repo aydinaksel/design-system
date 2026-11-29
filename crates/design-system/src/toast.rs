@@ -91,7 +91,7 @@ pub fn ToastProvider(children: Children) -> impl IntoView {
         {children()}
         <section
             aria-label="Notifications"
-            class="pointer-events-none fixed inset-x-4 bottom-4 z-[60] mx-auto flex max-w-sm flex-col gap-3 sm:left-auto sm:right-4 sm:mx-0 sm:w-full"
+            class="flex fixed inset-x-4 bottom-4 flex-col gap-3 mx-auto max-w-sm pointer-events-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full z-[60]"
         >
             <For
                 each=move || toasts.get()
@@ -122,7 +122,7 @@ fn toast_view(toast: ToastMessage, toasts: ShownToasts) -> AnyView {
             style=format!("transition-duration: {TRANSITION_MILLISECONDS}ms")
         >
             {icons::icon(toast.kind.glyph(), toast.kind.icon_class())}
-            <div class="flex min-w-0 flex-1 flex-col gap-1 break-words">
+            <div class="flex flex-col flex-1 gap-1 min-w-0 break-words">
                 <p class="text-sm font-medium">{toast.title}</p>
                 {description}
             </div>

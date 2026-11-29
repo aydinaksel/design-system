@@ -8,9 +8,9 @@ const SLUG_PARAMETER: &str = "slug";
 
 fn showcase(entry: Entry, content: AnyView) -> AnyView {
     view! {
-        <main class="mx-auto max-w-screen-2xl space-y-6 px-6 py-8">
+        <main class="py-8 px-6 mx-auto space-y-6 max-w-screen-2xl">
             <PageHeader title=entry.title description=entry.summary />
-            <div class="rounded-xl border border-edge p-6">{content}</div>
+            <div class="p-6 rounded-xl border border-edge">{content}</div>
         </main>
     }
     .into_any()

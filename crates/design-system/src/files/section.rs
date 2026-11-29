@@ -382,7 +382,7 @@ pub fn FileSection(
         >
             {content}
             <Show when=dragging_over>
-                <div class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-xl border-2 border-dashed border-accent-500 bg-accent-50/90 text-sm font-medium text-accent-700">
+                <div class="flex absolute inset-0 z-20 justify-center items-center text-sm font-medium rounded-xl border-2 border-dashed pointer-events-none border-accent-500 bg-accent-50/90 text-accent-700">
                     "Drop to Attach"
                 </div>
             </Show>

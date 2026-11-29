@@ -181,7 +181,7 @@ fn daily_heat_map(series: &[ChartSeries; 2]) -> AnyView {
 fn chart_section(title: &'static str, content: AnyView) -> AnyView {
     view! {
         <section class="space-y-3">
-            <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-500">{title}</h2>
+            <h2 class="text-xs font-semibold tracking-wide text-gray-500 uppercase">{title}</h2>
             {content}
         </section>
     }
@@ -428,7 +428,7 @@ fn regional_columns() -> AnyView {
 fn principles() -> AnyView {
     view! {
         <div class="space-y-3 text-sm text-gray-700">
-            <ul class="list-disc space-y-1 pl-5">
+            <ul class="pl-5 space-y-1 list-disc">
                 {PRINCIPLES.iter().map(|principle| view! { <li>{*principle}</li> }).collect_view()}
             </ul>
             <p class="text-gray-500">
@@ -487,7 +487,7 @@ pub fn ChartsPage() -> impl IntoView {
     let labels = quarter_labels();
     let series = quarter_series(labels.len());
     view! {
-        <main data-canvas class="mx-auto max-w-screen-xl space-y-10 px-6 py-8">
+        <main data-canvas class="py-8 px-6 mx-auto space-y-10 max-w-screen-xl">
             <PageHeader title="Charts" />
             {chart_section("Principles", principles())}
             {chart_section("Stat Tiles", stat_tiles())}

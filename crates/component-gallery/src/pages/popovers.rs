@@ -77,9 +77,9 @@ fn with_form() -> AnyView {
 
 pub(crate) fn popovers() -> AnyView {
     view! {
-        <div class="flex flex-wrap items-center gap-3">
-            {basic()} <span class="mx-2 h-6 w-px bg-gray-200"></span> {alignments()}
-            <span class="mx-2 h-6 w-px bg-gray-200"></span> {with_form()}
+        <div class="flex flex-wrap gap-3 items-center">
+            {basic()} <span class="mx-2 w-px h-6 bg-gray-200"></span> {alignments()}
+            <span class="mx-2 w-px h-6 bg-gray-200"></span> {with_form()}
         </div>
     }
     .into_any()

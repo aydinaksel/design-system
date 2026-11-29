@@ -16,10 +16,10 @@ pub fn PageHeader(
     #[prop(optional)] children: Option<Children>,
 ) -> impl IntoView {
     view! {
-        <div class="relative mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div class="min-w-0 space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
-                    <h1 class="inline-flex items-center gap-2 text-xl font-bold tracking-tight">
+        <div class="flex relative flex-wrap gap-3 justify-between items-center mb-4">
+            <div class="space-y-1 min-w-0">
+                <div class="flex flex-wrap gap-2 items-center">
+                    <h1 class="inline-flex gap-2 items-center text-xl font-bold tracking-tight">
                         <span>{move || title.get()}</span>
                         {document_number
                             .map(|document_number| {
@@ -41,7 +41,7 @@ pub fn PageHeader(
                     })}
             </div>
             {children
-                .map(|actions| view! { <div class="flex items-center gap-2">{actions()}</div> })}
+                .map(|actions| view! { <div class="flex gap-2 items-center">{actions()}</div> })}
         </div>
     }
     .into_any()

@@ -121,7 +121,7 @@ fn column_group(
     view! {
         <div
             node_ref=hover.anchor
-            class="group/column relative flex h-full flex-1 justify-center rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            class="flex relative flex-1 justify-center h-full rounded-sm outline-none group/column focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             tabindex="0"
             aria-label=label.long.clone()
             on:pointerenter=move |_| hover.show()
@@ -129,7 +129,7 @@ fn column_group(
             on:focus=move |_| hover.show()
             on:blur=while_mounted(move |_| hover.hide())
         >
-            <div class="flex h-full items-end gap-0.5" style=bar_row_style>
+            <div class="flex gap-0.5 items-end h-full" style=bar_row_style>
                 {bars}
             </div>
             {card}
@@ -153,20 +153,20 @@ fn plot(
     let category_labels = labels
         .iter()
         .map(|label| {
-            view! { <span class="flex-1 truncate text-center">{label.short.clone()}</span> }
+            view! { <span class="flex-1 text-center truncate">{label.short.clone()}</span> }
         })
         .collect_view();
     view! {
-        <div class="flex h-64 gap-3">
-            <div class="relative w-12 shrink-0 text-right text-xs tabular-nums text-gray-500">
+        <div class="flex gap-3 h-64">
+            <div class="relative w-12 text-xs tabular-nums text-right text-gray-500 shrink-0">
                 {value_axis(&scale, format)}
             </div>
             <div class="relative flex-1">
-                {gridlines(&scale)} <div class="absolute inset-0 flex">{groups}</div>
+                {gridlines(&scale)} <div class="flex absolute inset-0">{groups}</div>
                 {reference_overlay(reference, &scale, format)}
             </div>
         </div>
-        <div class="mt-2 ml-15 flex text-xs text-gray-500">{category_labels}</div>
+        <div class="flex mt-2 text-xs text-gray-500 ml-15">{category_labels}</div>
     }
     .into_any()
 }
@@ -180,7 +180,7 @@ fn chart_body(
     empty_message: &'static str,
 ) -> AnyView {
     if labels.is_empty() {
-        return view! { <p class="flex h-64 items-center justify-center text-sm text-gray-500">{empty_message}</p> }
+        return view! { <p class="flex justify-center items-center h-64 text-sm text-gray-500">{empty_message}</p> }
         .into_any();
     }
     view! {

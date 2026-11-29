@@ -310,7 +310,7 @@ pub(crate) fn cell_editing() -> AnyView {
         status_column(lines, save_fails),
     ];
     view! {
-        <div class="mb-4 flex items-center gap-3 text-sm text-gray-700">
+        <div class="flex gap-3 items-center mb-4 text-sm text-gray-700">
             <Switch
                 checked=save_fails
                 on_toggle=Callback::new(move |()| save_fails.update(|fails| *fails = !*fails))

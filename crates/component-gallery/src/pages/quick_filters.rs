@@ -90,9 +90,9 @@ pub fn QuickFiltersPage() -> impl IntoView {
         view! { <DatePicker value=arriving_from placeholder="Arriving From" clearable=true /> }
     };
     view! {
-        <main class="mx-auto max-w-screen-2xl px-6 py-8">
+        <main class="py-8 px-6 mx-auto max-w-screen-2xl">
             <PageHeader title="Quick Filters" />
-            <div class="mb-4 flex items-center gap-3 text-sm text-gray-700">
+            <div class="flex gap-3 items-center mb-4 text-sm text-gray-700">
                 <Switch
                     checked=loads_fail
                     on_toggle=Callback::new(move |()| {

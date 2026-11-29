@@ -106,7 +106,7 @@ pub fn RadioGroup(
                             name=name.clone()
                             value=option.value
                             aria-describedby=description_id.clone()
-                            class="mt-0.5 size-4 shrink-0 cursor-pointer appearance-none rounded-full border border-control-edge bg-surface transition-all hover:border-control-edge-hover checked:border-[5px] checked:border-accent-600 checked:hover:border-accent-700 focus-ring disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:checked:border-control-edge motion-reduce:transition-none"
+                            class="mt-0.5 rounded-full border transition-all appearance-none cursor-pointer focus-ring disabled:bg-gray-100 disabled:border-gray-200 disabled:cursor-not-allowed size-4 shrink-0 border-control-edge bg-surface motion-reduce:transition-none checked:border-[5px] checked:border-accent-600 checked:hover:border-accent-700 hover:border-control-edge-hover disabled:checked:border-control-edge"
                             prop:checked=move || selected.with(|current| *current == checked_value)
                             prop:disabled=move || disabled.get() || option_disabled
                             on:change=move |_| selected.set(value.clone())

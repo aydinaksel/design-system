@@ -214,7 +214,7 @@ impl<Row: Send + Sync + 'static> ColumnChoices<Row> {
                     label=MENU_LABEL
                     search_placeholder=SEARCH_PLACEHOLDER
                 />
-                <div class="border-t border-divider p-1">
+                <div class="p-1 border-t border-divider">
                     {menu_action(
                         icons::LucideGlyph::RotateCcw,
                         "Reset Columns",

@@ -43,7 +43,7 @@ pub(crate) fn fieldsets() -> AnyView {
     let serial_number = RwSignal::new(String::new());
     let disabled = RwSignal::new(false);
     view! {
-        <div class="max-w-md space-y-4 rounded-xl border border-edge p-5">
+        <div class="p-5 space-y-4 max-w-md rounded-xl border border-edge">
             <Fieldset legend="Shipment" disabled=disabled>
                 <Field
                     label="Container"
@@ -57,7 +57,7 @@ pub(crate) fn fieldsets() -> AnyView {
                     <Input value=serial_number placeholder="Not Set" />
                 </Field>
             </Fieldset>
-            <label class="flex items-center gap-2 text-sm text-gray-700">
+            <label class="flex gap-2 items-center text-sm text-gray-700">
                 <Checkbox
                     checked=disabled
                     on_toggle=Callback::new(move |()| disabled.update(|value| *value = !*value))
@@ -260,7 +260,7 @@ pub(crate) fn field_sections() -> AnyView {
         });
     });
     view! {
-        <div class="mb-4 flex items-center gap-3 text-sm text-gray-700">
+        <div class="flex gap-3 items-center mb-4 text-sm text-gray-700">
             <Switch
                 checked=save_fails
                 on_toggle=Callback::new(move |()| save_fails.update(|fails| *fails = !*fails))
@@ -333,7 +333,7 @@ pub(crate) fn field_sections() -> AnyView {
 fn labelled(label: &'static str, control: AnyView) -> AnyView {
     view! {
         <div>
-            <span class="mb-1 block text-xs font-medium text-gray-600">{label}</span>
+            <span class="block mb-1 text-xs font-medium text-gray-600">{label}</span>
             {control}
         </div>
     }
@@ -542,7 +542,7 @@ pub(crate) fn form_controls() -> AnyView {
             {labelled(
                 "Switch",
                 view! {
-                    <div class="flex items-center gap-3 text-sm text-gray-700">
+                    <div class="flex gap-3 items-center text-sm text-gray-700">
                         <Switch
                             checked=active
                             on_toggle=Callback::new(move |()| active.update(|on| *on = !*on))
@@ -556,7 +556,7 @@ pub(crate) fn form_controls() -> AnyView {
             {labelled(
                 "Checkbox",
                 view! {
-                    <label class="flex items-center gap-2 text-sm text-gray-700">
+                    <label class="flex gap-2 items-center text-sm text-gray-700">
                         <Checkbox
                             checked=checked
                             on_toggle=Callback::new(move |()| {

@@ -19,7 +19,7 @@ pub fn spinner(class: impl Into<String>) -> AnyView {
 pub fn loading_indicator() -> AnyView {
     view! {
         <div class="flex justify-center py-8" role="status" aria-label="Loading">
-            <Icon glyph=LucideGlyph::LoaderCircle class="h-5 w-5 animate-spin text-gray-400" />
+            <Icon glyph=LucideGlyph::LoaderCircle class="w-5 h-5 text-gray-400 animate-spin" />
         </div>
     }
     .into_any()

@@ -315,7 +315,7 @@ pub fn PopoverContent(
 )]
 #[component]
 pub fn PopoverHeader(children: Children) -> impl IntoView {
-    view! { <div class="mb-3 flex flex-col gap-1">{children()}</div> }
+    view! { <div class="flex flex-col gap-1 mb-3">{children()}</div> }
 }
 
 #[component]

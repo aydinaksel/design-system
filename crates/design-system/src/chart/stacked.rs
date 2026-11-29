@@ -50,13 +50,13 @@ fn breakdown(heading: &str, parts: &[KeyedValue], format: ValueFormat) -> AnyVie
         .iter()
         .map(|part| {
             view! {
-                <div class="flex items-center gap-2">
+                <div class="flex gap-2 items-center">
                     {line_key(part.color)}
                     <span class="flex-1 text-gray-500">{part.label.clone()}</span>
                     <span class="font-semibold tabular-nums text-gray-900">
                         {format.full(part.value)}
                     </span>
-                    <span class="w-10 text-right tabular-nums text-gray-500">
+                    <span class="w-10 tabular-nums text-right text-gray-500">
                         {format!("{:.0}%", share_percent(part.value, total))}
                     </span>
                 </div>
@@ -66,7 +66,7 @@ fn breakdown(heading: &str, parts: &[KeyedValue], format: ValueFormat) -> AnyVie
     view! {
         <div class="font-medium text-gray-900">{heading.to_owned()}</div>
         {rows}
-        <div class="flex justify-between border-t border-edge pt-1.5 font-medium text-gray-900">
+        <div class="flex justify-between pt-1.5 font-medium text-gray-900 border-t border-edge">
             <span>"Total"</span>
             <span class="tabular-nums">{format.full(total)}</span>
         </div>
@@ -120,19 +120,19 @@ fn stacked_row(
     });
     view! {
         <div
-            class="group/stack relative grid grid-cols-[minmax(0,11rem)_1fr] items-center gap-3 rounded-sm py-1 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            class="grid relative gap-3 items-center py-1 rounded-sm outline-none group/stack grid-cols-[minmax(0,11rem)_1fr] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             tabindex="0"
             on:pointerenter=move |_| hover.show()
             on:pointerleave=move |_| hover.hide()
             on:focus=move |_| hover.show()
             on:blur=while_mounted(move |_| hover.hide())
         >
-            <span class="truncate text-sm text-gray-700" title=label.long.clone()>
+            <span class="text-sm text-gray-700 truncate" title=label.long.clone()>
                 {label.short.clone()}
             </span>
-            <div node_ref=hover.anchor class="flex h-8 items-center">
+            <div node_ref=hover.anchor class="flex items-center h-8">
                 <span
-                    class="flex h-full gap-0.5"
+                    class="flex gap-0.5 h-full"
                     style=format!("width: {:.3}%", bar_width_percent(mode, total, longest_total))
                 >
                     {segments}
@@ -154,7 +154,7 @@ fn chart_body(
     empty_message: &'static str,
 ) -> AnyView {
     if labels.is_empty() {
-        return view! { <p class="py-8 text-center text-sm text-gray-500">{empty_message}</p> }
+        return view! { <p class="py-8 text-sm text-center text-gray-500">{empty_message}</p> }
             .into_any();
     }
     let longest_total = (0..labels.len())

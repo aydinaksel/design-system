@@ -134,7 +134,7 @@ pub fn FilesPage() -> impl IntoView {
     let table_rows = Signal::stored(Some(Ok::<_, String>(sample_documents())));
 
     view! {
-        <main class="mx-auto max-w-screen-2xl space-y-10 px-6 py-8">
+        <main class="py-8 px-6 mx-auto space-y-10 max-w-screen-2xl">
             <PageHeader title="Files" />
             {arranging_section()}
             {uploading_sections()}
@@ -328,7 +328,7 @@ fn uploading_sections() -> AnyView {
                 </p>
                 <button
                     type="button"
-                    class="mb-4 cursor-pointer text-xs text-accent-600 hover:underline"
+                    class="mb-4 text-xs cursor-pointer hover:underline text-accent-600"
                     aria-pressed=move || flaky.get().to_string()
                     on:click=toggle_connection
                 >
@@ -467,7 +467,7 @@ fn arranging_section() -> AnyView {
             view! {
                 <button
                     type="button"
-                    class="mb-4 cursor-pointer text-xs text-accent-600 hover:underline"
+                    class="mb-4 text-xs cursor-pointer hover:underline text-accent-600"
                     on:click=colleague_reorders
                 >
                     "Simulate a Colleague's Reorder"

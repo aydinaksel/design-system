@@ -35,7 +35,7 @@ pub fn Fieldset(
             aria-labelledby=legend_id.clone()
             prop:disabled=move || disabled.get()
             data-disabled=data_disabled
-            class="min-w-0 space-y-5 motion-safe:transition-opacity data-disabled:opacity-60"
+            class="space-y-5 min-w-0 motion-safe:transition-opacity data-disabled:opacity-60"
         >
             {legend_view}
             {children()}

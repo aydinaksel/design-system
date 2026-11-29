@@ -84,7 +84,7 @@ pub fn ModeSwitch(
         .collect_view();
 
     view! {
-        <div class="inline-flex divide-x divide-control-edge rounded-lg border border-control-edge shadow-sm">
+        <div class="inline-flex rounded-lg border divide-x shadow-sm divide-control-edge border-control-edge">
             {segments}
         </div>
     }

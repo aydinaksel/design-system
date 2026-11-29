@@ -91,7 +91,7 @@ fn sidebar_id(key: ElementKey) -> String {
 fn PhoneTopBar(drawer_open: RwSignal<bool>, drawer_key: ElementKey) -> impl IntoView {
     let brand = brand();
     view! {
-        <div class="fixed inset-x-0 top-0 z-30 flex h-12 items-center gap-3 border-b border-edge bg-surface px-3 sm:hidden">
+        <div class="flex fixed inset-x-0 top-0 z-30 gap-3 items-center px-3 h-12 border-b sm:hidden border-edge bg-surface">
             <button
                 type="button"
                 aria-label="Open Navigation"
@@ -124,7 +124,7 @@ fn PanelHeader(
     let brand = brand();
     let ghost_button_class = icon_button_class(ButtonTone::Ghost, ButtonSize::Dense);
     view! {
-        <div class="relative flex h-12 shrink-0 items-center border-b border-edge px-2.5">
+        <div class="flex relative items-center px-2.5 h-12 border-b shrink-0 border-edge">
             <A
                 href=brand.home_href
                 attr:class="absolute left-4 whitespace-nowrap text-sm font-semibold tracking-tight text-gray-900 transition-opacity duration-200 sm:group-data-[rail=true]/sidebar:pointer-events-none sm:group-data-[rail=true]/sidebar:opacity-0"
@@ -204,15 +204,15 @@ pub fn Sidebar(
         let footer = footer.clone();
         view! {
             <Provider value=state>
-                <div class="flex h-full w-full flex-col border-r border-edge bg-surface">
+                <div class="flex flex-col w-full h-full border-r border-edge bg-surface">
                     <PanelHeader state collapsed set_collapsed_cookie aside_key />
-                    <nav class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden p-2">
+                    <nav class="flex overflow-y-auto overflow-x-hidden flex-col flex-1 gap-1 p-2 min-h-0">
                         {children()}
                     </nav>
                     {footer
                         .map(|footer| {
                             view! {
-                                <div class="shrink-0 border-t border-edge p-2">{footer.run()}</div>
+                                <div class="p-2 border-t shrink-0 border-edge">{footer.run()}</div>
                             }
                         })}
                 </div>
@@ -232,7 +232,7 @@ pub fn Sidebar(
                     closedby="any"
                     aria-label="Navigation"
                     data-rail="false"
-                    class="group/sidebar m-0 h-dvh max-h-none w-52 max-w-none border-0 bg-surface p-0 shadow-lg -translate-x-full transition-[translate,display,overlay] transition-discrete duration-150 ease-in backdrop:bg-black/40 open:translate-x-0 open:duration-200 open:ease-out starting:open:-translate-x-full motion-reduce:transition-none"
+                    class="p-0 m-0 w-52 max-w-none border-0 shadow-lg duration-150 ease-in -translate-x-full group/sidebar h-dvh max-h-none bg-surface transition-[translate,display,overlay] transition-discrete backdrop:bg-black/40 open:translate-x-0 open:duration-200 open:ease-out starting:open:-translate-x-full motion-reduce:transition-none"
                     on:cancel=move |event: Event| {
                         event.prevent_default();
                         drawer_open.set(false);
@@ -283,11 +283,11 @@ pub fn NavigationSection(
     ));
 
     view! {
-        <div role="group" aria-label=title class="mt-3 flex flex-col">
+        <div role="group" aria-label=title class="flex flex-col mt-3">
             <div class="relative">
                 <button
                     type="button"
-                    class="flex h-7 w-full cursor-pointer items-center justify-between whitespace-nowrap rounded-lg px-2 text-xs font-medium text-gray-500 transition-opacity duration-200 hover:text-gray-900 sm:group-data-[rail=true]/sidebar:pointer-events-none sm:group-data-[rail=true]/sidebar:opacity-0 focus-ring-inset"
+                    class="flex justify-between items-center px-2 w-full h-7 text-xs font-medium text-gray-500 whitespace-nowrap rounded-lg transition-opacity duration-200 cursor-pointer hover:text-gray-900 focus-ring-inset sm:group-data-[rail=true]/sidebar:pointer-events-none sm:group-data-[rail=true]/sidebar:opacity-0"
                     aria-expanded=move || open().to_string()
                     tabindex=move || state.rail.get().then_some("-1")
                     on:click=move |_| state.toggle_section(key)
@@ -302,19 +302,19 @@ pub fn NavigationSection(
                     }>{icons::icon(LucideGlyph::ChevronDown, "block h-3.5 w-3.5")}</span>
                 </button>
                 <div
-                    class="pointer-events-none absolute inset-x-1 top-1/2 h-px bg-edge opacity-0 transition-opacity duration-200 sm:group-data-[rail=true]/sidebar:opacity-100"
+                    class="absolute inset-x-1 top-1/2 h-px opacity-0 transition-opacity duration-200 pointer-events-none bg-edge sm:group-data-[rail=true]/sidebar:opacity-100"
                     aria-hidden="true"
                 ></div>
             </div>
             <div
-                class="grid transition-[grid-template-rows] duration-200"
+                class="grid duration-200 transition-[grid-template-rows]"
                 style=move || {
                     format!("grid-template-rows:{}", if open() { "1fr" } else { "0fr" })
                 }
             >
                 <div
                     node_ref=section_items
-                    class="flex min-h-0 flex-col gap-1 overflow-hidden"
+                    class="flex overflow-hidden flex-col gap-1 min-h-0"
                     hidden=move || (!open()).then_some(UNTIL_FOUND)
                 >
                     {children()}
