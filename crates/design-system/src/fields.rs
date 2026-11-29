@@ -538,10 +538,7 @@ fn discard_dialog(
             next.run(());
         }
     });
-    Effect::new(move |_| {
-        if session.discard_prompt_open.get() {
-            return;
-        }
+    let on_cancel = Callback::new(move |()| {
         pending_navigation.try_set_value(None);
         let was_asked_by_another_section = after_discard
             .try_update_value(Option::take)
@@ -560,6 +557,7 @@ fn discard_dialog(
             cancel_label="Keep Editing"
             tone=ButtonTone::Danger
             on_confirm=on_confirm
+            on_cancel=on_cancel
         />
     }
     .into_any()
