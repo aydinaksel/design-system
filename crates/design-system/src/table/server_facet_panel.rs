@@ -168,23 +168,33 @@ impl FacetControls {
     }
 
     #[must_use]
-    pub fn rail(self) -> AnyView {
+    pub fn rail(self, fill_height: bool) -> AnyView {
         view! {
-            {move || if self.collapsed.get() { ().into_any() } else { self.expanded_rail() }}
+            {move || {
+                if self.collapsed.get() { ().into_any() } else { self.expanded_rail(fill_height) }
+            }}
             {self.phone_sheet()}
         }
         .into_any()
     }
 
-    fn expanded_rail(self) -> AnyView {
+    fn expanded_rail(self, fill_height: bool) -> AnyView {
+        let (rail_class, panel_height_class) = if fill_height {
+            (
+                "hidden sm:flex sm:w-64 sm:shrink-0 sm:min-h-0 sm:flex-col",
+                "sm:min-h-0 sm:flex-initial",
+            )
+        } else {
+            ("hidden sm:block sm:w-64 sm:shrink-0", BODY_MAX_HEIGHT_CLASS)
+        };
         let panel_class = format!(
-            "flex {BODY_MAX_HEIGHT_CLASS} flex-col overflow-hidden rounded-xl border border-edge bg-surface"
+            "flex {panel_height_class} flex-col overflow-hidden rounded-xl border border-edge bg-surface"
         );
         let header_class = format!(
             "flex h-table-header shrink-0 items-center justify-between gap-2 bg-gray-50 pl-3 pr-2 {HEADER_RULE_CLASS}"
         );
         view! {
-            <div class="hidden sm:block sm:w-64 sm:shrink-0">
+            <div class=rail_class>
                 <div class=panel_class>
                     <div class=header_class>
                         <h2 class="text-label">"Filters"</h2>

@@ -239,6 +239,15 @@ fn cell_padding_class<Row: Send + Sync>(column: &Column<Row>) -> &'static str {
 pub const BODY_HEIGHT_CLASS: &str = "h-[calc(100vh-18rem)]";
 pub(crate) const BODY_MAX_HEIGHT_CLASS: &str = "max-h-[calc(100vh-18rem)]";
 const FILL_COLUMN_CLASS: &str = "sm:flex sm:min-h-0 sm:flex-1 sm:flex-col";
+const FITTED_COLUMN_CLASS: &str = "sm:flex sm:min-h-0 sm:flex-initial sm:flex-col";
+
+fn fitted_class(bounded_class: &str, fill_height: bool) -> String {
+    if fill_height {
+        format!("{bounded_class} sm:h-auto sm:max-h-none sm:min-h-0 sm:flex-initial")
+    } else {
+        bounded_class.to_owned()
+    }
+}
 
 fn fill_class(bounded_class: &str, fill_height: bool) -> String {
     if fill_height {
@@ -1244,13 +1253,13 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         let sticky_actions_marker = self.sticky_actions_width().is_some().then_some("");
         let frame_style = self.frame_style();
         let frame_class = if self.fill_height {
-            format!("table-frame relative {FILL_COLUMN_CLASS}")
+            format!("table-frame relative {FITTED_COLUMN_CLASS}")
         } else {
             "table-frame relative".to_owned()
         };
         let scroller_class = format!(
             "@container table-scroller w-full max-w-full overflow-auto rounded-xl border border-edge bg-surface text-sm tabular-nums {}",
-            fill_class(BODY_MAX_HEIGHT_CLASS, self.fill_height)
+            fitted_class(BODY_MAX_HEIGHT_CLASS, self.fill_height)
         );
         let selectable_marker = self.selection.is_some().then_some("");
         highlight_search_matches(self.rows_body, self.answered_search());
@@ -1356,7 +1365,7 @@ where
     };
     let body_class = move || match (body_state.get() == BodyState::Rows, fills) {
         (false, _) => "hidden",
-        (true, true) => FILL_COLUMN_CLASS,
+        (true, true) => FITTED_COLUMN_CLASS,
         (true, false) => "",
     };
     view! {

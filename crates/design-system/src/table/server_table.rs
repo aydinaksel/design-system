@@ -179,7 +179,7 @@ where
             toolbar=Some(toolbar.run())
             filter_toggle=filter_toggle
             views=views
-            sidebar=facet_controls.map(FacetControls::rail)
+            sidebar=facet_controls.map(|controls| controls.rail(fill_height))
             server=server
             layout=layout.row_layout()
         />
