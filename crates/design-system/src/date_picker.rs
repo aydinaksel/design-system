@@ -202,9 +202,9 @@ fn starts_focused(date: NaiveDate, selected_date: Option<NaiveDate>, today: Naiv
 fn day_class(grid_day: GridDay, selected_date: Option<NaiveDate>, today: NaiveDate) -> String {
     let date = grid_day.date();
     let tone = if selected_date == Some(date) {
-        "bg-blue-600 font-medium text-white"
+        "bg-accent-600 font-medium text-white"
     } else if date == today {
-        "font-medium text-blue-700 ring-1 ring-inset ring-blue-300 hover:bg-blue-50"
+        "font-medium text-accent-700 ring-1 ring-inset ring-accent-300 hover:bg-accent-50"
     } else if matches!(grid_day, GridDay::Neighbouring(_)) {
         "text-gray-300 hover:bg-gray-50"
     } else {

@@ -24,11 +24,11 @@ use super::data_table::{DataTable, RowAttribute, RowReplacement, Search};
 const HINT_CLASS: &str = "mt-1.5 text-xs text-gray-500 empty:hidden";
 const ACTIONS_KEY: &str = "actions";
 const LINE_ACTION_BUTTONS: u16 = 2;
-const EDITING_ROW_CLASS: &str = "bg-blue-50/40 [--control-padding-block:0.3125rem]";
+const EDITING_ROW_CLASS: &str = "bg-accent-50/40 [--control-padding-block:0.3125rem]";
 const EDITING_CELL_CLASS: &str = "px-1 py-1 align-top";
 const RIGHT_ALIGNED_EDITING_CLASS: &str = "[&_input]:text-right [&_.line-shown]:justify-end [&_.line-calculated]:flex-row-reverse [&_.line-calculated]:justify-start [&_.line-overridden]:flex-row-reverse";
 const STATIC_CELL_CLASS: &str = "truncate px-4 py-2.5 align-top text-gray-700";
-const ISSUES_CELL_CLASS: &str = "bg-blue-50/40 px-4 pb-4 pt-3";
+const ISSUES_CELL_CLASS: &str = "bg-accent-50/40 px-4 pb-4 pt-3";
 const ISSUE_CLASS: &str = "flex items-start gap-1.5 text-xs text-red-600";
 const ISSUE_ICON_CLASS: &str = "mt-px h-3.5 w-3.5 shrink-0";
 const CALCULATED_CLASS: &str =
@@ -38,7 +38,7 @@ const CALCULATED_VALUE_CLASS: &str = "text-gray-500";
 const SHOWN_CLASS: &str =
     "line-shown flex h-8 items-center px-3 text-sm tabular-nums text-gray-900";
 const ICON_CLASS: &str = "h-4 w-4";
-const SAVE_ICON_CLASS: &str = "h-4 w-4 text-blue-600";
+const SAVE_ICON_CLASS: &str = "h-4 w-4 text-accent-600";
 const ACTION_SIZE: ButtonSize = ButtonSize::Compact;
 const FIX_SIZE: ButtonSize = ButtonSize::Dense;
 const ADD_SIZE: ButtonSize = ButtonSize::Compact;

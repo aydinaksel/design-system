@@ -618,7 +618,7 @@ fn status_view(state: RwSignal<SectionState>, announcement: String) -> impl Into
     move || match state.get() {
         SectionState::Saving => Some(
             view! {
-                {icons::spinner("h-5 w-5 text-blue-600")}
+                {icons::spinner("h-5 w-5 text-accent-600")}
                 "Saving\u{2026}"
             }
             .into_any(),

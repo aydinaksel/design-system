@@ -164,7 +164,7 @@ fn GalleryThumbnails(
         .enumerate()
         .map(|(index, image)| {
             let border_class = if index == current_index {
-                "ring-2 ring-blue-500"
+                "ring-2 ring-accent-500"
             } else {
                 "ring-1 ring-edge hover:ring-edge-hover"
             };

@@ -164,7 +164,7 @@ pub fn ChoiceList(
             .map(|(index, option)| {
                 let is_current = option.value == current;
                 let tick_class = if is_current {
-                    "ml-auto h-4 w-4 shrink-0 text-blue-600"
+                    "ml-auto h-4 w-4 shrink-0 text-accent-600"
                 } else {
                     "invisible ml-auto h-4 w-4 shrink-0"
                 };

@@ -269,7 +269,7 @@ pub fn Listbox(
                                 .map(|(index, option)| {
                                     let is_selected = option.value == selected.get_untracked();
                                     let tick_class = if is_selected {
-                                        "h-4 w-4 shrink-0 text-blue-600"
+                                        "h-4 w-4 shrink-0 text-accent-600"
                                     } else {
                                         "invisible h-4 w-4 shrink-0"
                                     };

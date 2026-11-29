@@ -42,6 +42,24 @@ before building, so the same relative paths resolve inside the sandbox.
 The imported stylesheet adds the crate's sources to Tailwind's scan and
 defines the animations the components use.
 
+## Accent Colour
+
+Buttons, focus rings, selected states and links use an `accent-50` to
+`accent-900` scale, which defaults to Tailwind's blue. Every app sets its own
+scale after importing the stylesheet, all ten shades from 50 to 900, even when
+it keeps blue, so its colour is a choice made in the app. An app with its own
+brand scale points the accent at it:
+
+```css
+@theme inline {
+  --color-accent-50: var(--color-brand-50);
+  --color-accent-900: var(--color-brand-900);
+}
+```
+
+Informative tones and chart colours stay the same in every app, because they
+carry meaning rather than brand.
+
 ## Choosing an Editing Pattern
 
 The same kind of edit should look and behave the same on every page, so pick

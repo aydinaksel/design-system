@@ -171,7 +171,7 @@ pub fn Textarea(
     .into_any()
 }
 
-const SWITCH_TRACK_CLASS: &str = "group relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full bg-gray-200 transition-colors duration-200 ease-in-out hover:bg-gray-300 aria-checked:bg-blue-600 aria-checked:hover:bg-blue-700 focus-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
+const SWITCH_TRACK_CLASS: &str = "group relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full bg-gray-200 transition-colors duration-200 ease-in-out hover:bg-gray-300 aria-checked:bg-accent-600 aria-checked:hover:bg-accent-700 focus-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 const SWITCH_KNOB_CLASS: &str = "pointer-events-none inline-block size-4 translate-x-1 rounded-full bg-surface shadow transition-transform duration-200 ease-in-out group-aria-checked:translate-x-6 motion-reduce:transition-none";
 
 #[expect(

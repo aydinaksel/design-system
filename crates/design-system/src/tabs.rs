@@ -10,7 +10,7 @@ use crate::layout_motion::{horizontal_extent, slide_between, slide_from, Horizon
 use crate::table::clear_table_query_parameters;
 
 const TAB_CLASS: &str = "relative cursor-pointer px-3 pb-2.5 pt-2 text-sm font-medium";
-const UNDERLINE_CLASS: &str = "pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-blue-600";
+const UNDERLINE_CLASS: &str = "pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-accent-600";
 const TAB_LIST_CLASS: &str = "mb-6 flex flex-wrap gap-2 border-b border-edge";
 const SHARED_BORDER_TAB_LIST_CLASS: &str = "-mb-px flex flex-wrap gap-2";
 
@@ -102,7 +102,7 @@ fn underline(
 
 fn tab_class(is_selected: bool) -> String {
     if is_selected {
-        format!("{TAB_CLASS} text-blue-700")
+        format!("{TAB_CLASS} text-accent-700")
     } else {
         format!("{TAB_CLASS} text-gray-500 hover:text-gray-800")
     }

@@ -19,8 +19,8 @@ use crate::popover::{
 use crate::tone::Tone;
 
 const TRIGGER_CLASS: &str = "group -mx-1.5 -my-0.5 inline-flex max-w-[calc(100%+0.75rem)] cursor-pointer items-center rounded-md px-1.5 py-0.5 text-left focus-ring";
-const VALUE_CLASS: &str = "truncate border-b border-dotted border-gray-400 group-hover:border-solid group-hover:border-blue-600 group-hover:text-blue-700";
-const EMPTY_VALUE_CLASS: &str = "text-gray-400 group-hover:text-blue-700";
+const VALUE_CLASS: &str = "truncate border-b border-dotted border-gray-400 group-hover:border-solid group-hover:border-accent-600 group-hover:text-accent-700";
+const EMPTY_VALUE_CLASS: &str = "text-gray-400 group-hover:text-accent-700";
 const EMPTY_VALUE_LABEL: &str = "+ Add";
 const CONTENT_WIDTH_CLASS: &str = "w-72";
 

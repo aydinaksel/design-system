@@ -28,7 +28,7 @@ impl DocumentStatus {
     #[must_use]
     pub fn text_class(self) -> &'static str {
         match self {
-            Self::Open => "text-blue-700",
+            Self::Open => "text-accent-700",
             Self::Closed => "text-gray-500",
             Self::Canceled => "text-red-700",
         }

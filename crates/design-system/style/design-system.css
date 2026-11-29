@@ -1,6 +1,17 @@
 @source "../src";
 
 @theme {
+  --color-accent-50: oklch(97% 0.014 254.604);
+  --color-accent-100: oklch(93.2% 0.032 255.585);
+  --color-accent-200: oklch(88.2% 0.059 254.128);
+  --color-accent-300: oklch(80.9% 0.105 251.813);
+  --color-accent-400: oklch(70.7% 0.165 254.624);
+  --color-accent-500: oklch(62.3% 0.214 259.815);
+  --color-accent-600: oklch(54.6% 0.245 262.881);
+  --color-accent-700: oklch(48.8% 0.243 264.376);
+  --color-accent-800: oklch(42.4% 0.199 265.638);
+  --color-accent-900: oklch(37.9% 0.146 265.522);
+
   --color-canvas: var(--color-gray-50);
   --color-surface: var(--color-white);
   --color-edge: var(--color-gray-200);
@@ -8,8 +19,8 @@
   --color-control-edge: var(--color-gray-300);
   --color-control-edge-hover: var(--color-gray-400);
   --color-divider: var(--color-gray-100);
-  --color-focus: var(--color-blue-600);
-  --color-row-hover: var(--color-blue-50);
+  --color-focus: var(--color-accent-600);
+  --color-row-hover: var(--color-accent-50);
   --color-chart-1: #2a78d6;
   --color-chart-2: #eb6834;
   --color-chart-3: #1baf7a;
@@ -27,7 +38,7 @@
 
   @keyframes field-saved {
     from {
-      background-color: var(--color-blue-50);
+      background-color: var(--color-accent-50);
     }
     to {
       background-color: transparent;
@@ -315,7 +326,7 @@ dialog[open]::backdrop {
   }
 
   [data-sticky-first-column] tbody tr[data-line-editor] > :first-child {
-    background-color: color-mix(in srgb, var(--color-blue-50) 40%, var(--color-surface));
+    background-color: color-mix(in srgb, var(--color-accent-50) 40%, var(--color-surface));
   }
 
   [data-sticky-first-column] tfoot tr > :first-child {
@@ -371,7 +382,7 @@ dialog[open]::backdrop {
   }
 
   [data-sticky-actions] tbody tr[data-line-editor] > :last-child {
-    background-color: color-mix(in srgb, var(--color-blue-50) 40%, var(--color-surface));
+    background-color: color-mix(in srgb, var(--color-accent-50) 40%, var(--color-surface));
   }
 
   [data-sticky-actions] tbody tr[data-selectable-row] > :last-child {

@@ -13,7 +13,7 @@ impl ButtonTone {
     fn class(self) -> &'static str {
         match self {
             ButtonTone::Primary => {
-                "border border-transparent bg-blue-600 text-white shadow-sm hover:bg-blue-700"
+                "border border-transparent bg-accent-600 text-white shadow-sm hover:bg-accent-700"
             }
             ButtonTone::Secondary => {
                 "border border-control-edge bg-surface text-gray-700 shadow-sm hover:bg-gray-50"

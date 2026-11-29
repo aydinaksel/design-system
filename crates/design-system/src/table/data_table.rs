@@ -111,8 +111,8 @@ const HEADER_LABEL_PILL_CLASS: &str = "-mx-1.5 inline-flex items-center rounded-
 pub(super) const FOOTER_ACTION_CLASS: &str = "cursor-pointer rounded-sm hover:underline focus-ring";
 const CLICKABLE_ROW_CLASS: &str = "cursor-pointer hover:bg-row-hover";
 const SELECTABLE_LINK_ROW_CLASS: &str =
-    "cursor-pointer bg-surface hover:bg-row-hover data-selected:bg-blue-50";
-const PICKABLE_ROW_CLASS: &str = "cursor-pointer bg-surface hover:bg-gray-50 data-selected:bg-blue-50 data-selected:hover:bg-blue-100";
+    "cursor-pointer bg-surface hover:bg-row-hover data-selected:bg-accent-50";
+const PICKABLE_ROW_CLASS: &str = "cursor-pointer bg-surface hover:bg-gray-50 data-selected:bg-accent-50 data-selected:hover:bg-accent-100";
 const SELECTION_COLUMN_WIDTH: &str = "2.75rem";
 const SELECTION_CELL_CLASS: &str = "pl-4 pr-0 text-left leading-none";
 const SELECTION_SUMMARY_CLASS: &str = "flex items-center gap-2 text-sm text-gray-500 tabular-nums";
@@ -124,7 +124,7 @@ const FOOTER_LABEL: &str = "Total";
 const FOOTER_ROW_CLASS: &str =
     "sticky bottom-0 z-10 bg-gray-50 shadow-[inset_0_1px_0_0_var(--color-edge)]";
 const ROW_IDENTITY_SEPARATOR: char = '\u{1e}';
-const SCROLLER_CLASS: &str = "table-scroller w-full max-w-full overflow-auto rounded-xl border border-edge bg-surface text-sm tabular-nums";
+const SCROLLER_CLASS: &str = "table-scroller w-fullmax-w-full overflow-auto rounded-xl border border-edge bg-surface text-sm tabular-nums";
 const TABLE_CLASS: &str = "w-full table-fixed";
 const CELL_SEPARATOR: &str = "\u{1f}";
 
@@ -937,7 +937,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                     {format!("{selected_count} selected")}
                     <button
                         type="button"
-                        class=format!("text-blue-600 {FOOTER_ACTION_CLASS}")
+                        class=format!("text-accent-600 {FOOTER_ACTION_CLASS}")
                         on:click=move |_| selection.clear()
                     >
                         "Clear"

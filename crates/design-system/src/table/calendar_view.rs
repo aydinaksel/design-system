@@ -21,8 +21,8 @@ const DATE_FORMAT: &str = "%Y-%m-%d";
 const CELL_SHAPE_CLASS: &str = "flex min-h-20 flex-col border-b border-r border-divider p-1.5 [&:nth-child(7n)]:border-r-0 [&:nth-last-child(-n+7)]:border-b-0";
 const DAY_NUMBER_CLASS: &str =
     "flex h-5 w-5 items-center justify-center text-xs leading-none text-gray-500";
-const TODAY_NUMBER_CLASS: &str = "flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold leading-none text-white";
-const COUNT_BADGE_CLASS: &str = "flex h-7 min-w-7 items-center justify-center rounded-full bg-blue-100 px-1 text-xs font-medium text-blue-700 tabular-nums";
+const TODAY_NUMBER_CLASS: &str = "flex h-5 w-5 items-center justify-center rounded-full bg-accent-600 text-xs font-semibold leading-none text-white";
+const COUNT_BADGE_CLASS: &str = "flex h-7 min-w-7 items-center justify-center rounded-full bg-accent-100 px-1 text-xs font-medium text-accent-700 tabular-nums";
 const MONTH_BAR_CLASS: &str =
     "flex items-center justify-between gap-2 rounded-t-[calc(var(--radius-xl)-1px)] bg-gray-50 py-2.5 pl-1.5 pr-2";
 const MONTH_STEP_CLASS: &str =

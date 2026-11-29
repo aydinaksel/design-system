@@ -87,7 +87,7 @@ pub fn SidebarPage() -> impl IntoView {
                     "Current Page: "
                     <code class="rounded bg-gray-100 px-1.5 py-0.5">{move || pathname.get()}</code>
                 </p>
-                <A href="/" attr:class="mt-6 inline-block text-sm text-blue-600 hover:underline">
+                <A href="/" attr:class="mt-6 inline-block text-sm text-accent-600 hover:underline">
                     "Back to the Gallery"
                 </A>
             </main>

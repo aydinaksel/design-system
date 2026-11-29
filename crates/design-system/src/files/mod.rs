@@ -247,7 +247,7 @@ impl FileKind {
         match self {
             Self::Pdf => "text-red-600",
             Self::Spreadsheet => "text-green-700",
-            Self::Document => "text-blue-600",
+            Self::Document => "text-accent-600",
             Self::Image | Self::Email | Self::Archive | Self::Video | Self::Audio | Self::Other => {
                 "text-gray-500"
             }

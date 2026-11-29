@@ -1,6 +1,6 @@
 use leptos::prelude::*;
 
-pub const LINK_CLASS: &str = "text-blue-600 hover:text-blue-800 hover:underline";
+pub const LINK_CLASS: &str = "text-accent-600 hover:text-accent-800 hover:underline";
 
 /// A text link in the running text of a page, a field or a table cell.
 #[expect(
