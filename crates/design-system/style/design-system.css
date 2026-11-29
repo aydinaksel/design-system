@@ -251,6 +251,10 @@ dialog[open]::backdrop {
     pointer-events: none;
   }
 
+  .table-frame:has(tbody td[colspan] [role="alert"]) .table-edges {
+    visibility: hidden;
+  }
+
   .table-edges::before,
   .table-edges::after {
     content: "";

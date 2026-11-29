@@ -29,6 +29,7 @@ const OUTCOME_POLL_MILLISECONDS: u64 = 50;
 const OUTCOME_TIMEOUT_MILLISECONDS: u64 = 5_000;
 const MENU_PANEL: &str = "[data-check-panel]";
 const BACKDROP_CORNER_PIXELS: f64 = 10.0;
+const UNEVEN_QUANTITY: &str = "200";
 const FILLED_PAGE_BOTTOM_GAP_PIXELS: f64 = 48.0;
 const STILL_PIXELS: f64 = 0.5;
 const CLOSE_FIRST_DISCLOSURE_SCRIPT: &str = "(async () => { const [first, next] = document.querySelectorAll('main details'); first.querySelector('summary').click(); const positions = []; const started = performance.now(); while (performance.now() - started < 700) { await new Promise(resolve => requestAnimationFrame(resolve)); positions.push(next.getBoundingClientRect().top); } return positions; })()";
@@ -733,6 +734,32 @@ fn filling_table_ends_at_the_window_bottom(session: Arc<PageSession>) -> Running
     })
 }
 
+fn scroll_shadows_step_aside_for_line_issues(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        click(&session, "main tbody tr button[aria-label='Edit Line']").await?;
+        replace_text(&session, "main tr[data-line-editor] input", UNEVEN_QUANTITY).await?;
+        click(
+            &session,
+            "main tr[data-line-editor] button[aria-label='Save Line']",
+        )
+        .await?;
+        wait_until(
+            &session,
+            "!!document.querySelector('main tbody [role=alert]')",
+            "the line's issues to show",
+        )
+        .await?;
+        let shadows: String = value(
+            &session,
+            "getComputedStyle(document.querySelector('main .table-edges')).visibility",
+        )
+        .await?;
+        ensure(shadows == "hidden", || {
+            format!("the scroll shadows were {shadows} over the line's issues")
+        })
+    })
+}
+
 fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         let start: Vec<bool> = value(
@@ -755,7 +782,7 @@ fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
-const CHECKS: [Check; 25] = [
+const CHECKS: [Check; 26] = [
     Check {
         name: "a menu opens below its trigger",
         path: "/menus",
@@ -899,6 +926,12 @@ const CHECKS: [Check; 25] = [
         path: "/line-items",
         viewport: PHONE,
         run: line_actions_stay_in_view,
+    },
+    Check {
+        name: "the scroll shadows step aside for a line's issues",
+        path: "/line-items",
+        viewport: PHONE,
+        run: scroll_shadows_step_aside_for_line_issues,
     },
     Check {
         name: "a filling table ends at the window's bottom",
