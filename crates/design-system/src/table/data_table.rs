@@ -124,7 +124,7 @@ const FOOTER_LABEL: &str = "Total";
 const FOOTER_ROW_CLASS: &str =
     "sticky bottom-0 z-10 bg-gray-50 shadow-[inset_0_1px_0_0_var(--color-edge)]";
 const ROW_IDENTITY_SEPARATOR: char = '\u{1e}';
-const SCROLLER_CLASS: &str = "table-scroller w-fullmax-w-full overflow-auto rounded-xl border border-edge bg-surface text-sm tabular-nums";
+const SCROLLER_CLASS: &str = "table-scroller w-full max-w-full overflow-auto rounded-xl border border-edge bg-surface text-sm tabular-nums";
 const TABLE_CLASS: &str = "w-full table-fixed";
 const CELL_SEPARATOR: &str = "\u{1f}";
 
