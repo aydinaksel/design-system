@@ -18,7 +18,7 @@ pub(crate) fn banded_page(
 ) -> AnyView {
     let body_class = match body_height {
         BodyHeight::Natural => "py-6",
-        BodyHeight::FillsThePage => "py-6 sm:flex sm:min-h-0 sm:flex-1 sm:flex-col",
+        BodyHeight::FillsThePage => "w-full py-6 sm:flex sm:min-h-0 sm:flex-1 sm:flex-col",
     };
     let tabs =
         tabs.map(|tabs| view! { <Provider value=TabsOnSharedBorder>{tabs.run()}</Provider> });

@@ -844,6 +844,18 @@ fn more_moves_an_edit_from_the_row_to_the_dialog(session: Arc<PageSession>) -> R
     })
 }
 
+fn filling_list_table_spans_the_page(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let widths: (f64, f64) = value(
+            &session,
+            "[document.querySelector('main h1').parentElement.closest('[class*=max-w-screen-2xl]').getBoundingClientRect().width, document.querySelector('main .table-frame').closest('[class*=max-w-screen-2xl]').getBoundingClientRect().width]",
+        )
+        .await?;
+        let (header_width, body_width) = widths;
+        ensure_close(body_width, header_width, "the table's page body width")
+    })
+}
+
 fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         let start: Vec<bool> = value(
@@ -866,7 +878,7 @@ fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
-const CHECKS: [Check; 28] = [
+const CHECKS: [Check; 29] = [
     Check {
         name: "a menu opens below its trigger",
         path: "/menus",
@@ -1034,6 +1046,12 @@ const CHECKS: [Check; 28] = [
         path: "/client-side-table",
         viewport: DESKTOP,
         run: filling_table_ends_at_the_window_bottom,
+    },
+    Check {
+        name: "a filling list page's table spans the page",
+        path: "/tables",
+        viewport: DESKTOP,
+        run: filling_list_table_spans_the_page,
     },
 ];
 
