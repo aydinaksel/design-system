@@ -90,7 +90,7 @@ something asks first with a `ConfirmDialog`, as the container cell on
 ## Gallery
 
 ```sh
-nix run .#gallery-watch
+nix run .#watch
 ```
 
 serves the gallery at <http://localhost:3005> and rebuilds on every change.

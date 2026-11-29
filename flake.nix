@@ -47,8 +47,8 @@
           };
         };
 
-        galleryWatch = pkgs.writeShellApplication {
-          name = "gallery-watch";
+        watch = pkgs.writeShellApplication {
+          name = "watch";
           text = ''
             exec nix develop --command cargo leptos watch -p component-gallery
           '';
@@ -70,9 +70,9 @@
           STRESS_CHROMIUM = pkgs.lib.optionalString pkgs.stdenv.isLinux "${pkgs.chromium}/bin/chromium";
         };
 
-        apps.gallery-watch = {
+        apps.watch = {
           type = "app";
-          program = "${galleryWatch}/bin/gallery-watch";
+          program = "${watch}/bin/watch";
         };
       }
     );
