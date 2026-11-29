@@ -11,6 +11,10 @@ check:
     leptosfmt --check --experimental-tailwind crates
     cargo clippy --workspace --all-targets -- --deny warnings
     cargo test --workspace
+    tailwindcss --input crates/component-gallery/style/input.css \
+        --output target/class-check.css 2>/dev/null
+    cargo run --quiet -p class-check -- target/class-check.css \
+        crates/design-system/src crates/component-gallery/src
     cargo clippy -p component-gallery --no-default-features --features ssr \
         --all-targets -- --deny warnings
     cargo clippy -p component-gallery --lib --no-default-features --features hydrate \
