@@ -182,15 +182,15 @@ fn stored_files(items: &[FileItem]) -> Vec<StoredFile> {
         .collect()
 }
 
-struct Picker {
-    input: NodeRef<Input>,
-    accept: Option<String>,
-    multiple: bool,
-    capture: Option<&'static str>,
+pub(super) struct Picker {
+    pub(super) input: NodeRef<Input>,
+    pub(super) accept: Option<String>,
+    pub(super) multiple: bool,
+    pub(super) capture: Option<&'static str>,
 }
 
 impl Picker {
-    fn opener(&self) -> Callback<()> {
+    pub(super) fn opener(&self) -> Callback<()> {
         let input = self.input;
         Callback::new(move |()| {
             if let Some(element) = input.get_untracked() {
@@ -200,7 +200,7 @@ impl Picker {
     }
 }
 
-fn hidden_picker(
+pub(super) fn hidden_picker(
     picker: Picker,
     deliver: impl Fn(Vec<web_sys::File>) + Send + Sync + 'static,
 ) -> AnyView {

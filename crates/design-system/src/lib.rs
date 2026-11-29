@@ -10,6 +10,7 @@ mod calendar;
 pub mod catalog;
 pub mod chart;
 pub mod checkbox;
+pub mod checkbox_group;
 pub mod choice_list;
 pub mod clipboard;
 pub mod combobox;
@@ -39,6 +40,7 @@ pub mod icons;
 pub mod layout;
 pub mod layout_motion;
 pub mod link;
+pub mod link_card;
 pub mod list_page;
 pub mod listbox;
 pub mod loading_state;
@@ -89,6 +91,7 @@ pub use chart::{
     StatGrid, StatTile, TimeGrain, ValueFormat,
 };
 pub use checkbox::Checkbox;
+pub use checkbox_group::{CheckboxGroup, CheckboxLayout, CheckboxOption};
 pub use choice_list::{ChoiceList, ChoiceOption};
 pub use clipboard::{copy_with_toast, CopyButton, CopyLinkButton};
 pub use combobox::{
@@ -111,11 +114,11 @@ pub use field_values::{
 pub use fields::{
     FieldEditor, FieldGrid, FieldRow, FieldSection, HeadingLevel, SaveRejection, SectionEditing,
 };
-pub use fieldset::{Field, Fieldset};
+pub use fieldset::{Field, FieldError, FieldFix, Fieldset};
 pub use files::{
     file_arranger, file_cell, file_remover, file_uploader, Arrangement, FileArranger, FileCategory,
-    FileGrid, FileKind, FileLayout, FileList, FileRemover, FileSection, FileUploader, FileViewer,
-    PendingUpload, StoredFile, UploadFailure, UploadRules,
+    FileGrid, FileKind, FileLayout, FileList, FilePicker, FileRemover, FileSection, FileUploader,
+    FileViewer, PendingUpload, PickedFile, StoredFile, UploadFailure, UploadRules,
 };
 pub use filter_chip::FilterChip;
 pub use form_dialog::FormDialog;
@@ -124,6 +127,7 @@ pub use gallery::{GalleryImage, ImageGallery, ImageGrid};
 pub use icons::loading_indicator;
 pub use layout::{Layout, PAGE_WIDTH_CLASS};
 pub use link::{Link, LINK_CLASS};
+pub use link_card::{LinkCard, LinkCardGrid};
 pub use list_page::ListPage;
 pub use listbox::{Listbox, ListboxOption};
 pub use loading_state::LoadingState;

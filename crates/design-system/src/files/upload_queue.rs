@@ -10,6 +10,7 @@ use send_wrapper::SendWrapper;
 
 use super::display::{FileItem, ItemState};
 use super::photo_shrinking::shrink_photo;
+use super::picker::PickedFile;
 use super::upload::{FileUploader, PendingUpload, UploadFailure, UploadRules};
 use super::StoredFile;
 use crate::element_key::ElementKey;
@@ -103,7 +104,7 @@ fn stand_in_for(file: &web_sys::File) -> (StoredFile, Option<String>) {
     (stand_in, preview_url)
 }
 
-fn byte_count(size: f64) -> Option<u64> {
+pub(super) fn byte_count(size: f64) -> Option<u64> {
     format!("{size:.0}").parse().ok()
 }
 
@@ -373,7 +374,7 @@ impl UploadQueue {
             let outcome = match too_big {
                 Some(rejection) => Err(UploadFailure::Rejected(rejection)),
                 None => uploader(PendingUpload {
-                    file: file.clone(),
+                    file: PickedFile::new(file.clone()),
                     upload_key: job.upload_key,
                 })
                 .await

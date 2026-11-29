@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use leptos::prelude::ServerFnError;
 
+use super::picker::PickedFile;
 use super::{FileKind, StoredFile};
 use crate::formatting::{format_file_size, format_file_size_with_tenths};
 
@@ -12,7 +13,7 @@ const SHRINKABLE_CONTENT_TYPES: [&str; 4] =
 
 #[derive(Clone, Debug)]
 pub struct PendingUpload {
-    pub file: web_sys::File,
+    pub file: PickedFile,
     pub upload_key: String,
 }
 

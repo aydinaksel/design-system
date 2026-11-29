@@ -1,11 +1,12 @@
 use std::collections::BTreeSet;
 
 use design_system::{
-    notify_success, Checkbox, ChoiceList, ChoiceOption, Combobox, ComboboxGroup, ComboboxOption,
-    ComboboxSearch, DatePicker, Field, FieldEditor, FieldGrid, FieldRow, FieldSave, FieldSection,
-    Fieldset, FormRow, FormSection, Input, InputKind, Listbox, ListboxOption, MultiSelectList,
-    MultiSelectOption, RadioGroup, RadioLayout, RadioOption, SearchInput, SearchSize,
-    SectionEditing, Switch, Textarea,
+    notify_success, Checkbox, CheckboxGroup, CheckboxLayout, CheckboxOption, ChoiceList,
+    ChoiceOption, Combobox, ComboboxGroup, ComboboxOption, ComboboxSearch, DatePicker, Field,
+    FieldEditor, FieldError, FieldGrid, FieldRow, FieldSave, FieldSection, Fieldset, FormRow,
+    FormSection, Input, InputKind, Listbox, ListboxOption, MultiSelectList, MultiSelectOption,
+    RadioGroup, RadioLayout, RadioOption, SearchInput, SearchSize, SectionEditing, Switch,
+    Textarea,
 };
 use leptos::prelude::*;
 
@@ -39,7 +40,7 @@ pub(crate) fn choice_list() -> AnyView {
 }
 
 pub(crate) fn fieldsets() -> AnyView {
-    let container = RwSignal::new(String::from("CSQU3054383"));
+    let container = RwSignal::new(String::from(MISTYPED_CONTAINER));
     let serial_number = RwSignal::new(String::new());
     let disabled = RwSignal::new(false);
     view! {
@@ -47,9 +48,17 @@ pub(crate) fn fieldsets() -> AnyView {
             <Fieldset legend="Shipment" disabled=disabled>
                 <Field
                     label="Container"
-                    description=|| {
-                        view! { <span class="text-green-700">"Check digit valid."</span> }
-                    }
+                    error=Signal::derive(move || {
+                        container
+                            .with(|typed| typed.trim() == MISTYPED_CONTAINER)
+                            .then(|| {
+                                FieldError::new("The check digit does not match.")
+                                    .with_fix(
+                                        format!("Use {CORRECTED_CONTAINER}"),
+                                        move || container.set(CORRECTED_CONTAINER.to_owned()),
+                                    )
+                            })
+                    })
                 >
                     <Input value=container />
                 </Field>
@@ -57,19 +66,40 @@ pub(crate) fn fieldsets() -> AnyView {
                     <Input value=serial_number placeholder="Not Set" />
                 </Field>
             </Fieldset>
-            <label class="flex gap-2 items-center text-sm text-gray-700">
-                <Checkbox
-                    checked=disabled
-                    on_toggle=Callback::new(move |()| disabled.update(|value| *value = !*value))
-                />
-                "Disable the Fieldset"
-            </label>
+            <Checkbox
+                checked=disabled
+                on_toggle=Callback::new(move |()| disabled.update(|value| *value = !*value))
+                label="Disable the Fieldset"
+            />
         </div>
     }
     .into_any()
 }
 
 const FAKE_SAVE_MILLISECONDS: u64 = 900;
+const MISTYPED_CONTAINER: &str = "CSQU3054384";
+const CORRECTED_CONTAINER: &str = "CSQU3054383";
+const MINIMUM_PHONE_CHARACTERS: usize = 10;
+
+fn portal_permission_options() -> Vec<CheckboxOption> {
+    vec![
+        CheckboxOption::new("orders", "Open Sales Orders")
+            .with_description("Orders they have placed that are still open."),
+        CheckboxOption::new("deliveries", "Open Delivery Notes")
+            .with_description("Deliveries prepared but not yet closed."),
+        CheckboxOption::new("invoices", "Open Invoices")
+            .with_description("Invoices with a balance still outstanding."),
+        CheckboxOption::new("stock", "Stock List").disabled(),
+    ]
+}
+
+fn inline_permission_options() -> Vec<CheckboxOption> {
+    vec![
+        CheckboxOption::new("read", "Read"),
+        CheckboxOption::new("create", "Create"),
+        CheckboxOption::new("amend", "Amend"),
+    ]
+}
 
 const FINISHES: [(&str, &str); 5] = [
     ("", "Not Set"),
@@ -482,13 +512,74 @@ fn delivery_radios() -> AnyView {
     .into_any()
 }
 
+fn checkbox_demos() -> AnyView {
+    let checked = RwSignal::new(true);
+    let permissions = RwSignal::new(BTreeSet::from([String::from("orders")]));
+    let inline_permissions = RwSignal::new(BTreeSet::from([String::from("read")]));
+    view! {
+        {labelled(
+            "Checkbox",
+            view! {
+                <Checkbox
+                    checked=checked
+                    on_toggle=Callback::new(move |()| {
+                        checked.update(|value| *value = !*value);
+                    })
+                    label="Send a Copy to the Customer"
+                    description="They receive the PDF when the order is saved."
+                />
+            }
+                .into_any(),
+        )}
+        {labelled(
+            "Checkbox Group",
+            view! {
+                <CheckboxGroup
+                    options=portal_permission_options()
+                    selected=permissions
+                    on_toggle=Callback::new(move |value: String| {
+                        permissions
+                            .update(|chosen| {
+                                if !chosen.remove(&value) {
+                                    chosen.insert(value);
+                                }
+                            });
+                    })
+                    label="Portal Access"
+                />
+            }
+                .into_any(),
+        )}
+        {labelled(
+            "Checkbox Group, Inline",
+            view! {
+                <CheckboxGroup
+                    options=inline_permission_options()
+                    selected=inline_permissions
+                    on_toggle=Callback::new(move |value: String| {
+                        inline_permissions
+                            .update(|chosen| {
+                                if !chosen.remove(&value) {
+                                    chosen.insert(value);
+                                }
+                            });
+                    })
+                    layout=CheckboxLayout::Inline
+                    label="Sales Orders"
+                />
+            }
+                .into_any(),
+        )}
+    }
+    .into_any()
+}
+
 pub(crate) fn form_controls() -> AnyView {
     let name = RwSignal::new(String::from("Ivory Honed Travertine"));
     let phone = RwSignal::new(String::from("+1305555"));
     let notes = RwSignal::new(String::new());
     let finish = RwSignal::new(String::new());
     let active = RwSignal::new(true);
-    let checked = RwSignal::new(true);
     let search = RwSignal::new(String::new());
     let compact_search = RwSignal::new(String::new());
     let finish_options = Signal::stored(
@@ -509,14 +600,15 @@ pub(crate) fn form_controls() -> AnyView {
                 "Search Input, Compact",
                 view! { <SearchInput value=compact_search size=SearchSize::Compact /> }.into_any(),
             )}
-            {labelled(
-                "Input, Invalid",
-                view! {
-                    <Input value=phone kind=InputKind::Telephone invalid=true />
-                    <p class="mt-1 text-xs text-red-600">"Too short for a phone number."</p>
-                }
-                    .into_any(),
-            )}
+            <Field
+                label="Field, With an Error"
+                error=Signal::derive(move || {
+                    (phone.with(String::len) < MINIMUM_PHONE_CHARACTERS)
+                        .then(|| FieldError::new("Too short for a phone number."))
+                })
+            >
+                <Input value=phone kind=InputKind::Telephone />
+            </Field>
             {labelled(
                 "Textarea",
                 view! {
@@ -552,22 +644,7 @@ pub(crate) fn form_controls() -> AnyView {
                     </div>
                 }
                     .into_any(),
-            )}
-            {labelled(
-                "Checkbox",
-                view! {
-                    <label class="flex gap-2 items-center text-sm text-gray-700">
-                        <Checkbox
-                            checked=checked
-                            on_toggle=Callback::new(move |()| {
-                                checked.update(|value| *value = !*value);
-                            })
-                        />
-                        {move || if checked.get() { "Checked" } else { "Unchecked" }}
-                    </label>
-                }
-                    .into_any(),
-            )}
+            )} {checkbox_demos()}
         </div>
     }
     .into_any()

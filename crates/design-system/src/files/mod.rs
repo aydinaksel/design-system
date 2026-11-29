@@ -7,6 +7,7 @@ mod arrange;
 mod display;
 mod drop_target;
 mod photo_shrinking;
+mod picker;
 mod removal;
 mod section;
 mod toolbar;
@@ -16,6 +17,7 @@ mod viewer;
 
 pub use arrange::{file_arranger, ArrangeFuture, Arrangement, FileArranger, FileCategory};
 pub use display::{file_cell, FileGrid, FileLayout, FileList};
+pub use picker::{FilePicker, PickedFile};
 pub use section::FileSection;
 pub use upload::{
     file_remover, file_uploader, FileRemover, FileUploader, PendingUpload, RemoveFuture,

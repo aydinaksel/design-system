@@ -9,6 +9,7 @@ use crate::element_key::ElementKey;
 use crate::fields::{
     ALIGNED_WITH_CONTROL_TEXT_CLASS, LABEL_COLUMN_CLASS, ROW_CLASS, SECTION_WIDTH_CLASS,
 };
+use crate::fieldset::{error_view, FieldError, FormErrors, ShownError};
 use crate::tooltip::HelpTerm;
 use crate::typography::{heading_element, HeadingLevel, SECTION_HEADING_ROW_CLASS};
 
@@ -32,6 +33,7 @@ pub fn FormSection(
     #[prop(optional, into)] error: Signal<Option<String>>,
     children: Children,
 ) -> impl IntoView {
+    let form_errors = FormErrors::new();
     let section_number = ElementKey::next();
     let heading_id = title
         .as_ref()
@@ -73,10 +75,15 @@ pub fn FormSection(
                 class="rounded-xl border border-edge bg-surface"
                 novalidate
                 on:submit=move |event: SubmitEvent| {
-                    submit_without_reloading(&event, || on_submit.run(()));
+                    submit_without_reloading(
+                        &event,
+                        || form_errors.submit_when_valid(|| on_submit.run(())),
+                    );
                 }
             >
-                <div>{children()}</div>
+                <div>
+                    <Provider value=form_errors>{children()}</Provider>
+                </div>
                 <div class="flex flex-wrap gap-y-2 gap-x-3 justify-between items-center py-2 px-4 bg-gray-50 border-t rounded-b-[calc(var(--radius-xl)-1px)] border-edge">
                     <div aria-live="polite">{error_text}</div>
                     <div class="flex gap-2 ml-auto">
@@ -104,18 +111,25 @@ pub fn FormSection(
 pub fn FormRow(
     #[prop(into)] label: String,
     #[prop(optional, into)] help: Option<String>,
+    #[prop(optional, into)] error: Signal<Option<FieldError>>,
     children: Children,
 ) -> impl IntoView {
     let row_number = ElementKey::next();
+    let error_id = format!("form-row-{row_number}-error");
+    let shown = ShownError::new(row_number, error);
     let control_id = format!("form-row-{row_number}");
     let label_id = format!("form-row-{row_number}-label");
     let help_id = help.as_ref().map(|_| format!("form-row-{row_number}-help"));
     let element_ids = FieldElementIds {
         control: control_id.clone(),
         label: label_id.clone(),
-        description: help_id.clone(),
-        invalid: Signal::default(),
-        interacted: None,
+        description: Some(
+            help_id
+                .as_ref()
+                .map_or_else(|| error_id.clone(), |id| format!("{id} {error_id}")),
+        ),
+        invalid: shown.invalid(),
+        interacted: Some(shown.interacted),
     };
     let label_text = match help.zip(help_id) {
         Some((help, help_id)) => view! {
@@ -138,6 +152,7 @@ pub fn FormRow(
             <div class="flex flex-1 pt-1 pb-1.5 min-w-0 text-sm @sm:justify-end @sm:py-0">
                 <div class="flex-1 min-w-0 max-w-sm text-left">
                     <Provider value=element_ids>{children()}</Provider>
+                    {error_view(error_id, shown.visible)}
                 </div>
             </div>
         </div>

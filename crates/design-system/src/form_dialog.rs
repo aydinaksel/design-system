@@ -1,8 +1,10 @@
+use leptos::context::Provider;
 use leptos::ev::SubmitEvent;
 use leptos::prelude::*;
 
 use crate::button::{button_class, ButtonSize, ButtonTone};
 use crate::dialog::{Dialog, DialogSize};
+use crate::fieldset::FormErrors;
 
 #[expect(
     clippy::must_use_candidate,
@@ -21,6 +23,7 @@ pub fn FormDialog(
     #[prop(optional)] size: DialogSize,
     children: Children,
 ) -> impl IntoView {
+    let form_errors = FormErrors::new();
     let close_unless_saving = Callback::new(move |()| {
         if !saving.get_untracked() {
             on_close.run(());
@@ -29,7 +32,7 @@ pub fn FormDialog(
     let submit = move |event: SubmitEvent| {
         event.prevent_default();
         if !saving.get_untracked() && can_submit.get().unwrap_or(true) {
-            on_submit.run(());
+            form_errors.submit_when_valid(|| on_submit.run(()));
         }
     };
     let error_view = move || {
@@ -47,7 +50,7 @@ pub fn FormDialog(
     let content = view! {
         <form on:submit=submit novalidate>
             <fieldset prop:disabled=move || saving.get() class="space-y-6 min-w-0">
-                {children()}
+                <Provider value=form_errors>{children()}</Provider>
             </fieldset>
             {error_view}
             <div class="flex gap-2 justify-end mt-6">

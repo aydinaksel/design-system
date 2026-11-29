@@ -1,26 +1,11 @@
-use design_system::icons;
-use design_system::PageHeader;
+use design_system::{LinkCard, LinkCardGrid, PageHeader};
 use leptos::prelude::*;
-use leptos_router::components::A;
 
 use crate::contents::{Entry, Group, GROUPS};
 
 fn entry_link(entry: Entry) -> AnyView {
-    view! {
-        <A
-            href=entry.href
-            attr:class="flex items-center gap-3 rounded-xl border border-edge bg-surface p-4 transition-colors hover:border-edge-hover hover:bg-row-hover"
-        >
-            <div class="flex justify-center items-center text-gray-600 bg-gray-100 rounded-lg size-9 shrink-0">
-                {icons::icon(entry.glyph, "size-4")}
-            </div>
-            <div class="min-w-0">
-                <p class="text-sm font-medium text-gray-900 truncate">{entry.title}</p>
-                <p class="text-sm text-gray-500">{entry.summary}</p>
-            </div>
-        </A>
-    }
-    .into_any()
+    view! { <LinkCard href=entry.href glyph=entry.glyph title=entry.title summary=entry.summary /> }
+        .into_any()
 }
 
 fn group_view(group: &Group) -> AnyView {
@@ -28,12 +13,11 @@ fn group_view(group: &Group) -> AnyView {
     view! {
         <section class="space-y-3">
             <h2 class="text-label">{group.title}</h2>
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{links}</div>
+            <LinkCardGrid>{links}</LinkCardGrid>
         </section>
     }
     .into_any()
 }
-
 #[component]
 pub fn IndexPage() -> impl IntoView {
     let groups = GROUPS.iter().map(group_view).collect_view();

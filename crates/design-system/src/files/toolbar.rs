@@ -6,6 +6,8 @@ use crate::button::{button_class, ButtonSize, ButtonTone};
 use crate::filter_chip::FilterChip;
 use crate::icons::{self, LucideGlyph};
 
+const DROP_FILES_PROMPT: &str = "Drop Files Here, or Browse";
+
 fn large_button(
     label: &'static str,
     glyph: LucideGlyph,
@@ -34,10 +36,12 @@ pub(super) fn drop_zone_view(
     take_photo: Option<Callback<()>>,
 ) -> AnyView {
     let Some(take_photo) = take_photo else {
-        return drop_zone(hint, disabled, open_picker);
+        return drop_zone(DROP_FILES_PROMPT, hint, disabled, open_picker);
     };
     view! {
-        <div class="pointer-coarse:hidden">{drop_zone(hint.clone(), disabled, open_picker)}</div>
+        <div class="pointer-coarse:hidden">
+            {drop_zone(DROP_FILES_PROMPT, hint.clone(), disabled, open_picker)}
+        </div>
         <div class="hidden flex-col gap-3 items-center py-8 px-6 text-center rounded-xl border-2 border-gray-300 border-dashed bg-surface pointer-coarse:flex">
             {icons::icon(LucideGlyph::Camera, icons::IconSize::Large.with(icons::IconTone::Muted))}
             <span class="text-xs text-gray-500">{hint}</span>
@@ -62,7 +66,12 @@ pub(super) fn drop_zone_view(
     .into_any()
 }
 
-fn drop_zone(hint: String, disabled: Signal<bool>, open_picker: Callback<()>) -> AnyView {
+pub(super) fn drop_zone(
+    prompt: &'static str,
+    hint: String,
+    disabled: Signal<bool>,
+    open_picker: Callback<()>,
+) -> AnyView {
     view! {
         <button
             type="button"
@@ -71,7 +80,7 @@ fn drop_zone(hint: String, disabled: Signal<bool>, open_picker: Callback<()>) ->
             on:click=move |_| open_picker.run(())
         >
             {icons::icon(LucideGlyph::Upload, icons::IconSize::Large.with(icons::IconTone::Muted))}
-            <span class="font-medium text-gray-700">"Drop Files Here, or Browse"</span>
+            <span class="font-medium text-gray-700">{prompt}</span>
             <span class="text-xs text-gray-500">{hint}</span>
         </button>
     }

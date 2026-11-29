@@ -1,6 +1,8 @@
 use lepticons::{Icon, LucideGlyph};
 use leptos::prelude::*;
 
+use crate::element_key::ElementKey;
+
 const TICK_STROKE_WIDTH: &str = "3.5";
 fn mark_box(state: Signal<CheckState>) -> AnyView {
     view! {
@@ -78,20 +80,17 @@ pub(crate) fn check_button(
     .into_any()
 }
 
-#[expect(
-    clippy::must_use_candidate,
-    reason = "the component macro drops attributes on the function it emits"
-)]
-#[component]
-pub fn Checkbox(
-    #[prop(into)] checked: Signal<bool>,
-    #[prop(into)] on_toggle: Callback<()>,
-    #[prop(optional, into)] disabled: Signal<bool>,
-) -> impl IntoView {
+pub(crate) fn checkbox_input(
+    checked: Signal<bool>,
+    on_toggle: Callback<()>,
+    disabled: Signal<bool>,
+    described_by: Option<String>,
+) -> AnyView {
     view! {
         <span class="inline-flex relative justify-center items-center size-4 shrink-0">
             <input
                 type="checkbox"
+                aria-describedby=described_by
                 class="rounded border transition-colors appearance-none cursor-pointer focus-ring disabled:bg-gray-100 disabled:border-gray-200 disabled:cursor-not-allowed peer size-4 border-control-edge bg-surface checked:border-accent-600 checked:bg-accent-600 checked:hover:border-accent-700 checked:hover:bg-accent-700 hover:border-control-edge-hover disabled:checked:border-control-edge disabled:checked:bg-gray-300"
                 prop:checked=move || checked.get()
                 prop:disabled=move || disabled.get()
@@ -105,4 +104,59 @@ pub fn Checkbox(
         </span>
     }
     .into_any()
+}
+
+pub(crate) struct CheckboxText {
+    pub(crate) label: String,
+    pub(crate) description: Option<String>,
+    pub(crate) description_id: Option<String>,
+}
+
+pub(crate) fn labelled_checkbox(control: AnyView, text: CheckboxText) -> AnyView {
+    let description = text.description.map(|description| {
+        view! {
+            <span id=text.description_id class="block text-xs text-gray-500">
+                {description}
+            </span>
+        }
+    });
+    view! {
+        <label class="flex gap-3 items-start cursor-pointer has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
+            <span class="flex pt-0.5">{control}</span>
+            <span class="min-w-0">
+                <span class="block text-sm font-medium text-gray-900">{text.label}</span>
+                {description}
+            </span>
+        </label>
+    }
+    .into_any()
+}
+
+#[expect(
+    clippy::must_use_candidate,
+    reason = "the component macro drops attributes on the function it emits"
+)]
+#[component]
+pub fn Checkbox(
+    #[prop(into)] checked: Signal<bool>,
+    #[prop(into)] on_toggle: Callback<()>,
+    #[prop(optional, into)] disabled: Signal<bool>,
+    #[prop(optional, into)] label: Option<String>,
+    #[prop(optional, into)] description: Option<String>,
+) -> impl IntoView {
+    let Some(label) = label else {
+        return checkbox_input(checked, on_toggle, disabled, None);
+    };
+    let description_id = description
+        .as_ref()
+        .map(|_| format!("checkbox-{}-description", ElementKey::next()));
+    let control = checkbox_input(checked, on_toggle, disabled, description_id.clone());
+    labelled_checkbox(
+        control,
+        CheckboxText {
+            label,
+            description,
+            description_id,
+        },
+    )
 }

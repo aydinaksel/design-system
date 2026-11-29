@@ -4,8 +4,8 @@ use chrono::NaiveDate;
 use design_system::table::{CellValue, Column, DataTable};
 use design_system::{
     file_arranger, file_cell, file_remover, file_uploader, Arrangement, FileArranger, FileCategory,
-    FileGrid, FileKind, FileLayout, FileList, FileRemover, FileSection, FileUploader, PageHeader,
-    PendingUpload, StoredFile, UploadFailure, UploadRules,
+    FileGrid, FileKind, FileLayout, FileList, FilePicker, FileRemover, FileSection, FileUploader,
+    PageHeader, PendingUpload, PickedFile, StoredFile, UploadFailure, UploadRules,
 };
 use leptos::prelude::*;
 
@@ -137,6 +137,7 @@ pub fn FilesPage() -> impl IntoView {
         <main class="py-8 px-6 mx-auto space-y-10 max-w-screen-2xl">
             <PageHeader title="Files" />
             {arranging_section()}
+            {picking_sections()}
             {uploading_sections()}
             {section(
                 "Documents on a Record",
@@ -230,12 +231,12 @@ fn server_message(error: ServerFnError) -> String {
     }
 }
 
-fn uploaded_copy(file: &web_sys::File) -> StoredFile {
+fn uploaded_copy(file: &PickedFile) -> StoredFile {
     let number = NEXT_UPLOADED_NUMBER.fetch_add(1, Ordering::Relaxed);
-    let url = web_sys::Url::create_object_url_with_blob(file).unwrap_or_default();
+    let url = web_sys::Url::create_object_url_with_blob(&file.blob()).unwrap_or_default();
     StoredFile {
-        content_type: Some(file.type_()).filter(|content_type| !content_type.is_empty()),
-        size_bytes: format!("{:.0}", file.size()).parse().ok(),
+        content_type: file.content_type(),
+        size_bytes: Some(file.size_bytes()),
         added_by: Some("You".to_owned()),
         added_on: Some(chrono::Local::now().date_naive()),
         ..StoredFile::new(format!("uploaded-{number}"), file.name(), url)
@@ -283,6 +284,63 @@ pub(crate) fn attached_documents() -> Vec<StoredFile> {
             2,
         ),
     ]
+}
+
+fn statement_summary(picked: RwSignal<Vec<PickedFile>>) -> impl Fn() -> AnyView {
+    let summary = LocalResource::new(move || {
+        let file = picked.get().into_iter().next();
+        async move {
+            let file = file?;
+            Some(file.text().await.map(|text| text.lines().count()))
+        }
+    });
+    move || {
+        match summary.get().flatten() {
+        Some(Ok(line_count)) => view! { <p class="text-sm text-gray-600">{format!("Read {line_count} lines in the browser.")}</p> }
+        .into_any(),
+        Some(Err(message)) => view! { <p class="text-sm text-red-600">{message}</p> }.into_any(),
+        None => ().into_any(),
+    }
+    }
+}
+
+fn picking_sections() -> AnyView {
+    let statement = RwSignal::new(Vec::<PickedFile>::new());
+    let attachments = RwSignal::new(Vec::<PickedFile>::new());
+    view! {
+        {section(
+            "Pick a File to Read",
+            view! {
+                <div class="space-y-3 max-w-xl">
+                    <p class="text-sm text-gray-600">
+                        "The file stays in the browser. The page reads it, as bank reconciliation reads a statement."
+                    </p>
+                    <FilePicker
+                        picked=statement
+                        on_change=move |files| statement.set(files)
+                        rules=UploadRules::accepting([FileKind::Spreadsheet]).one_file()
+                    />
+                    {statement_summary(statement)}
+                </div>
+            }
+                .into_any(),
+        )}
+        {section(
+            "Pick Several Files",
+            view! {
+                <div class="max-w-xl">
+                    <FilePicker
+                        picked=attachments
+                        on_change=move |files| attachments.set(files)
+                        rules=UploadRules::accepting([FileKind::Pdf, FileKind::Image])
+                            .up_to(TEN_MEGABYTES)
+                    />
+                </div>
+            }
+                .into_any(),
+        )}
+    }
+    .into_any()
 }
 
 fn uploading_sections() -> AnyView {
