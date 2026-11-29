@@ -57,6 +57,7 @@ mod placement;
 pub mod popover;
 pub mod qr_code;
 pub mod radio_group;
+pub mod save_confirmation;
 mod search_highlight;
 pub mod search_input;
 pub mod shell;
@@ -141,6 +142,7 @@ pub use popover::{
 };
 pub use qr_code::{qr_code_svg, QrCode, QrCodeButton};
 pub use radio_group::{RadioGroup, RadioLayout, RadioOption};
+pub use save_confirmation::{ConfirmationQuestion, SaveConfirmation, SaveConfirmationDialog};
 pub use search_input::{SearchInput, SearchSize};
 #[cfg(feature = "hydrate")]
 pub use shell::hydrate;

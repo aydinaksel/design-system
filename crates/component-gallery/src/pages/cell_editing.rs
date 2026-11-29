@@ -3,7 +3,8 @@ use std::time::Duration;
 
 use design_system::table::{CellEditor, CellValue, Column, DataTable, RowAttribute};
 use design_system::{
-    ButtonTone, ConfirmDialog, DatePicker, FieldSave, Input, Listbox, ListboxOption, Switch,
+    ConfirmationQuestion, DatePicker, FieldSave, Input, Listbox, ListboxOption, SaveConfirmation,
+    SaveConfirmationDialog, Switch,
 };
 use leptos::prelude::*;
 
@@ -103,41 +104,6 @@ fn fake_save(save: FieldSave, fails: bool, commit: impl FnOnce() + 'static) {
     );
 }
 
-#[derive(Clone, Copy)]
-struct ContainerRemoval {
-    confirming: RwSignal<bool>,
-    awaiting_answer: StoredValue<Option<(u32, FieldSave)>>,
-}
-
-impl ContainerRemoval {
-    fn new() -> Self {
-        let removal = Self {
-            confirming: RwSignal::new(false),
-            awaiting_answer: StoredValue::new(None),
-        };
-        Effect::new(move |_| {
-            if removal.confirming.get() {
-                return;
-            }
-            if let Some((_, save)) = removal.take() {
-                save.invalid();
-            }
-        });
-        removal
-    }
-
-    fn ask(self, line_number: u32, save: FieldSave) {
-        self.awaiting_answer.set_value(Some((line_number, save)));
-        self.confirming.set(true);
-    }
-
-    fn take(self) -> Option<(u32, FieldSave)> {
-        self.awaiting_answer
-            .try_update_value(Option::take)
-            .flatten()
-    }
-}
-
 fn update_line(
     lines: RwSignal<Vec<ShipmentLine>>,
     line_number: u32,
@@ -153,10 +119,18 @@ fn update_line(
     });
 }
 
+fn container_removal_question() -> ConfirmationQuestion {
+    ConfirmationQuestion::destructive(
+        "Remove the Container Number?",
+        "The line will have no container until one is entered again.",
+        "Remove Container",
+    )
+}
+
 fn container_column(
     lines: RwSignal<Vec<ShipmentLine>>,
     save_fails: RwSignal<bool>,
-    removal: ContainerRemoval,
+    confirmation: SaveConfirmation,
 ) -> Column<ShipmentLine> {
     Column::view(
         "container",
@@ -171,12 +145,12 @@ fn container_column(
                 String::clone,
                 |draft| view! { <Input value=draft /> }.into_any(),
                 move |container: String, save: FieldSave| {
-                    if has_container && container.is_empty() {
-                        removal.ask(line_number, save);
-                        return;
-                    }
-                    fake_save(save, save_fails.get_untracked(), move || {
-                        update_line(lines, line_number, |line| line.container = container);
+                    let question =
+                        (has_container && container.is_empty()).then(container_removal_question);
+                    confirmation.save_or_ask(question, save, move |save| {
+                        fake_save(save, save_fails.get_untracked(), move || {
+                            update_line(lines, line_number, |line| line.container = container);
+                        });
                     });
                 },
             )
@@ -288,15 +262,7 @@ pub(crate) fn cell_editing() -> AnyView {
     let rows = Signal::derive(move || Some(Ok(lines.get())));
     let row_key: RowAttribute<ShipmentLine> =
         Arc::new(|line: &ShipmentLine| line.line_number.to_string());
-    let removal = ContainerRemoval::new();
-    let remove_container = move |()| {
-        let Some((line_number, save)) = removal.take() else {
-            return;
-        };
-        fake_save(save, save_fails.get_untracked(), move || {
-            update_line(lines, line_number, |line| line.container = String::new());
-        });
-    };
+    let confirmation = SaveConfirmation::new();
     let columns = vec![
         Column::text("item", "Item", |line: &ShipmentLine| {
             line.item_code.to_owned()
@@ -304,7 +270,7 @@ pub(crate) fn cell_editing() -> AnyView {
         Column::text("description", "Description", |line: &ShipmentLine| {
             line.description.to_owned()
         }),
-        container_column(lines, save_fails, removal),
+        container_column(lines, save_fails, confirmation),
         serial_number_column(lines, save_fails),
         expected_column(lines, save_fails),
         status_column(lines, save_fails),
@@ -319,14 +285,7 @@ pub(crate) fn cell_editing() -> AnyView {
             "Make the Next Save Fail"
         </div>
         <DataTable rows=rows columns=columns row_key=row_key />
-        <ConfirmDialog
-            open=removal.confirming
-            title="Remove the Container Number?"
-            body="The line will have no container until one is entered again."
-            confirm_label="Remove Container"
-            tone=ButtonTone::Danger
-            on_confirm=Callback::new(remove_container)
-        />
+        <SaveConfirmationDialog confirmation />
     }
     .into_any()
 }

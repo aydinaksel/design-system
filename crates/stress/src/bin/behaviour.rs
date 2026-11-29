@@ -30,6 +30,10 @@ const OUTCOME_TIMEOUT_MILLISECONDS: u64 = 5_000;
 const MENU_PANEL: &str = "[data-check-panel]";
 const BACKDROP_CORNER_PIXELS: f64 = 10.0;
 const UNEVEN_QUANTITY: &str = "200";
+const SAVE_SETTLE_MILLISECONDS: u64 = 800;
+const FIRST_CELL_TRIGGER: &str = "table button[aria-haspopup=dialog]";
+const FIRST_CELL_TEXT_SCRIPT: &str =
+    "document.querySelector('table button[aria-haspopup=dialog]').textContent.trim()";
 const BUTTON_ICON_PIXELS: f64 = 16.0;
 const LABELLED_ICON_OPACITY: &str = "0.7";
 const SAVE_WIDTHS_SCRIPT: &str = "(async () => { const save = [...document.querySelectorAll('main button')].find(button => button.textContent.trim() === 'Save'); const widths = [save.getBoundingClientRect().width]; save.click(); const started = performance.now(); while (performance.now() - started < 400) { await new Promise(resolve => requestAnimationFrame(resolve)); widths.push(save.getBoundingClientRect().width); } return widths; })()";
@@ -908,6 +912,63 @@ fn buttons_style_their_icons(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
+async fn clear_the_first_cell(session: &PageSession) -> CheckOutcome {
+    let editor_open: bool = value(
+        session,
+        "!!document.querySelector('[role=dialog][popover]:popover-open input')",
+    )
+    .await?;
+    if !editor_open {
+        click(session, FIRST_CELL_TRIGGER).await?;
+    }
+    replace_text(session, "[role=dialog][popover]:popover-open input", "").await?;
+    press_named(session, "Enter").await?;
+    wait_until(
+        session,
+        "!!document.querySelector('dialog:modal')",
+        "the removal to ask first",
+    )
+    .await
+}
+
+fn removal_asks_first_and_cancelling_reports_no_error(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let original: String = value(&session, FIRST_CELL_TEXT_SCRIPT).await?;
+        clear_the_first_cell(&session).await?;
+        press_named(&session, "Escape").await?;
+        wait_until(
+            &session,
+            "!document.querySelector('dialog:modal')",
+            "Escape to close the question",
+        )
+        .await?;
+        tokio::time::sleep(std::time::Duration::from_millis(SAVE_SETTLE_MILLISECONDS)).await;
+        let unfinished: bool = value(
+            &session,
+            "document.body.textContent.includes('The save did not finish')",
+        )
+        .await?;
+        ensure(!unfinished, || {
+            "cancelling reported that the save did not finish".to_owned()
+        })?;
+        let kept: String = value(&session, FIRST_CELL_TEXT_SCRIPT).await?;
+        ensure(kept == original, || {
+            format!("cancelling changed the container to {kept:?}")
+        })?;
+        clear_the_first_cell(&session).await?;
+        click(&session, "dialog:modal button:last-child").await?;
+        wait_until(
+            &session,
+            &format!(
+                "{FIRST_CELL_TEXT_SCRIPT} !== {}",
+                serde_json::to_string(&original).unwrap_or_default()
+            ),
+            "confirming to remove the container",
+        )
+        .await
+    })
+}
+
 fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         let start: Vec<bool> = value(
@@ -930,7 +991,7 @@ fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
-const CHECKS: [Check; 32] = [
+const CHECKS: [Check; 33] = [
     Check {
         name: "a menu opens below its trigger",
         path: "/menus",
@@ -1122,6 +1183,12 @@ const CHECKS: [Check; 32] = [
         path: "/buttons",
         viewport: DESKTOP,
         run: buttons_style_their_icons,
+    },
+    Check {
+        name: "a removal asks first, and cancelling reports no error",
+        path: "/cell-editing",
+        viewport: DESKTOP,
+        run: removal_asks_first_and_cancelling_reports_no_error,
     },
 ];
 
