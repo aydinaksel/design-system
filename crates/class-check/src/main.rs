@@ -19,6 +19,7 @@ struct Patterns {
     class_attribute: Regex,
     class_constant: Regex,
     class_function: Regex,
+    icon_call: Regex,
     string_literal: Regex,
     format_placeholder: Regex,
     css_class_selector: Regex,
@@ -34,6 +35,7 @@ impl Patterns {
                 r#"const [A-Z0-9_]*CLASS[A-Z0-9_]*: &str =\s*"((?:[^"\\]|\\.)*)""#,
             )?,
             class_function: Regex::new(r"fn (?:[a-z0-9_]*_)?class\b")?,
+            icon_call: Regex::new(r"icons::(?:icon|spinner)\(")?,
             string_literal: Regex::new(r#""((?:[^"\\]|\\.)*)""#)?,
             format_placeholder: Regex::new(r"\{[^{}]*\}")?,
             css_class_selector: Regex::new(r"\.((?:\\[0-9a-fA-F]{1,6} ?|\\.|[a-zA-Z0-9_-])+)")?,
@@ -68,6 +70,16 @@ impl Patterns {
             .collect()
     }
 
+    fn icon_call_arguments<'source>(&self, source: &'source str) -> Vec<&'source str> {
+        self.icon_call
+            .find_iter(source)
+            .filter_map(|found| {
+                let opening = found.end().checked_sub(1)?;
+                enclosed(source.get(opening..)?, '(', ')')
+            })
+            .collect()
+    }
+
     fn class_lists(&self, source: &str) -> Vec<String> {
         let attributes = self
             .class_attribute
@@ -80,6 +92,7 @@ impl Patterns {
         let function_literals = self
             .class_function_bodies(source)
             .into_iter()
+            .chain(self.icon_call_arguments(source))
             .flat_map(|body| {
                 self.string_literal
                     .captures_iter(body)
@@ -109,12 +122,15 @@ impl Patterns {
 
 fn braced_body(after_name: &str) -> Option<&str> {
     let opening = after_name.find('{')?;
-    let body = after_name.get(opening..)?;
+    enclosed(after_name.get(opening..)?, '{', '}')
+}
+
+fn enclosed(body: &str, open: char, close: char) -> Option<&str> {
     let mut depth: usize = 0;
     for (offset, character) in body.char_indices() {
         match character {
-            '{' => depth = depth.saturating_add(1),
-            '}' => {
+            character if character == open => depth = depth.saturating_add(1),
+            character if character == close => {
                 depth = depth.saturating_sub(1);
                 if depth == 0 {
                     return body.get(..=offset);
@@ -213,6 +229,7 @@ mod tests {
             const ROW_CLASS: &str = "px-4 py-2";
             fn tab_class(selected: bool) -> &'static str { if selected { "text-accent-700" } else { "text-gray-500" } }
             view! { <div class="flex gap-2" class=format!("{ROW_CLASS} w-fullmax-w-full")></div> }
+            {icons::icon(glyph, "mt-px size-3.5 shrnk-0")} "Searching"
         "#;
         let classes = patterns.classes_used_in(source);
         for expected in [
@@ -227,5 +244,6 @@ mod tests {
                 "missing {expected}"
             );
         }
+        assert!(!classes.iter().any(|class| class.contains("Searching")));
     }
 }
