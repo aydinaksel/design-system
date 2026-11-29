@@ -165,7 +165,7 @@ pub fn ChoiceList(
                 };
                 let glyph = option
                     .glyph
-                    .map(|glyph| icons::icon(glyph, "h-4 w-4 shrink-0 text-gray-400"));
+                    .map(|glyph| icons::icon(glyph, icons::IconSize::Standard.with(icons::IconTone::Muted)));
                 let description = option.description.map(|description| {
                     view! { <span class="block text-xs text-gray-500">{description}</span> }
                 });

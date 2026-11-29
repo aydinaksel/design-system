@@ -10,12 +10,29 @@ use crate::icons;
 use crate::popover::{Popover, PopoverContent, PopoverState, PopoverTrigger};
 use crate::tooltip::Tooltip;
 
-const MONTH_STEP_CLASS: &str = "cursor-pointer rounded p-1.5 text-gray-600 hover:bg-gray-100";
 const DAY_BUTTON: &str =
     "flex h-9 w-9 items-center justify-center rounded-full text-sm cursor-pointer";
 const DATE_FORMAT: &str = "%Y-%m-%d";
 const DEFAULT_PLACEHOLDER: &str = "Select Date";
 const DEFAULT_CLEAR_LABEL: &str = "Clear Date";
+
+fn month_step_button(
+    label: &'static str,
+    glyph: icons::LucideGlyph,
+    step: impl Fn() + 'static,
+) -> AnyView {
+    view! {
+        <button
+            type="button"
+            class="p-1.5 text-gray-600 rounded cursor-pointer hover:bg-gray-100"
+            aria-label=label
+            on:click=move |_| step()
+        >
+            {icons::icon(glyph, icons::IconSize::Standard)}
+        </button>
+    }
+    .into_any()
+}
 
 fn parsed_date(text: &str) -> Option<NaiveDate> {
     NaiveDate::parse_from_str(text.trim(), DATE_FORMAT).ok()
@@ -79,7 +96,7 @@ pub fn DatePicker(
                         mark_interacted(interacted);
                     }
                 >
-                    {icons::icon(icons::LucideGlyph::X, "h-4 w-4")}
+                    {icons::icon(icons::LucideGlyph::X, icons::IconSize::Standard)}
                 </button>
             </Tooltip>
         }
@@ -95,7 +112,10 @@ pub fn DatePicker(
                     attr:aria-describedby=field_description_id()
                     attr:aria-invalid=move || invalid.get().to_string()
                 >
-                    {icons::icon(icons::LucideGlyph::CalendarDays, "h-4 w-4 shrink-0 opacity-70")}
+                    {icons::icon(
+                        icons::LucideGlyph::CalendarDays,
+                        icons::IconSize::Standard.with(icons::IconTone::Faded),
+                    )}
                     {trigger_text}
                 </PopoverTrigger>
                 <PopoverContent>
@@ -155,25 +175,19 @@ fn CalendarPanel(
     view! {
         <div>
             <div class="flex justify-between items-center mb-2">
-                <button
-                    type="button"
-                    class=MONTH_STEP_CLASS
-                    aria-label="Previous Month"
-                    on:click=move |_| shown.update(|month| *month = month.previous())
-                >
-                    {icons::icon(icons::LucideGlyph::ChevronLeft, "h-4 w-4")}
-                </button>
+                {month_step_button(
+                    "Previous Month",
+                    icons::LucideGlyph::ChevronLeft,
+                    move || shown.update(|month| *month = month.previous()),
+                )}
                 <span class="text-sm font-semibold text-gray-900">
                     {move || shown.get().label()}
                 </span>
-                <button
-                    type="button"
-                    class=MONTH_STEP_CLASS
-                    aria-label="Next Month"
-                    on:click=move |_| shown.update(|month| *month = month.next())
-                >
-                    {icons::icon(icons::LucideGlyph::ChevronRight, "h-4 w-4")}
-                </button>
+                {month_step_button(
+                    "Next Month",
+                    icons::LucideGlyph::ChevronRight,
+                    move || shown.update(|month| *month = month.next()),
+                )}
             </div>
             <div class="grid grid-cols-7 justify-items-center">
                 {weekday_labels(

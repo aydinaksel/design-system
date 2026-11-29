@@ -15,7 +15,7 @@ pub fn LoadingState(#[prop(optional, into)] class: String) -> impl IntoView {
     );
     view! {
         <div role="status" aria-label="Loading" class=class>
-            {icons::spinner("h-6 w-6 text-gray-400")}
+            {icons::spinner(icons::IconSize::ExtraLarge.with(icons::IconTone::Muted))}
         </div>
     }
 }

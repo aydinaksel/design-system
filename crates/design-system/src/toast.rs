@@ -132,7 +132,7 @@ fn toast_view(toast: ToastMessage, toasts: ShownToasts) -> AnyView {
                 class=icon_button_class(ButtonTone::Ghost, ButtonSize::Dense)
                 on:click=move |_| dismiss(toasts, id)
             >
-                {icons::icon(LucideGlyph::X, "size-4")}
+                {icons::icon(LucideGlyph::X, icons::IconSize::Standard)}
             </button>
         </div>
     }

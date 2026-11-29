@@ -257,7 +257,7 @@ fn month_step_button(
                 aria-label=label
                 on:click=move |_| on_step()
             >
-                {icons::icon(glyph, "h-4 w-4")}
+                {icons::icon(glyph, icons::IconSize::Standard)}
             </button>
         </Tooltip>
     }

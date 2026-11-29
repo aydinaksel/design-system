@@ -22,7 +22,6 @@ const UNNAMED_USER_LABEL: &str = "Account";
 const UNTIL_FOUND: &str = "until-found";
 const BEFORE_MATCH_EVENT: &str = "beforematch";
 
-const ICON_CLASS: &str = "block h-4 w-4 shrink-0";
 const LABEL_CLASS: &str =
     "truncate transition-opacity duration-200 sm:group-data-[rail=true]/sidebar:opacity-0";
 
@@ -101,7 +100,7 @@ fn PhoneTopBar(drawer_open: RwSignal<bool>, drawer_key: ElementKey) -> impl Into
                 class=icon_button_class(ButtonTone::Ghost, ButtonSize::Dense)
                 on:click=move |_| drawer_open.set(true)
             >
-                {icons::icon(LucideGlyph::Menu, ICON_CLASS)}
+                {icons::icon(LucideGlyph::Menu, icons::IconSize::Standard)}
             </button>
             <A
                 href=brand.home_href
@@ -147,7 +146,7 @@ fn PanelHeader(
                     } else {
                         LucideGlyph::PanelLeftClose
                     };
-                    icons::icon(glyph, ICON_CLASS)
+                    icons::icon(glyph, icons::IconSize::Standard)
                 }}
             </button>
             <button
@@ -157,7 +156,7 @@ fn PanelHeader(
                 class=format!("ml-auto sm:hidden {ghost_button_class}")
                 on:click=move |_| state.close_drawer()
             >
-                {icons::icon(LucideGlyph::X, ICON_CLASS)}
+                {icons::icon(LucideGlyph::X, icons::IconSize::Standard)}
             </button>
         </div>
     }
@@ -357,7 +356,7 @@ pub fn NavigationItem(
                     }
                 }
             >
-                {icons::icon(glyph, ICON_CLASS)}
+                {icons::icon(glyph, icons::IconSize::Standard)}
                 <span class=LABEL_CLASS>{label}</span>
             </A>
         </Tooltip>
@@ -378,7 +377,7 @@ pub fn SidebarUser(
     let label = name.unwrap_or_else(|| UNNAMED_USER_LABEL.to_owned());
     let tooltip_label = label.clone();
     let content = view! {
-        {icons::icon(LucideGlyph::CircleUserRound, ICON_CLASS)}
+        {icons::icon(LucideGlyph::CircleUserRound, icons::IconSize::Standard)}
         <span class=LABEL_CLASS>{label}</span>
     }
     .into_any();

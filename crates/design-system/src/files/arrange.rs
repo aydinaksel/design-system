@@ -327,7 +327,7 @@ pub(super) fn arrange_toolbar(arranging: Arranging) -> AnyView {
                     prop:disabled=move || saving.get()
                     on:click=move |_| arranging.save()
                 >
-                    {move || saving.get().then(|| icons::spinner("h-4 w-4"))}
+                    {move || saving.get().then(|| icons::spinner(icons::IconSize::Standard))}
                     "Save Order"
                 </button>
             </div>
@@ -358,7 +358,7 @@ fn step_button(
                 prop:disabled=move || !available.get()
                 on:click=move |_| action(arranging, &key)
             >
-                {icons::icon(glyph, "h-4 w-4")}
+                {icons::icon(glyph, icons::IconSize::Standard)}
             </button>
         </Tooltip>
     }
@@ -491,7 +491,7 @@ fn arrange_item(
             aria-hidden="true"
             on:pointerdown=move |event: PointerEvent| arranging.start_drag(&drag_key, &event)
         >
-            {icons::icon(LucideGlyph::GripVertical, "h-4 w-4")}
+            {icons::icon(LucideGlyph::GripVertical, icons::IconSize::Standard)}
         </span>
     };
     let primary_badge =

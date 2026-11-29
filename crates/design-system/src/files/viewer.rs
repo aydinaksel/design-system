@@ -7,7 +7,13 @@ use crate::dialog::{Dialog, DialogSize};
 use crate::icons::{self, LucideGlyph};
 use crate::tooltip::Tooltip;
 
-const ACTION_LABEL_CLASS: &str = "max-sm:sr-only";
+fn action_content(glyph: LucideGlyph, label: &'static str) -> AnyView {
+    view! {
+        {icons::icon(glyph, icons::IconSize::Standard.with(icons::IconTone::Faded))}
+        <span class="max-sm:sr-only">{label}</span>
+    }
+    .into_any()
+}
 
 fn download_link(file: &StoredFile) -> AnyView {
     view! {
@@ -16,8 +22,7 @@ fn download_link(file: &StoredFile) -> AnyView {
             download=file.name.clone()
             class=button_class(ButtonTone::Secondary, ButtonSize::Compact)
         >
-            {icons::icon(LucideGlyph::Download, "h-4 w-4 shrink-0 opacity-70")}
-            <span class=ACTION_LABEL_CLASS>"Download"</span>
+            {action_content(LucideGlyph::Download, "Download")}
         </a>
     }
     .into_any()
@@ -32,8 +37,7 @@ fn file_actions(file: &StoredFile) -> AnyView {
             rel="noopener"
             class=button_class(ButtonTone::Secondary, ButtonSize::Compact)
         >
-            {icons::icon(LucideGlyph::ExternalLink, "h-4 w-4 shrink-0 opacity-70")}
-            <span class=ACTION_LABEL_CLASS>"Open in New Tab"</span>
+            {action_content(LucideGlyph::ExternalLink, "Open in New Tab")}
         </a>
     }
     .into_any()
@@ -110,7 +114,7 @@ fn step_button(
                 prop:disabled=move || !available.get()
                 on:click=move |_| step()
             >
-                {icons::icon(glyph, "h-4 w-4")}
+                {icons::icon(glyph, icons::IconSize::Standard)}
             </button>
         </Tooltip>
     }

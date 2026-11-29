@@ -150,7 +150,7 @@ fn page_step_button(
                 disabled=disabled
                 on:click=move |_| on_step()
             >
-                {icons::icon(step.glyph(), "h-4 w-4")}
+                {icons::icon(step.glyph(), icons::IconSize::Standard)}
             </button>
         </Tooltip>
     }
@@ -282,7 +282,7 @@ pub(super) fn refresh_cover(pending: Signal<bool>, shape_class: &'static str) ->
                 )
             }
         >
-            {icons::spinner("h-6 w-6 text-gray-400")}
+            {icons::spinner(icons::IconSize::ExtraLarge.with(icons::IconTone::Muted))}
         </div>
     }
     .into_any()
@@ -1154,7 +1154,10 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                 class=button_class(ButtonTone::Secondary, ButtonSize::Standard)
                 on:click=move |_| state.reset_filters()
             >
-                {icons::icon(icons::LucideGlyph::X, "h-4 w-4 shrink-0 opacity-70")}
+                {icons::icon(
+                    icons::LucideGlyph::X,
+                    icons::IconSize::Standard.with(icons::IconTone::Faded),
+                )}
                 "Reset Filters"
             </button>
         };
@@ -1182,7 +1185,10 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                     prop:disabled=move || is_pending(pending)
                     on:click=move |_| on_retry.run(())
                 >
-                    {icons::icon(icons::LucideGlyph::RotateCw, "h-4 w-4 shrink-0 opacity-70")}
+                    {icons::icon(
+                        icons::LucideGlyph::RotateCw,
+                        icons::IconSize::Standard.with(icons::IconTone::Faded),
+                    )}
                     {move || if is_pending(pending) { "Trying Again\u{2026}" } else { "Try Again" }}
                 </button>
             }

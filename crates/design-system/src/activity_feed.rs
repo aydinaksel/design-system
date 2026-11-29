@@ -226,7 +226,8 @@ fn icon_tile(kind: ActivityKind) -> AnyView {
     } else {
         "flex size-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-600"
     };
-    view! { <div class=class>{icons::icon(kind.glyph(), "size-4")}</div> }.into_any()
+    view! { <div class=class>{icons::icon(kind.glyph(), icons::IconSize::Standard)}</div> }
+        .into_any()
 }
 
 fn summary_view(entry: &ActivityEntry) -> AnyView {

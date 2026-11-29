@@ -20,7 +20,7 @@ fn large_button(
             prop:disabled=move || disabled.get()
             on:click=move |_| on_click.run(())
         >
-            {icons::icon(glyph, "h-4 w-4 shrink-0 opacity-70")}
+            {icons::icon(glyph, icons::IconSize::Standard.with(icons::IconTone::Faded))}
             {label}
         </button>
     }
@@ -39,7 +39,7 @@ pub(super) fn drop_zone_view(
     view! {
         <div class="pointer-coarse:hidden">{drop_zone(hint.clone(), disabled, open_picker)}</div>
         <div class="hidden flex-col gap-3 items-center py-8 px-6 text-center rounded-xl border-2 border-gray-300 border-dashed bg-surface pointer-coarse:flex">
-            {icons::icon(LucideGlyph::Camera, "h-5 w-5 text-gray-400")}
+            {icons::icon(LucideGlyph::Camera, icons::IconSize::Large.with(icons::IconTone::Muted))}
             <span class="text-xs text-gray-500">{hint}</span>
             <div class="flex flex-wrap gap-2 justify-center">
                 {large_button(
@@ -70,7 +70,7 @@ fn drop_zone(hint: String, disabled: Signal<bool>, open_picker: Callback<()>) ->
             prop:disabled=move || disabled.get()
             on:click=move |_| open_picker.run(())
         >
-            {icons::icon(LucideGlyph::Upload, "h-5 w-5 text-gray-400")}
+            {icons::icon(LucideGlyph::Upload, icons::IconSize::Large.with(icons::IconTone::Muted))}
             <span class="font-medium text-gray-700">"Drop Files Here, or Browse"</span>
             <span class="text-xs text-gray-500">{hint}</span>
         </button>
@@ -94,7 +94,7 @@ fn compact_button(
             prop:disabled=move || disabled.get()
             on:click=move |_| on_click.run(())
         >
-            {icons::icon(glyph, "h-4 w-4 shrink-0 opacity-70")}
+            {icons::icon(glyph, icons::IconSize::Standard.with(icons::IconTone::Faded))}
             {label}
         </button>
     }

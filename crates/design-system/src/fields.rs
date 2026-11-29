@@ -622,7 +622,7 @@ fn status_view(state: RwSignal<SectionState>, announcement: String) -> impl Into
     move || match state.get() {
         SectionState::Saving => Some(
             view! {
-                {icons::spinner("h-5 w-5 text-accent-600")}
+                {icons::spinner(icons::IconSize::Large.with(icons::IconTone::Accent))}
                 "Saving\u{2026}"
             }
             .into_any(),
@@ -849,7 +849,7 @@ fn revert_button(
                 aria-label=label
                 on:click=on_click
             >
-                {icons::icon(icons::LucideGlyph::RotateCcw, "h-4 w-4")}
+                {icons::icon(icons::LucideGlyph::RotateCcw, icons::IconSize::Standard)}
             </button>
         </Tooltip>
     }

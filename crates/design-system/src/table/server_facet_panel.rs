@@ -161,7 +161,10 @@ impl FacetControls {
                         }
                     }
                 >
-                    {icons::icon(icons::LucideGlyph::Funnel, "h-4 w-4 shrink-0 opacity-70")}
+                    {icons::icon(
+                        icons::LucideGlyph::Funnel,
+                        icons::IconSize::Standard.with(icons::IconTone::Faded),
+                    )}
                     "Filters"
                     {move || count_badge(self.active_filter_count())}
                 </button>
@@ -199,7 +202,10 @@ impl FacetControls {
                                     aria-label="Hide Filters"
                                     on:click=move |_| self.collapsed.set(true)
                                 >
-                                    {icons::icon(icons::LucideGlyph::PanelLeftClose, "h-4 w-4")}
+                                    {icons::icon(
+                                        icons::LucideGlyph::PanelLeftClose,
+                                        icons::IconSize::Standard,
+                                    )}
                                 </button>
                             </Tooltip>
                         </div>
@@ -253,7 +259,7 @@ impl FacetControls {
                                 aria-label="Close Filters"
                                 on:click=move |_| sheet_open.set(false)
                             >
-                                {icons::icon(icons::LucideGlyph::X, "h-5 w-5")}
+                                {icons::icon(icons::LucideGlyph::X, icons::IconSize::Large)}
                             </button>
                         </div>
                     </div>
@@ -342,7 +348,7 @@ fn ServerFacetGroup(
         if !loaded.get() {
             return view! {
                 <div class="flex justify-center pt-1 pb-3" role="status" aria-label="Loading">
-                    {icons::spinner("h-4 w-4 text-gray-400")}
+                    {icons::spinner(icons::IconSize::Standard.with(icons::IconTone::Muted))}
                 </div>
             }
             .into_any();

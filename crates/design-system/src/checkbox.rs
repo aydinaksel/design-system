@@ -2,32 +2,17 @@ use lepticons::{Icon, LucideGlyph};
 use leptos::prelude::*;
 
 const TICK_STROKE_WIDTH: &str = "3.5";
-const MARK_CLASS: &str =
-    "inline-flex size-4 shrink-0 items-center justify-center rounded border transition-colors";
-const UNCHECKED_MARK_CLASS: &str = "border-control-edge bg-surface";
-const CHECKED_MARK_CLASS: &str = "border-accent-600 bg-accent-600";
-const MARK_TICK_CLASS: &str = "size-3 text-white";
-
-pub(crate) fn checkbox_mark(checked: Signal<bool>) -> AnyView {
-    let class = move || {
-        let tone = if checked.get() {
-            CHECKED_MARK_CLASS
-        } else {
-            UNCHECKED_MARK_CLASS
-        };
-        format!("{MARK_CLASS} {tone}")
-    };
-    let tick = move || {
-        checked.get().then(|| {
-            view! { <Icon glyph=LucideGlyph::Check class=MARK_TICK_CLASS stroke_width=TICK_STROKE_WIDTH /> }
-        })
-    };
+fn mark_box(state: Signal<CheckState>) -> AnyView {
     view! {
-        <span aria-hidden="true" class=class>
-            {tick}
+        <span aria-hidden="true" class=move || state.get().mark_class()>
+            {move || state.get().mark()}
         </span>
     }
     .into_any()
+}
+
+pub(crate) fn checkbox_mark(checked: Signal<bool>) -> AnyView {
+    mark_box(Signal::derive(move || CheckState::of(checked.get())))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -56,8 +41,8 @@ impl CheckState {
 
     fn mark_class(self) -> &'static str {
         match self {
-            Self::Unchecked => UNCHECKED_MARK_CLASS,
-            Self::Mixed | Self::Checked => CHECKED_MARK_CLASS,
+            Self::Unchecked => "pointer-events-none inline-flex size-4 shrink-0 items-center justify-center rounded border border-control-edge bg-surface transition-colors",
+            Self::Mixed | Self::Checked => "pointer-events-none inline-flex size-4 shrink-0 items-center justify-center rounded border border-accent-600 bg-accent-600 transition-colors",
         }
     }
 
@@ -66,7 +51,7 @@ impl CheckState {
             Self::Unchecked => None,
             Self::Mixed => Some(view! { <span class="w-2 h-0.5 bg-white rounded-full"></span> }.into_any()),
             Self::Checked => Some(
-                view! { <Icon glyph=LucideGlyph::Check class=MARK_TICK_CLASS stroke_width=TICK_STROKE_WIDTH /> }
+                view! { <Icon glyph=LucideGlyph::Check class="text-white size-3" stroke_width=TICK_STROKE_WIDTH /> }
                     .into_any(),
             ),
         }
@@ -87,14 +72,7 @@ pub(crate) fn check_button(
             class="inline-flex justify-center items-center align-middle rounded cursor-pointer focus-ring size-4"
             on:click=on_click
         >
-            <span
-                aria-hidden="true"
-                class=move || {
-                    format!("pointer-events-none {MARK_CLASS} {}", state.get().mark_class())
-                }
-            >
-                {move || state.get().mark()}
-            </span>
+            {mark_box(state)}
         </button>
     }
     .into_any()

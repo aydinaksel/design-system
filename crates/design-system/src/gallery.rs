@@ -130,7 +130,7 @@ fn GalleryStage(
                         disabled=!can_go_previous
                         on:click=move |_| selected_image.set(position.saturating_sub(1))
                     >
-                        {icons::icon(icons::LucideGlyph::ChevronLeft, "h-5 w-5")}
+                        {icons::icon(icons::LucideGlyph::ChevronLeft, icons::IconSize::Large)}
                     </button>
                     <button
                         type="button"
@@ -138,7 +138,7 @@ fn GalleryStage(
                         disabled=!can_go_next
                         on:click=move |_| selected_image.set(position.saturating_add(1))
                     >
-                        {icons::icon(icons::LucideGlyph::ChevronRight, "h-5 w-5")}
+                        {icons::icon(icons::LucideGlyph::ChevronRight, icons::IconSize::Large)}
                     </button>
                     <div class="absolute bottom-3 left-1/2 py-1 px-3 text-xs text-white rounded-full -translate-x-1/2 bg-black/50">
                         {caption.clone()}
@@ -320,7 +320,7 @@ fn EnlargedImage(
                 title="Close"
                 on:click=move |_| enlarged.set(None)
             >
-                {icons::icon(icons::LucideGlyph::X, "h-5 w-5")}
+                {icons::icon(icons::LucideGlyph::X, icons::IconSize::Large)}
             </button>
             <button
                 type="button"
@@ -332,7 +332,7 @@ fn EnlargedImage(
                     enlarged.set(Some(position.saturating_sub(1)));
                 }
             >
-                {icons::icon(icons::LucideGlyph::ChevronLeft, "h-5 w-5")}
+                {icons::icon(icons::LucideGlyph::ChevronLeft, icons::IconSize::Large)}
             </button>
             <button
                 type="button"
@@ -344,7 +344,7 @@ fn EnlargedImage(
                     enlarged.set(Some(position.saturating_add(1)));
                 }
             >
-                {icons::icon(icons::LucideGlyph::ChevronRight, "h-5 w-5")}
+                {icons::icon(icons::LucideGlyph::ChevronRight, icons::IconSize::Large)}
             </button>
             <div class="absolute bottom-4 left-1/2 py-1 px-3 text-sm text-white rounded-full -translate-x-1/2 bg-black/50">
                 {caption}

@@ -16,9 +16,6 @@ use crate::tooltip::{OverflowTooltip, Tooltip, TooltipAlign};
 
 const OPEN_OVERLAY_CLASS: &str =
     "absolute inset-0 z-0 cursor-pointer rounded-[calc(var(--radius-xl)-1px)] focus-ring";
-const GRID_CLASS: &str =
-    "grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]";
-const LIST_CLASS: &str = "flex flex-col gap-2";
 pub(super) const NAME_CLASS: &str = "font-medium text-gray-900";
 const DEFAULT_EMPTY_MESSAGE: &str = "No files yet.";
 
@@ -304,7 +301,7 @@ fn action_button(
                 aria-label=label
                 on:click=move |_| on_click.run(key.clone())
             >
-                {icons::icon(glyph, "h-4 w-4")}
+                {icons::icon(glyph, icons::IconSize::Standard)}
             </button>
         </Tooltip>
     }
@@ -323,7 +320,7 @@ fn download_link(file: &StoredFile) -> AnyView {
                 class=icon_button_class(ButtonTone::Ghost, ButtonSize::Compact)
                 aria-label=label
             >
-                {icons::icon(LucideGlyph::Download, "h-4 w-4")}
+                {icons::icon(LucideGlyph::Download, icons::IconSize::Standard)}
             </a>
         </Tooltip>
     }
@@ -449,8 +446,10 @@ fn file_tile(
 
 pub(super) fn list_class(layout: FileLayout) -> &'static str {
     match layout {
-        FileLayout::List => LIST_CLASS,
-        FileLayout::Grid => GRID_CLASS,
+        FileLayout::List => "flex flex-col gap-2",
+        FileLayout::Grid => {
+            "grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]"
+        }
     }
 }
 
@@ -476,12 +475,13 @@ pub(super) fn file_items(
     open_key: RwSignal<Option<String>>,
     handlers: ItemHandlers,
 ) -> AnyView {
-    let (list_class, render): (&'static str, ItemRenderer) = match layout {
-        FileLayout::List => (LIST_CLASS, file_row),
-        FileLayout::Grid => (GRID_CLASS, file_tile),
+    let render: ItemRenderer = match layout {
+        FileLayout::List => file_row,
+        FileLayout::Grid => file_tile,
     };
+    let container_class = list_class(layout);
     view! {
-        <ul aria-label=label class=list_class>
+        <ul aria-label=label class=container_class>
             <For
                 each=move || items.get()
                 key=FileItem::render_key

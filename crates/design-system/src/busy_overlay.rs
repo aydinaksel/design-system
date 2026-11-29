@@ -22,7 +22,7 @@ pub fn BusyOverlay(
                             aria-live="polite"
                             class="flex gap-3 items-center py-4 px-6 rounded-xl shadow-lg bg-surface"
                         >
-                            {icons::spinner("h-5 w-5 text-accent-600")}
+                            {icons::spinner(icons::IconSize::Large.with(icons::IconTone::Accent))}
                             <span class="text-sm font-medium text-gray-700">
                                 {move || message.get()}
                             </span>

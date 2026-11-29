@@ -203,7 +203,7 @@ pub fn Dialog(
                 aria-label="Close"
                 on:click=move |_| on_close.run(())
             >
-                {icons::icon(icons::LucideGlyph::X, "h-4 w-4")}
+                {icons::icon(icons::LucideGlyph::X, icons::IconSize::Standard)}
             </button>
         }
     });

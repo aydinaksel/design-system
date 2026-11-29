@@ -173,7 +173,7 @@ fn formatting_buttons(textarea: NodeRef<Textarea>, value: RwSignal<String>) -> A
                         on:mousedown=|event| event.prevent_default()
                         on:click=move |_| apply_formatting(textarea, value, formatting)
                     >
-                        {icons::icon(formatting.glyph(), "h-4 w-4")}
+                        {icons::icon(formatting.glyph(), icons::IconSize::Standard)}
                     </button>
                 </Tooltip>
             }

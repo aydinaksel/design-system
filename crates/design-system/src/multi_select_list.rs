@@ -7,7 +7,7 @@ use leptos_use_timeout_fn::use_timeout_fn;
 use crate::checkbox::checkbox_mark;
 use crate::element_key::ElementKey;
 use crate::icons;
-use crate::listbox::{HIGHLIGHTED_OPTION_CLASS, OPTION_CLASS};
+use crate::listbox::option_class;
 use crate::menu::{
     focus_on_hover, is_typeahead_key, moved_position, typeahead_position, Movement, ICON_CLASS,
     ITEM_CLASS, TYPEAHEAD_RESET_DELAY_MILLISECONDS,
@@ -76,13 +76,7 @@ fn option_row(
             id=id
             role="option"
             aria-selected=move || checked.get().to_string()
-            class=move || {
-                if highlighted.get() == Some(index) {
-                    HIGHLIGHTED_OPTION_CLASS
-                } else {
-                    OPTION_CLASS
-                }
-            }
+            class=move || option_class(highlighted.get() == Some(index))
             on:mousemove=move |_| {
                 if highlighted.get_untracked() != Some(index) {
                     highlighted.set(Some(index));

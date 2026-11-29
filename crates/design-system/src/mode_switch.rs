@@ -76,7 +76,7 @@ pub fn ModeSwitch(
                             )
                         }
                     >
-                        {icons::icon(glyph, "h-4 w-4 shrink-0")}
+                        {icons::icon(glyph, icons::IconSize::Standard)}
                     </a>
                 </Tooltip>
             }

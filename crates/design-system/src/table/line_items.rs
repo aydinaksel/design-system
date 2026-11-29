@@ -27,7 +27,6 @@ const ACTIONS_KEY: &str = "actions";
 const ISSUES_TINT_CLASS: &str =
     "bg-[color-mix(in_srgb,var(--color-accent-50)_40%,var(--color-surface))]";
 const ISSUE_CLASS: &str = "flex items-start gap-1.5 text-xs text-red-600";
-const ICON_CLASS: &str = "h-4 w-4";
 const ACTION_SIZE: ButtonSize = ButtonSize::Compact;
 const FIX_SIZE: ButtonSize = ButtonSize::Dense;
 const ADD_SIZE: ButtonSize = ButtonSize::Compact;
@@ -234,7 +233,7 @@ impl<Draft: Clone + Send + Sync + 'static> LineForm<Draft> {
                         aria-label=USE_CALCULATED_LABEL
                         on:click=move |_| on_use_calculated.run(())
                     >
-                        {icons::icon(icons::LucideGlyph::RotateCcw, ICON_CLASS)}
+                        {icons::icon(icons::LucideGlyph::RotateCcw, icons::IconSize::Standard)}
                     </button>
                 </Tooltip>
             </div>
@@ -254,7 +253,7 @@ impl<Draft: Clone + Send + Sync + 'static> LineForm<Draft> {
                         aria-label=OVERRIDE_LABEL
                         on:click=move |_| on_override.run(())
                     >
-                        {icons::icon(icons::LucideGlyph::Pencil, ICON_CLASS)}
+                        {icons::icon(icons::LucideGlyph::Pencil, icons::IconSize::Standard)}
                     </button>
                 </Tooltip>
             </div>
@@ -533,7 +532,10 @@ where
                         on:mousedown=|event: MouseEvent| event.prevent_default()
                         on:click=move |_| mover.move_to_dialog()
                     >
-                        {icons::icon(icons::LucideGlyph::Ellipsis, "h-4 w-4 text-gray-500")}
+                        {icons::icon(
+                            icons::LucideGlyph::Ellipsis,
+                            icons::IconSize::Standard.with(icons::IconTone::Subdued),
+                        )}
                     </button>
                 </Tooltip>
             }
@@ -541,9 +543,12 @@ where
         let blocked = move || saving.get();
         let save_icon = move || {
             if saving.get() {
-                icons::spinner(ICON_CLASS)
+                icons::spinner(icons::IconSize::Standard)
             } else {
-                icons::icon(icons::LucideGlyph::Check, "h-4 w-4 text-accent-600")
+                icons::icon(
+                    icons::LucideGlyph::Check,
+                    icons::IconSize::Standard.with(icons::IconTone::Accent),
+                )
             }
         };
         view! {

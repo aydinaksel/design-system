@@ -700,7 +700,10 @@ pub fn Combobox(
                                         aria-label=clear_label
                                         on:click=move |_| clear_selection()
                                     >
-                                        {icons::icon(icons::LucideGlyph::X, "h-4 w-4")}
+                                        {icons::icon(
+                                            icons::LucideGlyph::X,
+                                            icons::IconSize::Standard,
+                                        )}
                                     </button>
                                 </Tooltip>
                             }
@@ -730,7 +733,9 @@ pub fn Combobox(
                             view! {
                                 <div class=format!(
                                     "flex items-center gap-2 {MESSAGE_CLASS}",
-                                )>{icons::spinner("h-4 w-4")} "Searching\u{2026}"</div>
+                                )>
+                                    {icons::spinner(icons::IconSize::Standard)} "Searching\u{2026}"
+                                </div>
                             }
                                 .into_any()
                         }

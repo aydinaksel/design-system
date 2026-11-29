@@ -293,7 +293,7 @@ pub fn OverflowMenu(entries: Vec<MenuEntry>) -> impl IntoView {
     menu(
         &icon_button_class(ButtonTone::Secondary, ButtonSize::Standard),
         Some("More Actions"),
-        icons::icon(icons::LucideGlyph::Ellipsis, "h-5 w-5"),
+        icons::icon(icons::LucideGlyph::Ellipsis, icons::IconSize::Large),
         entries,
     )
 }
@@ -306,7 +306,10 @@ pub fn OverflowMenu(entries: Vec<MenuEntry>) -> impl IntoView {
 pub fn DropdownMenu(label: &'static str, entries: Vec<MenuEntry>) -> impl IntoView {
     let content = view! {
         {label}
-        {icons::icon(icons::LucideGlyph::ChevronDown, "h-4 w-4 shrink-0 opacity-70")}
+        {icons::icon(
+            icons::LucideGlyph::ChevronDown,
+            icons::IconSize::Standard.with(icons::IconTone::Faded),
+        )}
     }
     .into_any();
     menu(
@@ -344,7 +347,10 @@ pub fn RowActions(
                     aria-label=more_label
                     on:click=move |_| on_more.run(())
                 >
-                    {icons::icon(icons::LucideGlyph::Ellipsis, "h-4 w-4 text-gray-500")}
+                    {icons::icon(
+                        icons::LucideGlyph::Ellipsis,
+                        icons::IconSize::Standard.with(icons::IconTone::Subdued),
+                    )}
                 </button>
             </Tooltip>
         }
@@ -358,7 +364,10 @@ pub fn RowActions(
                     aria-label=edit_label
                     on:click=move |_| on_edit.run(())
                 >
-                    {icons::icon(icons::LucideGlyph::Pencil, "h-4 w-4 text-gray-500")}
+                    {icons::icon(
+                        icons::LucideGlyph::Pencil,
+                        icons::IconSize::Standard.with(icons::IconTone::Subdued),
+                    )}
                 </button>
             </Tooltip>
         }
@@ -392,7 +401,10 @@ pub fn RowActions(
         menu(
             &compact_ghost,
             Some("More Actions"),
-            icons::icon(icons::LucideGlyph::Ellipsis, "h-4 w-4 text-gray-500"),
+            icons::icon(
+                icons::LucideGlyph::Ellipsis,
+                icons::IconSize::Standard.with(icons::IconTone::Subdued),
+            ),
             entries,
         )
     });

@@ -22,10 +22,13 @@ pub(crate) const LISTBOX_PANEL_GAP_PIXELS: u32 = 4;
 pub(crate) const LISTBOX_PANEL_ALIGNMENT: PanelAlignment = PanelAlignment::Start;
 const LIGHT_DISMISS: LightDismiss = LightDismiss::ClosesAndBlocksThePage;
 const DEFAULT_PLACEHOLDER: &str = "Select\u{2026}";
-pub(crate) const OPTION_CLASS: &str =
-    "flex cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-1.5 text-gray-700";
-pub(crate) const HIGHLIGHTED_OPTION_CLASS: &str =
-    "flex cursor-pointer select-none items-center gap-2 rounded-lg bg-gray-100 px-3 py-1.5 text-gray-900";
+pub(crate) const fn option_class(highlighted: bool) -> &'static str {
+    if highlighted {
+        "flex cursor-pointer select-none items-center gap-2 rounded-lg bg-gray-100 px-3 py-1.5 text-gray-900"
+    } else {
+        "flex cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-1.5 text-gray-700"
+    }
+}
 
 #[cfg(feature = "hydrate")]
 pub(crate) fn scroll_option_into_view(option_id: &str) {
@@ -238,7 +241,10 @@ pub fn Listbox(
                     }
                 }}
                 <span class="flex absolute inset-y-0 right-0 items-center pr-2.5 pointer-events-none">
-                    {icons::icon(icons::LucideGlyph::ChevronsUpDown, "h-4 w-4 text-gray-400")}
+                    {icons::icon(
+                        icons::LucideGlyph::ChevronsUpDown,
+                        icons::IconSize::Standard.with(icons::IconTone::Muted),
+                    )}
                 </span>
             </button>
             <div
@@ -278,13 +284,7 @@ pub fn Listbox(
                                             id=option_id(index)
                                             role="option"
                                             aria-selected=is_selected.to_string()
-                                            class=move || {
-                                                if highlighted.get() == Some(index) {
-                                                    HIGHLIGHTED_OPTION_CLASS
-                                                } else {
-                                                    OPTION_CLASS
-                                                }
-                                            }
+                                            class=move || option_class(highlighted.get() == Some(index))
                                             on:mousemove=move |_| {
                                                 if highlighted.get_untracked() != Some(index) {
                                                     highlighted.set(Some(index));

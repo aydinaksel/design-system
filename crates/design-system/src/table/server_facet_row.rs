@@ -148,7 +148,7 @@ fn facet_menu(query: UrlTableQuery, filtering: ServerFiltering, column: FacetCol
             }
             _ => view! {
                 <p class="flex gap-2 items-center py-2 px-3 text-xs text-gray-400">
-                    {icons::spinner("h-3.5 w-3.5")} "Loading Values\u{2026}"
+                    {icons::spinner(icons::IconSize::Small)} "Loading Values\u{2026}"
                 </p>
             }
             .into_any(),
