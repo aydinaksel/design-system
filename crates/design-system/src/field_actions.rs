@@ -8,6 +8,7 @@ use crate::tooltip::{Tooltip, TooltipAlign};
 const ACTION_TONE: ButtonTone = ButtonTone::Ghost;
 const ACTION_SIZE: ButtonSize = ButtonSize::Compact;
 
+#[derive(Clone)]
 enum FieldActionTarget {
     Link(String),
     Copy {
@@ -16,6 +17,7 @@ enum FieldActionTarget {
     },
 }
 
+#[derive(Clone)]
 pub struct FieldAction {
     label: &'static str,
     glyph: icons::LucideGlyph,

@@ -27,6 +27,7 @@ const TEXTAREA_MAXIMUM_HEIGHT_PIXELS: f64 = 320.0;
 const MENU_TRIGGER: &str = "[data-check-trigger]";
 const OUTCOME_POLL_MILLISECONDS: u64 = 50;
 const OUTCOME_TIMEOUT_MILLISECONDS: u64 = 5_000;
+const CHECK_TIMEOUT_SECONDS: u64 = 60;
 const MENU_PANEL: &str = "[data-check-panel]";
 const BACKDROP_CORNER_PIXELS: f64 = 10.0;
 const UNEVEN_QUANTITY: &str = "200";
@@ -1219,7 +1220,16 @@ async fn run_check(browser: Arc<Browser>, job: Job, base_url: String) -> Result<
     let session = Arc::new(PageSession::open(&browser, &url, check.viewport).await?);
     let outcome = match session.first_error() {
         Some(error) => Err(format!("the page failed to load: {error}")),
-        None => (check.run)(Arc::clone(&session)).await,
+        None => tokio::time::timeout(
+            std::time::Duration::from_secs(CHECK_TIMEOUT_SECONDS),
+            (check.run)(Arc::clone(&session)),
+        )
+        .await
+        .unwrap_or_else(|_elapsed| {
+            Err(format!(
+                "the check did not finish within {CHECK_TIMEOUT_SECONDS} seconds"
+            ))
+        }),
     };
     let console = session.first_error();
     if let Ok(session) = Arc::try_unwrap(session) {

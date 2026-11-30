@@ -87,6 +87,26 @@ from a separate dialog. A save that removes something asks first: pass
 `ask_before_saving` to `LineItems` or `RowEditingSetup`, as the stock count on
 `/editable-table` does.
 
+## Loading a Page
+
+Wrap whatever a page loads in `Loaded`, so every page loads and refreshes the
+same way. Hand it the loaded data and a `view` that receives it as a signal:
+
+- A load slower than 200ms fades in a small spinner, which stays at least
+  400ms once shown, so a fast load shows nothing and a slow one never
+  flickers.
+- Loading the same record again, as after a save, keeps the page on screen
+  and updates its values in place.
+- Opening another record fades the old one out until the new one arrives.
+  Pass `identity`, the record the page asks for, and `identity_of`, which
+  names the record a load returned.
+
+Build the page inside `view` from the signal rather than from a snapshot, so
+values change in place. A `FieldRow` whose text changes, and a `DataTable` cell
+whose value differs from its row's last render, then tint briefly and rise into
+place. Nothing moves on the first load, on opening another record, or for
+readers who ask for reduced motion. `/page-loading` shows all of it.
+
 ## Gallery
 
 ```sh

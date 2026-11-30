@@ -919,7 +919,7 @@ pub fn FieldRow(
     #[prop(into)] label: String,
     #[prop(optional, into)] help: Option<String>,
     #[prop(optional)] editor: Option<FieldEditor>,
-    #[prop(optional)] actions: Vec<FieldAction>,
+    #[prop(optional, into)] actions: Signal<Vec<FieldAction>>,
     children: Children,
 ) -> impl IntoView {
     let row: NodeRef<Div> = NodeRef::new();
@@ -1063,7 +1063,7 @@ pub fn FieldRow(
                         >
                             {children()}
                         </div>
-                        {field_actions_view(actions)}
+                        {move || field_actions_view(actions.get())}
                     </div>
                     {editor_view()}
                 </Provider>
