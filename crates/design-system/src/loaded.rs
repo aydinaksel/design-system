@@ -9,8 +9,6 @@ use crate::tone::Tone;
 pub type LoadedView<T> = Arc<dyn Fn(Signal<T>) -> AnyView + Send + Sync>;
 pub type IdentityOf<T> = Arc<dyn Fn(&T) -> String + Send + Sync>;
 
-const FILL_HEIGHT_CLASS: &str = "sm:flex sm:min-h-0 sm:flex-1 sm:flex-col";
-
 #[derive(Clone, Debug, PartialEq)]
 enum Arrival {
     Waiting,
@@ -106,7 +104,7 @@ where
         hold: Signal::derive(move || state.opening_another()),
     };
     let frame_class = if fill_height {
-        FILL_HEIGHT_CLASS
+        "sm:flex sm:min-h-0 sm:flex-1 sm:flex-col"
     } else {
         "min-h-[60vh]"
     };
