@@ -447,4 +447,8 @@ dialog[open]::backdrop {
   [data-change-style="text"] [data-value-changed] {
     animation: var(--animate-value-text);
   }
+
+  [data-change-style="text-rise"] [data-value-changed] {
+    animation: var(--animate-value-text), var(--animate-value-rise);
+  }
 }

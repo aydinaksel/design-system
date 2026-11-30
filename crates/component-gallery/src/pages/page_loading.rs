@@ -231,10 +231,11 @@ fn order_links(shown: Memo<u32>) -> AnyView {
         .into_any()
 }
 
-const CHANGE_STYLES: [(&str, &str); 3] = [
+const CHANGE_STYLES: [(&str, &str); 4] = [
     ("highlight", "Highlight"),
     ("rise", "Highlight and Rise"),
     ("text", "Text Colour"),
+    ("text-rise", "Text Colour and Rise"),
 ];
 
 fn change_style_chips(style: RwSignal<&'static str>) -> AnyView {
