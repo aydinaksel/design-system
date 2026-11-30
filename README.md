@@ -67,8 +67,8 @@ by what is being edited:
 
 | Editing | Use | Gallery |
 | --- | --- | --- |
-| One value on an existing table row | `CellEditor`, a popover on the cell | `/cell-editing` |
 | A row of values typed in sequence, such as document lines | `LineItems`, edited in place | `/line-items` |
+| Rows of a long, paged list, such as open purchase request lines | `ServerTable` with `editing`, edited in place | `/editable-table` |
 | A record with more fields than its table shows, such as a contact or an address | `FormDialog`, opened from the row | `/dialogs` |
 | The page's own header fields | `FieldSection` with `SectionEditing` | `/field-sections` |
 
@@ -82,10 +82,10 @@ line in its row, and More opens the whole line in a `FormDialog`, with the
 columns as labelled fields above the details. Both share the line's draft,
 checks and save, so a line half edited in its row moves to the dialog intact.
 
-Offer one way to edit a value: a cell with a `CellEditor` does not also get a
-row button that opens a dialog for the same field. A save that removes
-something asks first with a `ConfirmDialog`, as the container cell on
-`/cell-editing` does.
+Offer one way to edit a value: a field edited in its row is not also edited
+from a separate dialog. A save that removes something asks first: pass
+`ask_before_saving` to `LineItems` or `RowEditingSetup`, as the stock count on
+`/editable-table` does.
 
 ## Gallery
 

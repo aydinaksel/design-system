@@ -18,6 +18,7 @@ use crate::fieldset::FormErrors;
 use crate::form_dialog::FormDialog;
 use crate::icons;
 use crate::menu::RowActions;
+use crate::save_confirmation::ConfirmationQuestion;
 use crate::tooltip::Tooltip;
 
 use super::cell_value::Align;
@@ -373,6 +374,8 @@ fn issue_view<Draft: Send + Sync + 'static>(
 
 pub type FormCells<Draft> = Arc<dyn Fn(&LineForm<Draft>) -> Vec<LineCell> + Send + Sync>;
 pub type DraftCheck<Draft> = Arc<dyn Fn(&Draft) -> Vec<LineIssue<Draft>> + Send + Sync>;
+pub type SaveQuestion<Draft> =
+    Arc<dyn Fn(&Draft, &Draft) -> Option<ConfirmationQuestion> + Send + Sync>;
 pub type DraftOf<Row, Draft> = Arc<dyn Fn(&Row) -> Draft + Send + Sync>;
 pub type LineDetails<Draft> = Arc<dyn Fn(&LineForm<Draft>) -> AnyView + Send + Sync>;
 
@@ -413,6 +416,9 @@ struct LineEditor<Row: Send + Sync + 'static, Draft: Send + Sync + 'static> {
     on_save: Callback<(Option<String>, Draft, LineSave<Draft>)>,
     frozen_first_column: bool,
     open_line_blocks_form: Signal<bool>,
+    ask_before_saving: Option<SaveQuestion<Draft>>,
+    question: RwSignal<Option<ConfirmationQuestion>>,
+    asking: RwSignal<bool>,
 }
 
 impl<Row: Send + Sync + 'static, Draft: Send + Sync + 'static> Clone for LineEditor<Row, Draft> {
@@ -434,6 +440,9 @@ impl<Row: Send + Sync + 'static, Draft: Send + Sync + 'static> Clone for LineEdi
             form: Arc::clone(&self.form),
             on_save: self.on_save,
             open_line_blocks_form: self.open_line_blocks_form,
+            ask_before_saving: self.ask_before_saving.clone(),
+            question: self.question,
+            asking: self.asking,
             frozen_first_column: self.frozen_first_column,
         }
     }
@@ -506,6 +515,22 @@ where
             self.save_state.revealed.set(true);
             return;
         }
+        let question = self.ask_before_saving.as_ref().and_then(|ask| {
+            self.baseline.with_untracked(|saved| {
+                let saved = saved.as_ref()?;
+                self.draft.with_untracked(|edited| ask(saved, edited))
+            })
+        });
+        match question {
+            Some(question) => {
+                self.question.set(Some(question));
+                self.asking.set(true);
+            }
+            None => self.send(),
+        }
+    }
+
+    fn send(&self) {
         let key = match self.editing.get_untracked() {
             Some(EditTarget::Existing(key)) => Some(key),
             Some(EditTarget::New) => None,
@@ -704,8 +729,31 @@ where
                 tone=ButtonTone::Danger
                 on_confirm=on_discard
             />
+            {self.question_dialog()}
         }
         .into_any()
+    }
+
+    fn question_dialog(&self) -> impl Fn() -> Option<AnyView> + Send + Sync + 'static {
+        let question = self.question;
+        let asking = self.asking;
+        let sending_editor = self.clone();
+        move || {
+            let sending_editor = sending_editor.clone();
+            question.get().map(|question| {
+                view! {
+                    <ConfirmDialog
+                        open=asking
+                        title=question.title
+                        body=question.body
+                        confirm_label=question.confirm_label
+                        tone=question.tone
+                        on_confirm=Callback::new(move |()| sending_editor.send())
+                    />
+                }
+                .into_any()
+            })
+        }
     }
 
     fn adding_in_row(&self) -> Signal<bool> {
@@ -972,6 +1020,7 @@ struct EditorSetup<Row: Send + Sync + 'static, Draft: Send + Sync + 'static> {
     editable: Signal<bool>,
     details: Option<LineDetails<Draft>>,
     sticky_first_column: bool,
+    ask_before_saving: Option<SaveQuestion<Draft>>,
 }
 
 fn build_editor<Row, Draft>(
@@ -994,6 +1043,7 @@ where
         editable,
         details,
         sticky_first_column,
+        ask_before_saving,
     } = setup;
     let draft = RwSignal::new(initial_draft);
     let rejected: RwSignal<Vec<LineIssue<Draft>>> = RwSignal::new(Vec::new());
@@ -1041,6 +1091,9 @@ where
         on_save,
         frozen_first_column: sticky_first_column,
         open_line_blocks_form,
+        ask_before_saving,
+        question: RwSignal::new(None),
+        asking: RwSignal::new(false),
     };
     let actions = without_columns.actions_column(row_key, draft_of, rows, on_delete, editable);
     let columns: Arc<[Column<Row>]> = columns.into_iter().chain([actions]).collect();
@@ -1058,6 +1111,7 @@ pub struct RowEditingSetup<Row: Send + Sync + 'static, Draft: Send + Sync + 'sta
     pub on_save: Callback<(Option<String>, Draft, LineSave<Draft>)>,
     pub details: Option<LineDetails<Draft>>,
     pub editable: Signal<bool>,
+    pub ask_before_saving: Option<SaveQuestion<Draft>>,
 }
 
 pub(super) struct EditableRows<Row: Send + Sync + 'static> {
@@ -1101,6 +1155,7 @@ where
             on_save,
             details,
             editable,
+            ask_before_saving,
         } = setup;
         Self {
             build: Arc::new(move |columns, rows, sticky_first_column| {
@@ -1116,6 +1171,7 @@ where
                         editable,
                         details: details.clone(),
                         sticky_first_column,
+                        ask_before_saving: ask_before_saving.clone(),
                     },
                     columns,
                     rows,
@@ -1159,6 +1215,7 @@ pub fn LineItems<Row, Draft>(
     #[prop(optional)] search: Search,
     #[prop(optional, into)] search_placeholder: String,
     #[prop(optional)] details: Option<LineDetails<Draft>>,
+    #[prop(optional)] ask_before_saving: Option<SaveQuestion<Draft>>,
 ) -> impl IntoView
 where
     Row: Clone + Send + Sync + 'static,
@@ -1176,6 +1233,7 @@ where
             editable,
             details,
             sticky_first_column,
+            ask_before_saving,
         },
         columns,
         rows,

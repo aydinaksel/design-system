@@ -1,5 +1,4 @@
 mod calendar_view;
-mod cell_editor;
 mod cell_value;
 mod column;
 mod column_choices;
@@ -15,7 +14,6 @@ mod server_table;
 mod toolbar;
 mod url_query;
 
-pub use cell_editor::CellEditor;
 pub use cell_value::{Align, CellValue};
 pub use column::{Column, ColumnTotal, DefaultVisibility, PlainText};
 pub use column_choices::{
@@ -26,7 +24,7 @@ pub use email_table::{copy_rows_for_email, email_table_html};
 pub use layout::{Layout, ServerLayout};
 pub use line_items::{
     CalculatedField, DraftCheck, DraftOf, FormCells, LineCell, LineDetails, LineFix, LineForm,
-    LineIssue, LineItems, LineSave, RowEditing, RowEditingSetup,
+    LineIssue, LineItems, LineSave, RowEditing, RowEditingSetup, SaveQuestion,
 };
 pub use row_selection::RowSelection;
 pub use server_facet_panel::{facet_values_loader, FacetControls, ServerFacet};

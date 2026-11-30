@@ -31,9 +31,8 @@ const MENU_PANEL: &str = "[data-check-panel]";
 const BACKDROP_CORNER_PIXELS: f64 = 10.0;
 const UNEVEN_QUANTITY: &str = "200";
 const SAVE_SETTLE_MILLISECONDS: u64 = 800;
-const FIRST_CELL_TRIGGER: &str = "table button[aria-haspopup=dialog]";
-const FIRST_CELL_TEXT_SCRIPT: &str =
-    "document.querySelector('table button[aria-haspopup=dialog]').textContent.trim()";
+const STOCK_EDITOR_INPUT: &str = "tr[data-line-editor] input[inputmode=decimal]";
+const MARK_A_STOCKED_ROW_SCRIPT: &str = "(() => { const row = [...document.querySelectorAll('table tbody tr')].find((candidate) => { const cells = candidate.querySelectorAll('td'); return cells.length > 6 && cells[5].textContent.trim() !== '0'; }); if (!row) { return false; } row.setAttribute('data-check-row', ''); return true; })()";
 const BUTTON_ICON_PIXELS: f64 = 16.0;
 const LABELLED_ICON_OPACITY: &str = "0.7";
 const SAVE_WIDTHS_SCRIPT: &str = "(async () => { const save = [...document.querySelectorAll('main button')].find(button => button.textContent.trim() === 'Save'); const widths = [save.getBoundingClientRect().width]; save.click(); const started = performance.now(); while (performance.now() - started < 400) { await new Promise(resolve => requestAnimationFrame(resolve)); widths.push(save.getBoundingClientRect().width); } return widths; })()";
@@ -277,64 +276,6 @@ fn listbox_matches_its_trigger_and_choosing_closes_it(session: Arc<PageSession>)
         let placed = geometry(&session, MENU_TRIGGER, MENU_PANEL).await?;
         ensure(!placed.open, || {
             "the list stayed open after choosing".to_owned()
-        })
-    })
-}
-
-fn cell_editor_discards_on_click_away_and_saves_on_enter(
-    session: Arc<PageSession>,
-) -> RunningCheck {
-    Box::pin(async move {
-        let trigger = "table button[aria-haspopup=dialog]";
-        let original: String = value(
-            &session,
-            "document.querySelector('table button[aria-haspopup=dialog]').textContent.trim()",
-        )
-        .await?;
-        click(&session, trigger).await?;
-        replace_text(
-            &session,
-            "[role=dialog][popover]:popover-open input",
-            "DISCARDED1",
-        )
-        .await?;
-        click_at(&session, 5.0, 450.0).await?;
-        let after_click_away: String = value(
-            &session,
-            "document.querySelector('table button[aria-haspopup=dialog]').textContent.trim()",
-        )
-        .await?;
-        ensure(after_click_away == original, || {
-            format!("clicking away saved {after_click_away:?}")
-        })?;
-        click(&session, trigger).await?;
-        let edited = format!(
-            "{}{}",
-            original
-                .get(..original.len().saturating_sub(1))
-                .unwrap_or_default(),
-            if original.ends_with('4') { '5' } else { '4' }
-        );
-        replace_text(
-            &session,
-            "[role=dialog][popover]:popover-open input",
-            &edited,
-        )
-        .await?;
-        press_named(&session, "Enter").await?;
-        wait_until(
-            &session,
-            "!document.querySelector('[role=dialog][popover]:popover-open')",
-            "the editor to close after saving",
-        )
-        .await?;
-        let saved: String = value(
-            &session,
-            "document.querySelector('table button[aria-haspopup=dialog]').textContent.trim()",
-        )
-        .await?;
-        ensure(saved == edited, || {
-            format!("Enter saved {saved:?}, expected {edited:?}")
         })
     })
 }
@@ -912,29 +853,31 @@ fn buttons_style_their_icons(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
-async fn clear_the_first_cell(session: &PageSession) -> CheckOutcome {
-    let editor_open: bool = value(
-        session,
-        "!!document.querySelector('[role=dialog][popover]:popover-open input')",
-    )
-    .await?;
-    if !editor_open {
-        click(session, FIRST_CELL_TRIGGER).await?;
-    }
-    replace_text(session, "[role=dialog][popover]:popover-open input", "").await?;
+async fn ask_to_clear_the_stock(session: &PageSession) -> CheckOutcome {
+    replace_text(session, STOCK_EDITOR_INPUT, "0").await?;
     press_named(session, "Enter").await?;
     wait_until(
         session,
         "!!document.querySelector('dialog:modal')",
-        "the removal to ask first",
+        "clearing the stock to ask first",
     )
     .await
 }
 
-fn removal_asks_first_and_cancelling_reports_no_error(session: Arc<PageSession>) -> RunningCheck {
+fn removal_asks_first_and_cancelling_keeps_editing(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
-        let original: String = value(&session, FIRST_CELL_TEXT_SCRIPT).await?;
-        clear_the_first_cell(&session).await?;
+        let marked: bool = value(&session, MARK_A_STOCKED_ROW_SCRIPT).await?;
+        ensure(marked, || {
+            "no row on the page has stock to clear".to_owned()
+        })?;
+        click(&session, "[data-check-row] button[aria-label='Edit Line']").await?;
+        wait_until(
+            &session,
+            &format!("!!document.querySelector({STOCK_EDITOR_INPUT:?})"),
+            "the row to open for editing",
+        )
+        .await?;
+        ask_to_clear_the_stock(&session).await?;
         press_named(&session, "Escape").await?;
         wait_until(
             &session,
@@ -943,27 +886,25 @@ fn removal_asks_first_and_cancelling_reports_no_error(session: Arc<PageSession>)
         )
         .await?;
         tokio::time::sleep(std::time::Duration::from_millis(SAVE_SETTLE_MILLISECONDS)).await;
-        let unfinished: bool = value(
+        let still_editing: bool =
+            value(&session, "!!document.querySelector('tr[data-line-editor]')").await?;
+        ensure(still_editing, || {
+            "cancelling the question closed the row instead of leaving it open".to_owned()
+        })?;
+        let reported_error: bool = value(
             &session,
-            "document.body.textContent.includes('The save did not finish')",
+            "!!document.querySelector('tr[data-line-editor] ~ tr [role=alert], tr[data-line-editor] [role=alert]')",
         )
         .await?;
-        ensure(!unfinished, || {
-            "cancelling reported that the save did not finish".to_owned()
+        ensure(!reported_error, || {
+            "cancelling reported an error".to_owned()
         })?;
-        let kept: String = value(&session, FIRST_CELL_TEXT_SCRIPT).await?;
-        ensure(kept == original, || {
-            format!("cancelling changed the container to {kept:?}")
-        })?;
-        clear_the_first_cell(&session).await?;
+        ask_to_clear_the_stock(&session).await?;
         click(&session, "dialog:modal button:last-child").await?;
         wait_until(
             &session,
-            &format!(
-                "{FIRST_CELL_TEXT_SCRIPT} !== {}",
-                serde_json::to_string(&original).unwrap_or_default()
-            ),
-            "confirming to remove the container",
+            "!document.querySelector('tr[data-line-editor]')",
+            "confirming to save the cleared stock",
         )
         .await
     })
@@ -991,7 +932,7 @@ fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
-const CHECKS: [Check; 33] = [
+const CHECKS: [Check; 32] = [
     Check {
         name: "a menu opens below its trigger",
         path: "/menus",
@@ -1033,12 +974,6 @@ const CHECKS: [Check; 33] = [
         path: "/form-controls",
         viewport: DESKTOP,
         run: listbox_matches_its_trigger_and_choosing_closes_it,
-    },
-    Check {
-        name: "the cell editor discards on click away and saves on Enter",
-        path: "/cell-editing",
-        viewport: DESKTOP,
-        run: cell_editor_discards_on_click_away_and_saves_on_enter,
     },
     Check {
         name: "a dialog is modal and Escape returns focus",
@@ -1185,10 +1120,10 @@ const CHECKS: [Check; 33] = [
         run: buttons_style_their_icons,
     },
     Check {
-        name: "a removal asks first, and cancelling reports no error",
-        path: "/cell-editing",
+        name: "a removal asks first, and cancelling keeps the row open",
+        path: "/editable-table",
         viewport: DESKTOP,
-        run: removal_asks_first_and_cancelling_reports_no_error,
+        run: removal_asks_first_and_cancelling_keeps_editing,
     },
 ];
 

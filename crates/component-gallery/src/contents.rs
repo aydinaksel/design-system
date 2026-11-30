@@ -9,8 +9,8 @@ use crate::pages::files::FilesPage;
 use crate::pages::quick_filters::QuickFiltersPage;
 use crate::pages::tables::TablesPage;
 use crate::pages::{
-    actions, activity, cell_editing, content, detail_page, forms, line_items, new_document,
-    overlays, period_filter, popovers, row_selection,
+    actions, activity, content, detail_page, forms, line_items, new_document, overlays,
+    period_filter, popovers, row_selection,
 };
 
 #[derive(Clone, Copy)]
@@ -124,7 +124,7 @@ const OVERLAYS: [Entry; 3] = [
     },
 ];
 
-const FORMS: [Entry; 7] = [
+const FORMS: [Entry; 6] = [
     Entry {
         href: "/form-controls",
         title: "Form Controls",
@@ -166,13 +166,6 @@ const FORMS: [Entry; 7] = [
         summary: "A named period or custom dates for a report, kept in the URL.",
         glyph: LucideGlyph::CalendarRange,
         presentation: Presentation::Showcase(period_filter::period_filter),
-    },
-    Entry {
-        href: "/cell-editing",
-        title: "Cell Editing",
-        summary: "Table cells that edit in place.",
-        glyph: LucideGlyph::Pencil,
-        presentation: Presentation::Showcase(cell_editing::cell_editing),
     },
 ];
 

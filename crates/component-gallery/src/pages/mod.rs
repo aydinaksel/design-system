@@ -2,7 +2,6 @@ pub mod actions;
 pub mod activity;
 pub mod articles;
 pub mod business_charts;
-pub mod cell_editing;
 pub mod charts;
 pub mod client_side_table;
 pub mod component;

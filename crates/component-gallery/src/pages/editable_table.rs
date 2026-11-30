@@ -4,7 +4,7 @@ use design_system::table::{
     url_synced_table_query, Column, LineCell, LineForm, LineIssue, LineSave, Page, RowAttribute,
     RowEditing, RowEditingSetup, ServerTable, TableQuery,
 };
-use design_system::{Input, InputKind, Listbox, ListboxOption, PageHeader};
+use design_system::{ConfirmationQuestion, Input, InputKind, Listbox, ListboxOption, PageHeader};
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -112,6 +112,21 @@ pub async fn save_stone_edit(code: String, edit: StoneEdit) -> Result<(), Server
     Ok(())
 }
 
+fn ask_before_clearing_stock(
+    saved: &StoneEdit,
+    edited: &StoneEdit,
+) -> Option<ConfirmationQuestion> {
+    let clears_stock =
+        saved.on_hand().is_some_and(|quantity| quantity > 0.0) && edited.on_hand() == Some(0.0);
+    clears_stock.then(|| {
+        ConfirmationQuestion::destructive(
+            "Clear the Stock?",
+            "This stone will show nothing on hand.",
+            "Clear Stock",
+        )
+    })
+}
+
 fn finish_options() -> Vec<ListboxOption> {
     FINISH_CHOICES
         .iter()
@@ -187,6 +202,7 @@ pub fn EditableTablePage() -> impl IntoView {
         ),
         details: None,
         editable: Signal::stored(true),
+        ask_before_saving: Some(Arc::new(ask_before_clearing_stock)),
     }
     .into();
     view! {
