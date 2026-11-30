@@ -7,6 +7,7 @@ mod email_table;
 mod facet_row;
 mod layout;
 mod line_items;
+mod row_changes;
 mod row_selection;
 mod server_facet_panel;
 mod server_facet_row;

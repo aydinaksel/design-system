@@ -14,6 +14,7 @@ pub mod index;
 pub mod line_items;
 pub mod new_document;
 pub mod overlays;
+pub mod page_loading;
 pub mod period_filter;
 pub mod popovers;
 pub mod quick_filters;

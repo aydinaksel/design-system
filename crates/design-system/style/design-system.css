@@ -37,11 +37,21 @@
 
   --animate-fade-in: fade-in 180ms ease-out;
   --animate-field-saved: field-saved 1600ms ease-out;
+  --animate-value-changed: value-changed 1600ms ease-out;
   --animate-shimmer: shimmer 1.6s linear infinite;
 
   @keyframes field-saved {
     from {
       background-color: var(--color-accent-50);
+    }
+    to {
+      background-color: transparent;
+    }
+  }
+
+  @keyframes value-changed {
+    from {
+      background-color: var(--color-accent-100);
     }
     to {
       background-color: transparent;
@@ -408,4 +418,10 @@ dialog[open]::backdrop {
 
 @utility form-control {
   @apply block w-full rounded-lg border border-control-edge bg-surface px-3 py-[var(--control-padding-block,0.4375rem)] text-sm text-gray-900 shadow-sm transition-colors placeholder:text-gray-400 hover:border-control-edge-hover focus:border-focus focus:outline-none focus:ring-1 focus:ring-focus disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-50 disabled:text-gray-500 aria-[invalid=true]:border-red-400 aria-[invalid=true]:focus:border-red-500 aria-[invalid=true]:focus:ring-red-500;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-value-changed] {
+    animation: var(--animate-value-changed);
+  }
 }

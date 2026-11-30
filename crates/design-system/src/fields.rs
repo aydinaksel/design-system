@@ -1031,6 +1031,11 @@ pub fn FieldRow(
             }
         })
     };
+    let value_container: NodeRef<Div> = NodeRef::new();
+    crate::value_change::mark_text_changes(
+        value_container,
+        Signal::derive(move || state.get() != SectionState::Viewing),
+    );
     let label_view = field_label(label, &ids, help);
 
     view! {
@@ -1047,12 +1052,17 @@ pub fn FieldRow(
                             "flex items-center gap-3 @sm:justify-end"
                         }
                     }>
-                        <div class=move || {
-                            format!(
-                                "min-w-0 pb-1.5 pt-0.5 motion-safe:transition-opacity @sm:text-right {ALIGNED_WITH_CONTROL_TEXT_CLASS} {}",
-                                if read_only_while_editing() { "opacity-60" } else { "" },
-                            )
-                        }>{children()}</div>
+                        <div
+                            node_ref=value_container
+                            class=move || {
+                                format!(
+                                    "min-w-0 -mx-1 rounded-md px-1 pb-1.5 pt-0.5 motion-safe:transition-opacity @sm:text-right {ALIGNED_WITH_CONTROL_TEXT_CLASS} {}",
+                                    if read_only_while_editing() { "opacity-60" } else { "" },
+                                )
+                            }
+                        >
+                            {children()}
+                        </div>
                         {field_actions_view(actions)}
                     </div>
                     {editor_view()}

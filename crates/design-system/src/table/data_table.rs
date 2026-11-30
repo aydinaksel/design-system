@@ -26,6 +26,7 @@ use super::column::Column;
 use super::column_choices::ColumnChoices;
 use super::facet_row::FacetRow;
 use super::layout::{Layout, ServerFiltering, ServerRows};
+use super::row_changes::RowChangeTracker;
 use super::row_selection::RowSelection;
 use super::server_facet_row::{FacetColumn, ServerFacetRow};
 use super::toolbar::TableToolbar;
@@ -636,13 +637,17 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         .into_any()
     }
 
-    fn render_row(&self, row: &Row) -> AnyView {
+    fn render_row(&self, row: &Row, changes: Option<&RowChangeTracker<Row>>) -> AnyView {
         let Some(replacement) = self.row_replacement.clone() else {
-            return self.render_table_row(row);
+            return self.render_table_row(row, changes);
         };
         let state = self.clone();
         let row = row.clone();
-        (move || replacement(&row).unwrap_or_else(|| state.render_table_row(&row))).into_any()
+        let changes = changes.cloned();
+        (move || {
+            replacement(&row).unwrap_or_else(|| state.render_table_row(&row, changes.as_ref()))
+        })
+        .into_any()
     }
 
     fn keys_in_view(&self, selection: &RowSelection<Row>) -> Vec<String> {
@@ -685,14 +690,18 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
             .collect()
     }
 
-    fn row_cells(&self, row: &Row) -> AnyView {
+    fn row_cells(&self, row: &Row, changes: Option<&RowChangeTracker<Row>>) -> AnyView {
         let state = self.clone();
+        let changed_columns = changes
+            .map(|tracker| tracker.changed_columns(row))
+            .unwrap_or_default();
         let row = row.clone();
         (move || {
             state
                 .shown_columns()
                 .into_iter()
-                .map(|(_, column)| {
+                .map(|(index, column)| {
+                    let value_changed = changed_columns.contains(&index).then_some("");
                     let class = format!(
                         "h-table-row {} py-2.5 text-gray-700 {} truncate",
                         cell_padding_class(column),
@@ -700,7 +709,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                     );
                     let title = column.plain_text_of(&row);
                     view! {
-                        <td class=class title=title>
+                        <td class=class title=title data-value-changed=value_changed>
                             {(column.render)(&row)}
                         </td>
                     }
@@ -729,8 +738,8 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         }
     }
 
-    fn render_table_row(&self, row: &Row) -> AnyView {
-        let cells = self.row_cells(row);
+    fn render_table_row(&self, row: &Row, changes: Option<&RowChangeTracker<Row>>) -> AnyView {
+        let cells = self.row_cells(row, changes);
         let extra = self
             .row_class
             .as_ref()
@@ -852,18 +861,23 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                 state
                     .visible_rows()
                     .iter()
-                    .map(|row| state.render_row(row))
+                    .map(|row| state.render_row(row, None))
                     .collect_view()
             })
             .into_any();
         };
+        let changes = RowChangeTracker::new(
+            Arc::clone(&key_for_row),
+            Arc::clone(&self.columns),
+            self.rows,
+        );
         let each_state = self.clone();
         let key_state = self.clone();
         view! {
             <For
                 each=move || each_state.visible_rows()
                 key=move |row| key_state.row_identity(&key_for_row, row)
-                children=move |row: Row| state.render_row(&row)
+                children=move |row: Row| state.render_row(&row, Some(&changes))
             />
         }
         .into_any()

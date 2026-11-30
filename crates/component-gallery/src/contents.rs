@@ -6,6 +6,7 @@ use crate::pages::charts::ChartsPage;
 use crate::pages::client_side_table::ClientSideTablePage;
 use crate::pages::editable_table::EditableTablePage;
 use crate::pages::files::FilesPage;
+use crate::pages::page_loading::PageLoadingPage;
 use crate::pages::quick_filters::QuickFiltersPage;
 use crate::pages::tables::TablesPage;
 use crate::pages::{
@@ -51,6 +52,10 @@ fn client_side_table_page() -> AnyView {
 
 fn editable_table_page() -> AnyView {
     view! { <EditableTablePage /> }.into_any()
+}
+
+fn page_loading_page() -> AnyView {
+    view! { <PageLoadingPage /> }.into_any()
 }
 
 fn quick_filters_page() -> AnyView {
@@ -287,13 +292,20 @@ const CONTENT: [Entry; 7] = [
     },
 ];
 
-const PAGES: [Entry; 3] = [
+const PAGES: [Entry; 4] = [
     Entry {
         href: "/new-document",
         title: "New Document",
         summary: "A document's details and lines, created with one button.",
         glyph: LucideGlyph::FilePlus,
         presentation: Presentation::Page(new_document::new_document_page),
+    },
+    Entry {
+        href: "/page-loading",
+        title: "Page Loading",
+        summary: "A page that fades to a spinner while it loads and lights up only what changed.",
+        glyph: LucideGlyph::LoaderCircle,
+        presentation: Presentation::Page(page_loading_page),
     },
     Entry {
         href: "/detail-page",

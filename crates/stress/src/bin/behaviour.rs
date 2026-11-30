@@ -910,6 +910,78 @@ fn removal_asks_first_and_cancelling_keeps_editing(session: Arc<PageSession>) ->
     })
 }
 
+const CLICK_BUTTON_NAMED_SCRIPT: &str = "(name => { const button = [...document.querySelectorAll('main button')].find(candidate => candidate.textContent.trim() === name); if (button) { button.click(); } return !!button; })";
+const CHANGED_VALUES_SCRIPT: &str =
+    "[...document.querySelectorAll('main [data-value-changed]')].map(element => element.tagName)";
+const SPINNER_SHOWN_SCRIPT: &str =
+    "!!document.querySelector('main [role=status][aria-label=Loading].opacity-100')";
+
+async fn click_button_named(session: &PageSession, name: &str) -> Result<(), String> {
+    let clicked: bool = value(session, &format!("{CLICK_BUTTON_NAMED_SCRIPT}({name:?})")).await?;
+    ensure(clicked, || format!("no button is named {name}"))
+}
+
+fn only_changed_values_light_up(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        wait_until(
+            &session,
+            "!!document.querySelector('main tbody tr td')",
+            "the order to load",
+        )
+        .await?;
+        let before: Vec<String> = value(&session, CHANGED_VALUES_SCRIPT).await?;
+        ensure(before.is_empty(), || {
+            format!("{before:?} were marked before anything changed")
+        })?;
+        click_button_named(&session, "Change a Quantity").await?;
+        wait_until(
+            &session,
+            "document.querySelectorAll('main [data-value-changed]').length > 0",
+            "a changed value to light up",
+        )
+        .await?;
+        let marked: Vec<String> = value(&session, CHANGED_VALUES_SCRIPT).await?;
+        let cells = marked.iter().filter(|tag| tag.as_str() == "TD").count();
+        let fields = marked.iter().filter(|tag| tag.as_str() == "DIV").count();
+        ensure(cells == 2 && fields == 1, || {
+            format!("expected the line's quantity and total and the order total, marked {marked:?}")
+        })
+    })
+}
+
+fn opening_another_order_fades_to_the_spinner(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        wait_until(
+            &session,
+            "!!document.querySelector('main tbody tr td')",
+            "the order to load",
+        )
+        .await?;
+        click_button_named(&session, "Slow, 2s").await?;
+        let followed: bool = value(
+            &session,
+            "(link => { link?.click(); return !!link; })(document.querySelector('main a[href=\"?order=1003\"]'))",
+        )
+        .await?;
+        ensure(followed, || "no link opens order 1003".to_owned())?;
+        wait_until(&session, SPINNER_SHOWN_SCRIPT, "the spinner to fade in").await?;
+        let content_hidden: bool = value(
+            &session,
+            "!!document.querySelector('main [aria-busy=true]')",
+        )
+        .await?;
+        ensure(content_hidden, || {
+            "the old order stayed on screen while the next loaded".to_owned()
+        })?;
+        wait_until(
+            &session,
+            &format!("!({SPINNER_SHOWN_SCRIPT}) && document.querySelector('main dl')?.textContent.includes('Harbor Tile')"),
+            "the next order to replace the spinner",
+        )
+        .await
+    })
+}
+
 fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         let start: Vec<bool> = value(
@@ -932,7 +1004,7 @@ fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
-const CHECKS: [Check; 32] = [
+const CHECKS: [Check; 34] = [
     Check {
         name: "a menu opens below its trigger",
         path: "/menus",
@@ -1124,6 +1196,18 @@ const CHECKS: [Check; 32] = [
         path: "/editable-table",
         viewport: DESKTOP,
         run: removal_asks_first_and_cancelling_keeps_editing,
+    },
+    Check {
+        name: "only the values that changed light up",
+        path: "/page-loading?order=1002",
+        viewport: DESKTOP,
+        run: only_changed_values_light_up,
+    },
+    Check {
+        name: "opening another order fades to the spinner",
+        path: "/page-loading?order=1001",
+        viewport: DESKTOP,
+        run: opening_another_order_fades_to_the_spinner,
     },
 ];
 
