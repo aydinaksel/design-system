@@ -100,7 +100,7 @@ pub fn ServerTable<Row, LoadFn, LoadFuture, LoadError>(
     #[prop(optional)] reload: Option<RwSignal<u32>>,
     #[prop(optional)] layout: ServerLayout<Row>,
     #[prop(optional, into)] editing: Option<RowEditing<Row>>,
-    #[prop(optional)] selection: Option<RowSelection<Row>>,
+    #[prop(optional_no_strip, into)] selection: Option<RowSelection<Row>>,
 ) -> impl IntoView
 where
     Row: Clone + Send + Sync + Serialize + DeserializeOwned + 'static,
