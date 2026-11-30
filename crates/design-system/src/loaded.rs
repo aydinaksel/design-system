@@ -3,15 +3,12 @@ use std::sync::Arc;
 use leptos::prelude::*;
 
 use crate::alert::Alert;
-use crate::icons::{self, IconSize, IconTone};
 use crate::tone::Tone;
+use crate::waiting_spinner::{spinner_icon, WaitingSpinner, FADE_CLASS, LOADING_LABEL};
 
 pub type LoadedView<T> = Arc<dyn Fn(Signal<T>) -> AnyView + Send + Sync>;
 pub type IdentityOf<T> = Arc<dyn Fn(&T) -> String + Send + Sync>;
 
-const SPINNER_DELAY_MILLISECONDS: u64 = 200;
-const SPINNER_MINIMUM_MILLISECONDS: u64 = 400;
-const LOADING_LABEL: &str = "Loading";
 const FILL_HEIGHT_CLASS: &str = "sm:flex sm:min-h-0 sm:flex-1 sm:flex-col";
 
 #[derive(Clone, Debug, PartialEq)]
@@ -41,51 +38,6 @@ impl LoadingState {
 
     fn waiting(self) -> bool {
         !self.settled.get() || self.opening_another()
-    }
-}
-
-#[derive(Clone, Copy)]
-struct Spinner {
-    shown: RwSignal<bool>,
-    minimum_passed: RwSignal<bool>,
-}
-
-impl Spinner {
-    fn follow(waiting: Signal<bool>) -> Self {
-        let spinner = Self {
-            shown: RwSignal::new(false),
-            minimum_passed: RwSignal::new(true),
-        };
-        Effect::new(move |_| {
-            if waiting.get() {
-                spinner.show_after_delay(waiting);
-            }
-        });
-        Effect::new(move |_| {
-            if !waiting.get() && spinner.minimum_passed.get() {
-                spinner.shown.set(false);
-            }
-        });
-        spinner
-    }
-
-    fn show_after_delay(self, waiting: Signal<bool>) {
-        set_timeout(
-            move || {
-                if !waiting.try_get_untracked().unwrap_or(false) {
-                    return;
-                }
-                self.shown.set(true);
-                self.minimum_passed.set(false);
-                set_timeout(
-                    move || {
-                        let _ = self.minimum_passed.try_set(true);
-                    },
-                    std::time::Duration::from_millis(SPINNER_MINIMUM_MILLISECONDS),
-                );
-            },
-            std::time::Duration::from_millis(SPINNER_DELAY_MILLISECONDS),
-        );
     }
 }
 
@@ -153,11 +105,11 @@ where
         held_identity: RwSignal::new(None),
         identity,
     };
-    let spinner = Spinner::follow(Signal::derive(move || state.waiting()));
+    let spinner = WaitingSpinner::follow(Signal::derive(move || state.waiting()));
     let content_hidden = move || state.opening_another() || spinner.shown.get();
     let content_class = move || {
         format!(
-            "motion-safe:transition-opacity motion-safe:duration-200 {} {}",
+            "{FADE_CLASS} {} {}",
             if fill_height { FILL_HEIGHT_CLASS } else { "" },
             if content_hidden() {
                 "opacity-0"
@@ -173,8 +125,8 @@ where
     };
     let spinner_class = move || {
         format!(
-            "pointer-events-none absolute inset-x-0 top-0 flex justify-center pt-[30vh] motion-safe:transition-opacity motion-safe:duration-200 {}",
-            if spinner.shown.get() { "opacity-100" } else { "opacity-0" }
+            "pointer-events-none fixed inset-0 z-10 flex items-center justify-center {FADE_CLASS} {}",
+            spinner.opacity_class()
         )
     };
     view! {
@@ -185,7 +137,7 @@ where
                 </Transition>
             </div>
             <div class=spinner_class role="status" aria-label=LOADING_LABEL data-page-spinner="">
-                {icons::spinner(IconSize::Large.with(IconTone::Muted))}
+                {spinner_icon()}
             </div>
         </div>
     }

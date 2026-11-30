@@ -92,6 +92,7 @@ pub enum ComboboxDisplay {
     #[default]
     ValueAndLabel,
     Label,
+    Value,
 }
 
 impl ComboboxDisplay {
@@ -100,11 +101,12 @@ impl ComboboxDisplay {
             Self::ValueAndLabel => selection_display(value, label),
             Self::Label if value.is_empty() => String::new(),
             Self::Label => label.to_owned(),
+            Self::Value => value.to_owned(),
         }
     }
 
     fn shows_value(self) -> bool {
-        matches!(self, Self::ValueAndLabel)
+        matches!(self, Self::ValueAndLabel | Self::Value)
     }
 }
 
@@ -466,7 +468,7 @@ pub fn Combobox(
 
     let select = move |option: ComboboxOption| {
         mark_interacted(interacted);
-        query.set(option.display());
+        query.set(display.selection(&option.value, &option.label));
         selected_value.set(option.value);
         selected_label.set(option.label);
         results.set(Results::Idle);
@@ -916,6 +918,15 @@ mod tests {
             panic!("a grouped list answers without loading");
         };
         assert_eq!(grouped_options(&groups).len(), 4);
+    }
+
+    #[test]
+    fn value_display_shows_only_the_value_once_chosen() {
+        assert_eq!(
+            ComboboxDisplay::Value.selection("310-221", "Marmara Honed"),
+            "310-221"
+        );
+        assert!(ComboboxDisplay::Value.shows_value());
     }
 
     #[test]

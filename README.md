@@ -107,6 +107,10 @@ whose value differs from its row's last render, then tint briefly and rise into
 place. Nothing moves on the first load, on opening another record, or for
 readers who ask for reduced motion. `/page-loading` shows all of it.
 
+`LoadingState` and a table refreshing its rows use the same spinner: it fades
+in only after 200ms and stays at least 400ms, centred in the space it fills.
+`Loaded` centres its spinner on the page.
+
 ## Gallery
 
 ```sh

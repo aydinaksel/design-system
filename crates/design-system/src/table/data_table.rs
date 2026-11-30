@@ -19,6 +19,7 @@ use crate::search_highlight::highlight_search_matches;
 use crate::tabs::PageView;
 use crate::tooltip::Tooltip;
 use crate::view_transition::with_view_transition;
+use crate::waiting_spinner::{spinner_icon, WaitingSpinner, FADE_CLASS, LOADING_LABEL};
 
 use super::calendar_view::CalendarView;
 use super::cell_value::{Align, CellValue};
@@ -283,18 +284,21 @@ fn pending_setter_outside_server_rendering(
 }
 
 pub(super) fn refresh_cover(pending: Signal<bool>, shape_class: &'static str) -> AnyView {
+    let spinner = WaitingSpinner::follow(Signal::derive(move || is_pending(pending)));
     view! {
         <div
             role="status"
-            aria-label="Loading"
+            aria-label=LOADING_LABEL
+            aria-hidden=move || (!spinner.shown.get()).to_string()
             class=move || {
-                let visibility = if is_pending(pending) { "flex" } else { "hidden" };
+                let blocking = if spinner.shown.get() { "" } else { "pointer-events-none" };
                 format!(
-                    "absolute z-20 items-center justify-center bg-gray-50 {shape_class} {visibility}",
+                    "absolute z-20 flex items-center justify-center bg-gray-50/80 {shape_class} {FADE_CLASS} {} {blocking}",
+                    spinner.opacity_class(),
                 )
             }
         >
-            {icons::spinner(icons::IconSize::ExtraLarge.with(icons::IconTone::Muted))}
+            {spinner_icon()}
         </div>
     }
     .into_any()

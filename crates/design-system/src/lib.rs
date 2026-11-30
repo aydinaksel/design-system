@@ -75,6 +75,7 @@ pub mod totals_bar;
 pub mod typography;
 mod value_change;
 mod view_transition;
+mod waiting_spinner;
 
 pub use activity_feed::{people_summary, ActivityBody, ActivityEntry, ActivityFeed, ActivityKind};
 pub use activity_form::{ActivityDraft, ActivityFormDialog};
