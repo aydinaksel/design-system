@@ -17,6 +17,7 @@ use serde::de::DeserializeOwned;
 use tokio::task::JoinHandle;
 
 const PAGE_LOAD_TIMEOUT_MILLISECONDS: u64 = 15_000;
+const HYDRATION_WARNING: &str = "hydration mismatch";
 const HYDRATION_POLL_MILLISECONDS: u64 = 50;
 const NETWORK_QUIET_MILLISECONDS: u64 = 100;
 const SETTLE_POLL_MILLISECONDS: u64 = 20;
@@ -227,11 +228,17 @@ async fn log_console_errors(page: &Page, errors: ErrorLog) -> Result<JoinHandle<
         .map_err(|error| error.to_string())?;
     Ok(tokio::spawn(async move {
         while let Some(event) = events.next().await {
-            if event.r#type != ConsoleApiCalledType::Error {
-                continue;
+            let text = event
+                .args
+                .iter()
+                .map(remote_text)
+                .collect::<Vec<String>>()
+                .join(" ");
+            let warns_of_hydration_mismatch =
+                event.r#type == ConsoleApiCalledType::Warning && text.contains(HYDRATION_WARNING);
+            if event.r#type == ConsoleApiCalledType::Error || warns_of_hydration_mismatch {
+                record(&errors, format!("console error: {text}"));
             }
-            let text: Vec<String> = event.args.iter().map(remote_text).collect();
-            record(&errors, format!("console error: {}", text.join(" ")));
         }
     }))
 }

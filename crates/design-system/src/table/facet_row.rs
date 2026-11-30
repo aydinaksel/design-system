@@ -149,13 +149,15 @@ impl<Row: Clone + Send + Sync + 'static> FacetRow<Row> {
 
     fn facet_button(&self, index: usize) -> AnyView {
         let header = self.columns.get(index).map_or("", |column| column.header);
-        let counting = self.clone();
-        let values = ArcMemo::new(move |_| counting.counted_values(index));
         let badge_state = self.clone();
         let selected_badge = move || selected_count_badge(badge_state.selected_count(index));
         let trigger_state = self.clone();
         let menu_state = self.clone();
-        let menu = move || menu_state.menu(index, header, values.clone());
+        let menu = move || menu_state.menu(index, header);
+        let loaded_menu = move || {
+            let menu = menu.clone();
+            view! { <Transition fallback=|| ()>{menu}</Transition> }
+        };
         view! {
             <Popover>
                 <PopoverTrigger class=Signal::derive(move || {
@@ -164,19 +166,16 @@ impl<Row: Clone + Send + Sync + 'static> FacetRow<Row> {
                     {header} {selected_badge} {icons::contained(icons::LucideGlyph::ChevronDown)}
                 </PopoverTrigger>
                 <PopoverContent class=MENU_WIDTH_CLASS unpadded=true>
-                    {menu.clone()}
+                    {loaded_menu.clone()}
                 </PopoverContent>
             </Popover>
         }
         .into_any()
     }
 
-    fn menu(
-        &self,
-        index: usize,
-        header: &'static str,
-        values: ArcMemo<Vec<MultiSelectOption>>,
-    ) -> AnyView {
+    fn menu(&self, index: usize, header: &'static str) -> AnyView {
+        let counting = self.clone();
+        let values = ArcMemo::new(move |_| counting.counted_values(index));
         let selecting = self.clone();
         let selected = Signal::derive(move || selecting.selected_values(index));
         let toggling = self.clone();
