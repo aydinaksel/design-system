@@ -179,14 +179,17 @@ pub fn Switch(
     #[prop(into)] on_toggle: Callback<()>,
     #[prop(optional, into)] disabled: Signal<bool>,
     #[prop(optional, into)] label: Option<String>,
+    #[prop(optional)] label_hidden: bool,
 ) -> impl IntoView {
-    view! {
+    let spoken_label = label.clone().filter(|_| label_hidden);
+    let shown_label = label.filter(|_| !label_hidden);
+    let control = view! {
         <button
             type="button"
             role="switch"
             id=field_control_id()
             aria-describedby=field_description_id()
-            aria-label=label
+            aria-label=spoken_label
             aria-checked=move || checked.get().to_string()
             class="inline-flex relative items-center w-11 h-6 bg-gray-200 rounded-full transition-colors duration-200 ease-in-out cursor-pointer hover:bg-gray-300 focus-ring disabled:opacity-50 disabled:cursor-not-allowed group shrink-0 aria-checked:bg-accent-600 aria-checked:hover:bg-accent-700 motion-reduce:transition-none"
             prop:disabled=move || disabled.get()
@@ -197,6 +200,15 @@ pub fn Switch(
                 class="inline-block rounded-full shadow transition-transform duration-200 ease-in-out translate-x-1 pointer-events-none size-4 bg-surface group-aria-checked:translate-x-6 motion-reduce:transition-none"
             ></span>
         </button>
+    }
+    .into_any();
+    let Some(shown_label) = shown_label else {
+        return control;
+    };
+    view! {
+        <label class="inline-flex gap-3 items-center text-sm text-gray-900 cursor-pointer has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
+            {control} <span>{shown_label}</span>
+        </label>
     }
     .into_any()
 }

@@ -1,7 +1,7 @@
 use design_system::icons::LucideGlyph;
 use design_system::{
-    button_class, Button, ButtonGroup, ButtonSize, ButtonTone, DropdownMenu, FilterChip,
-    IconButton, Link, LinkButton, MenuEntry, MenuItem, OverflowMenu,
+    button_class, BrandLink, BrandNavigation, Button, ButtonGroup, ButtonSize, ButtonTone,
+    DropdownMenu, FilterChip, IconButton, Link, LinkButton, MenuEntry, MenuItem, OverflowMenu,
 };
 use leptos::prelude::*;
 
@@ -186,11 +186,20 @@ pub(crate) fn menus() -> AnyView {
                 .into(),
         ]
     };
+    let brand_links = Signal::stored(vec![
+        BrandLink::new("Menus", "/menus"),
+        BrandLink::new("Tables", "/tables"),
+        BrandLink::new("Line Items", "/line-items"),
+    ]);
     view! {
         <div class="flex flex-wrap gap-6 items-center">
             <DropdownMenu label="Actions" entries=entries() />
             <OverflowMenu entries=entries() />
             <span class="text-sm text-gray-500">{move || last_action.get()}</span>
+        </div>
+        <div class="overflow-hidden mt-8 rounded-xl border border-edge">
+            <p class="py-2 px-4 text-label">"Brand Navigation"</p>
+            <BrandNavigation links=brand_links />
         </div>
     }
     .into_any()

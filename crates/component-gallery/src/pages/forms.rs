@@ -290,19 +290,17 @@ pub(crate) fn field_sections() -> AnyView {
         });
     });
     view! {
-        <div class="flex gap-3 items-center mb-4 text-sm text-gray-700">
+        <div class="flex gap-6 items-center mb-4">
             <Switch
                 checked=save_fails
                 on_toggle=Callback::new(move |()| save_fails.update(|fails| *fails = !*fails))
                 label="Make the Next Save Fail"
             />
-            "Make the Next Save Fail"
             <Switch
                 checked=loading
                 on_toggle=Callback::new(move |()| loading.update(|loading| *loading = !*loading))
                 label="Show Loading"
             />
-            "Show Loading"
         </div>
         <FieldGrid>
             <FieldSection title="Classification" editing=classification_editing loading=loading>
@@ -634,14 +632,11 @@ pub(crate) fn form_controls() -> AnyView {
             {labelled(
                 "Switch",
                 view! {
-                    <div class="flex gap-3 items-center text-sm text-gray-700">
-                        <Switch
-                            checked=active
-                            on_toggle=Callback::new(move |()| active.update(|on| *on = !*on))
-                            label="Active"
-                        />
-                        {move || if active.get() { "Active" } else { "Inactive" }}
-                    </div>
+                    <Switch
+                        checked=active
+                        on_toggle=Callback::new(move |()| active.update(|on| *on = !*on))
+                        label="Active"
+                    />
                 }
                     .into_any(),
             )} {checkbox_demos()}

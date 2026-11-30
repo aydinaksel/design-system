@@ -127,7 +127,7 @@ pub use form_dialog::FormDialog;
 pub use form_section::{FormRow, FormSection};
 pub use gallery::{GalleryImage, ImageGallery, ImageGrid};
 pub use icons::loading_indicator;
-pub use layout::{Layout, PAGE_WIDTH_CLASS};
+pub use layout::{BrandLink, BrandNavigation, Layout, PAGE_WIDTH_CLASS};
 pub use link::{Link, LINK_CLASS};
 pub use link_card::{LinkCard, LinkCardGrid};
 pub use list_page::ListPage;

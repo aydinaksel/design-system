@@ -81,10 +81,9 @@ pub fn CheckboxGroup(
             .into_iter()
             .enumerate()
             .map(|(index, option)| {
-                let description_id = option
-                    .description
-                    .as_ref()
-                    .map(|_| format!("checkbox-group-{group_number}-option-{index}-description"));
+                let description_id =
+                    format!("checkbox-group-{group_number}-option-{index}-description");
+                let described_by = option.description.as_ref().map(|_| description_id.clone());
                 let checked_value = option.value.clone();
                 let toggled_value = option.value;
                 let option_disabled = option.disabled;
@@ -92,13 +91,14 @@ pub fn CheckboxGroup(
                     Signal::derive(move || selected.with(|chosen| chosen.contains(&checked_value))),
                     Callback::new(move |()| on_toggle.run(toggled_value.clone())),
                     Signal::derive(move || disabled.get() || option_disabled),
-                    description_id.clone(),
+                    Signal::stored(described_by),
+                    None,
                 );
                 labelled_checkbox(
                     control,
                     CheckboxText {
                         label: option.label,
-                        description: option.description,
+                        description: Signal::stored(option.description),
                         description_id,
                     },
                 )

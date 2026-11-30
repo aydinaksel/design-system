@@ -1,6 +1,7 @@
 use lepticons::{Icon, LucideGlyph};
 use leptos::prelude::*;
 
+use crate::controls::{field_control_id, field_description_id};
 use crate::element_key::ElementKey;
 
 const TICK_STROKE_WIDTH: &str = "3.5";
@@ -84,13 +85,16 @@ pub(crate) fn checkbox_input(
     checked: Signal<bool>,
     on_toggle: Callback<()>,
     disabled: Signal<bool>,
-    described_by: Option<String>,
+    described_by: Signal<Option<String>>,
+    spoken_label: Option<String>,
 ) -> AnyView {
     view! {
         <span class="inline-flex relative justify-center items-center size-4 shrink-0">
             <input
                 type="checkbox"
-                aria-describedby=described_by
+                id=field_control_id()
+                aria-label=spoken_label
+                aria-describedby=move || described_by.get().or_else(field_description_id)
                 class="rounded border transition-colors appearance-none cursor-pointer focus-ring disabled:bg-gray-100 disabled:border-gray-200 disabled:cursor-not-allowed peer size-4 border-control-edge bg-surface checked:border-accent-600 checked:bg-accent-600 checked:hover:border-accent-700 checked:hover:bg-accent-700 hover:border-control-edge-hover disabled:checked:border-control-edge disabled:checked:bg-gray-300"
                 prop:checked=move || checked.get()
                 prop:disabled=move || disabled.get()
@@ -108,18 +112,22 @@ pub(crate) fn checkbox_input(
 
 pub(crate) struct CheckboxText {
     pub(crate) label: String,
-    pub(crate) description: Option<String>,
-    pub(crate) description_id: Option<String>,
+    pub(crate) description: Signal<Option<String>>,
+    pub(crate) description_id: String,
 }
 
 pub(crate) fn labelled_checkbox(control: AnyView, text: CheckboxText) -> AnyView {
-    let description = text.description.map(|description| {
-        view! {
-            <span id=text.description_id class="block text-xs text-gray-500">
-                {description}
-            </span>
-        }
-    });
+    let description_id = text.description_id;
+    let shown_description = text.description;
+    let description = move || {
+        shown_description.get().map(|description| {
+            view! {
+                <span id=description_id.clone() class="block text-xs text-gray-500">
+                    {description}
+                </span>
+            }
+        })
+    };
     view! {
         <label class="flex gap-3 items-start cursor-pointer has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
             <span class="flex pt-0.5">{control}</span>
@@ -142,20 +150,29 @@ pub fn Checkbox(
     #[prop(into)] on_toggle: Callback<()>,
     #[prop(optional, into)] disabled: Signal<bool>,
     #[prop(optional, into)] label: Option<String>,
-    #[prop(optional, into)] description: Option<String>,
+    #[prop(optional)] label_hidden: bool,
+    #[prop(optional, into)] description: MaybeProp<String>,
 ) -> impl IntoView {
-    let Some(label) = label else {
-        return checkbox_input(checked, on_toggle, disabled, None);
+    let shown_label = label.clone().filter(|_| !label_hidden);
+    let Some(shown_label) = shown_label else {
+        return checkbox_input(checked, on_toggle, disabled, Signal::default(), label);
     };
-    let description_id = description
-        .as_ref()
-        .map(|_| format!("checkbox-{}-description", ElementKey::next()));
-    let control = checkbox_input(checked, on_toggle, disabled, description_id.clone());
+    let description_id = format!("checkbox-{}-description", ElementKey::next());
+    let shown_description = Signal::derive(move || description.get());
+    let described_by = {
+        let description_id = description_id.clone();
+        Signal::derive(move || {
+            shown_description
+                .with(Option::is_some)
+                .then(|| description_id.clone())
+        })
+    };
+    let control = checkbox_input(checked, on_toggle, disabled, described_by, None);
     labelled_checkbox(
         control,
         CheckboxText {
-            label,
-            description,
+            label: shown_label,
+            description: shown_description,
             description_id,
         },
     )

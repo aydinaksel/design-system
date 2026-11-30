@@ -92,7 +92,7 @@ pub fn QuickFiltersPage() -> impl IntoView {
     view! {
         <main class="py-8 px-6 mx-auto max-w-screen-2xl">
             <PageHeader title="Quick Filters" />
-            <div class="flex gap-3 items-center mb-4 text-sm text-gray-700">
+            <div class="mb-4">
                 <Switch
                     checked=loads_fail
                     on_toggle=Callback::new(move |()| {
@@ -101,7 +101,6 @@ pub fn QuickFiltersPage() -> impl IntoView {
                     })
                     label="Make Loading Fail"
                 />
-                "Make Loading Fail"
             </div>
             <ServerTable
                 columns=stone_columns()
