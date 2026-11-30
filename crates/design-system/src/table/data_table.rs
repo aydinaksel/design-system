@@ -2,6 +2,7 @@ use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
+use leptos::context::Provider;
 use leptos::prelude::*;
 use leptos_router::hooks::use_navigate;
 use leptos_router::NavigateOptions;
@@ -33,6 +34,9 @@ use table_query::TableQuery;
 
 pub type RowAttribute<Row> = Arc<dyn Fn(&Row) -> String + Send + Sync>;
 pub type RowView<Row> = Arc<dyn Fn(&Row) -> AnyView + Send + Sync>;
+#[derive(Clone, Copy)]
+pub(super) struct ShownColumns(pub(super) Signal<Vec<usize>>);
+
 pub type RowReplacement<Row> = Arc<dyn Fn(&Row) -> Option<AnyView> + Send + Sync>;
 pub(super) type TableRows<Row> = Signal<Option<Result<Vec<Row>, String>>>;
 pub(super) type ClientColumnFilters = HashMap<usize, HashSet<String>>;
@@ -1264,6 +1268,16 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
             fitted_class(BODY_MAX_HEIGHT_CLASS, self.fill_height)
         );
         let selectable_marker = self.selection.is_some().then_some("");
+        let data_rows = self.data_rows(row_key);
+        let trailing = trailing_rows.map(|rows| move || rows.run());
+        let shown_state = self.clone();
+        let shown_columns = Signal::derive(move || {
+            shown_state
+                .shown_columns()
+                .into_iter()
+                .map(|(index, _)| index)
+                .collect()
+        });
         highlight_search_matches(self.rows_body, self.answered_search());
         view! {
             <div class=frame_class style=frame_style>
@@ -1284,8 +1298,9 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                             class="divide-y divide-divider"
                             aria-busy=move || is_pending(pending).to_string()
                         >
-                            {self.data_rows(row_key)}
-                            {trailing_rows.map(|rows| move || rows.run())}
+                            <Provider value=ShownColumns(
+                                shown_columns,
+                            )>{data_rows} {trailing}</Provider>
                         </tbody>
                         {self.footer()}
                     </table>

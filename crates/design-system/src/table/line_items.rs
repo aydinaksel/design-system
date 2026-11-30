@@ -22,7 +22,7 @@ use crate::tooltip::Tooltip;
 
 use super::cell_value::Align;
 use super::column::Column;
-use super::data_table::{DataTable, RowAttribute, RowReplacement, Search};
+use super::data_table::{DataTable, RowAttribute, RowReplacement, Search, ShownColumns};
 
 const ACTIONS_KEY: &str = "actions";
 const ISSUES_TINT_CLASS: &str =
@@ -371,9 +371,9 @@ fn issue_view<Draft: Send + Sync + 'static>(
     .into_any()
 }
 
-type FormCells<Draft> = Arc<dyn Fn(&LineForm<Draft>) -> Vec<LineCell> + Send + Sync>;
-type DraftCheck<Draft> = Arc<dyn Fn(&Draft) -> Vec<LineIssue<Draft>> + Send + Sync>;
-type DraftOf<Row, Draft> = Arc<dyn Fn(&Row) -> Draft + Send + Sync>;
+pub type FormCells<Draft> = Arc<dyn Fn(&LineForm<Draft>) -> Vec<LineCell> + Send + Sync>;
+pub type DraftCheck<Draft> = Arc<dyn Fn(&Draft) -> Vec<LineIssue<Draft>> + Send + Sync>;
+pub type DraftOf<Row, Draft> = Arc<dyn Fn(&Row) -> Draft + Send + Sync>;
 pub type LineDetails<Draft> = Arc<dyn Fn(&LineForm<Draft>) -> AnyView + Send + Sync>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -412,6 +412,7 @@ struct LineEditor<Row: Send + Sync + 'static, Draft: Send + Sync + 'static> {
     form: FormCells<Draft>,
     on_save: Callback<(Option<String>, Draft, LineSave<Draft>)>,
     frozen_first_column: bool,
+    open_line_blocks_form: Signal<bool>,
 }
 
 impl<Row: Send + Sync + 'static, Draft: Send + Sync + 'static> Clone for LineEditor<Row, Draft> {
@@ -432,6 +433,7 @@ impl<Row: Send + Sync + 'static, Draft: Send + Sync + 'static> Clone for LineEdi
             calculated_keys: self.calculated_keys,
             form: Arc::clone(&self.form),
             on_save: self.on_save,
+            open_line_blocks_form: self.open_line_blocks_form,
             frozen_first_column: self.frozen_first_column,
         }
     }
@@ -626,9 +628,12 @@ where
     fn editing_cells(&self, saved: Option<&Row>) -> AnyView {
         let form = self.line_form();
         let mut cells = (self.form)(&form);
+        let shown = use_context::<ShownColumns>().map(|shown| shown.0.get_untracked());
         self.columns
             .iter()
-            .map(|column| self.editing_cell(column, &mut cells, saved))
+            .enumerate()
+            .filter(|(index, _)| shown.as_ref().is_none_or(|shown| shown.contains(index)))
+            .map(|(_, column)| self.editing_cell(column, &mut cells, saved))
             .collect_view()
             .into_any()
     }
@@ -683,6 +688,24 @@ where
             .set_value(Some(Callback::new(move |()| {
                 editor.start(EditTarget::New, new_draft(), EditPlace::Row);
             })));
+    }
+
+    fn overlays(&self, new_line_title: String) -> AnyView {
+        let line_dialog = self.dialog_slot(new_line_title);
+        let discarding_editor = self.clone();
+        let on_discard = Callback::new(move |()| discarding_editor.discard_and_switch());
+        view! {
+            {line_dialog}
+            <ConfirmDialog
+                open=self.confirming
+                title=DISCARD_TITLE
+                body=DISCARD_QUESTION
+                confirm_label=DISCARD_LABEL
+                tone=ButtonTone::Danger
+                on_confirm=on_discard
+            />
+        }
+        .into_any()
     }
 
     fn adding_in_row(&self) -> Signal<bool> {
@@ -938,40 +961,41 @@ where
     }
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "a component's props are its arguments; each one is a separate concern of the line table"
-)]
-#[component]
-pub fn LineItems<Row, Draft>(
-    #[prop(into)] rows: Signal<Option<Result<Vec<Row>, String>>>,
-    columns: Vec<Column<Row>>,
+struct EditorSetup<Row: Send + Sync + 'static, Draft: Send + Sync + 'static> {
+    initial_draft: Draft,
     row_key: RowAttribute<Row>,
     draft_of: DraftOf<Row, Draft>,
-    new_draft: Arc<dyn Fn() -> Draft + Send + Sync>,
     form: FormCells<Draft>,
     check: DraftCheck<Draft>,
-    #[prop(into)] on_save: Callback<(Option<String>, Draft, LineSave<Draft>)>,
-    #[prop(optional, into)] on_delete: Option<Callback<String>>,
-    #[prop(into, default = Signal::stored(true))] editable: Signal<bool>,
-    #[prop(optional, into)] locked_message: Option<String>,
-    #[prop(into, default = "Add Line".to_owned())] add_label: String,
-    /// For the lines of a document that is already posted: each line can be
-    /// edited but none can be added.
-    #[prop(optional)]
-    existing_lines_only: bool,
-    #[prop(optional)] opens_next_line: bool,
-    #[prop(optional, into)] empty_message: Signal<String>,
-    #[prop(optional)] sticky_first_column: bool,
-    #[prop(optional)] search: Search,
-    #[prop(optional, into)] search_placeholder: String,
-    #[prop(optional)] details: Option<LineDetails<Draft>>,
-) -> impl IntoView
+    on_save: Callback<(Option<String>, Draft, LineSave<Draft>)>,
+    on_delete: Option<Callback<String>>,
+    editable: Signal<bool>,
+    details: Option<LineDetails<Draft>>,
+    sticky_first_column: bool,
+}
+
+fn build_editor<Row, Draft>(
+    setup: EditorSetup<Row, Draft>,
+    columns: Vec<Column<Row>>,
+    rows: Signal<Option<Result<Vec<Row>, String>>>,
+) -> LineEditor<Row, Draft>
 where
     Row: Clone + Send + Sync + 'static,
     Draft: Clone + PartialEq + Send + Sync + 'static,
 {
-    let draft = RwSignal::new(new_draft());
+    let EditorSetup {
+        initial_draft,
+        row_key,
+        draft_of,
+        form,
+        check,
+        on_save,
+        on_delete,
+        editable,
+        details,
+        sticky_first_column,
+    } = setup;
+    let draft = RwSignal::new(initial_draft);
     let rejected: RwSignal<Vec<LineIssue<Draft>>> = RwSignal::new(Vec::new());
     let save_state = LineSave {
         editing: RwSignal::new(None),
@@ -1016,21 +1040,151 @@ where
         form,
         on_save,
         frozen_first_column: sticky_first_column,
+        open_line_blocks_form,
     };
-    let actions =
-        without_columns.actions_column(Arc::clone(&row_key), draft_of, rows, on_delete, editable);
+    let actions = without_columns.actions_column(row_key, draft_of, rows, on_delete, editable);
     let columns: Arc<[Column<Row>]> = columns.into_iter().chain([actions]).collect();
-    let editor = LineEditor {
-        columns: Arc::clone(&columns),
+    LineEditor {
+        columns,
         ..without_columns
-    };
+    }
+}
+
+pub struct RowEditingSetup<Row: Send + Sync + 'static, Draft: Send + Sync + 'static> {
+    pub row_key: RowAttribute<Row>,
+    pub draft_of: DraftOf<Row, Draft>,
+    pub form: FormCells<Draft>,
+    pub check: DraftCheck<Draft>,
+    pub on_save: Callback<(Option<String>, Draft, LineSave<Draft>)>,
+    pub details: Option<LineDetails<Draft>>,
+    pub editable: Signal<bool>,
+}
+
+pub(super) struct EditableRows<Row: Send + Sync + 'static> {
+    pub(super) columns: Vec<Column<Row>>,
+    pub(super) row_replacement: RowReplacement<Row>,
+    pub(super) overlays: AnyView,
+}
+
+type BuildEditableRows<Row> = Arc<
+    dyn Fn(Vec<Column<Row>>, Signal<Option<Result<Vec<Row>, String>>>, bool) -> EditableRows<Row>
+        + Send
+        + Sync,
+>;
+
+pub struct RowEditing<Row: Send + Sync + 'static> {
+    build: BuildEditableRows<Row>,
+}
+
+impl<Row: Send + Sync + 'static> RowEditing<Row> {
+    pub(super) fn editable_rows(
+        &self,
+        columns: Vec<Column<Row>>,
+        rows: Signal<Option<Result<Vec<Row>, String>>>,
+        sticky_first_column: bool,
+    ) -> EditableRows<Row> {
+        (self.build)(columns, rows, sticky_first_column)
+    }
+}
+
+impl<Row, Draft> From<RowEditingSetup<Row, Draft>> for RowEditing<Row>
+where
+    Row: Clone + Send + Sync + 'static,
+    Draft: Clone + Default + PartialEq + Send + Sync + 'static,
+{
+    fn from(setup: RowEditingSetup<Row, Draft>) -> Self {
+        let RowEditingSetup {
+            row_key,
+            draft_of,
+            form,
+            check,
+            on_save,
+            details,
+            editable,
+        } = setup;
+        Self {
+            build: Arc::new(move |columns, rows, sticky_first_column| {
+                let editor = build_editor(
+                    EditorSetup {
+                        initial_draft: Draft::default(),
+                        row_key: Arc::clone(&row_key),
+                        draft_of: Arc::clone(&draft_of),
+                        form: Arc::clone(&form),
+                        check: Arc::clone(&check),
+                        on_save,
+                        on_delete: None,
+                        editable,
+                        details: details.clone(),
+                        sticky_first_column,
+                    },
+                    columns,
+                    rows,
+                );
+                let (row_replacement, _) = editor.row_slots(Arc::clone(&row_key));
+                EditableRows {
+                    columns: editor.columns.to_vec(),
+                    row_replacement,
+                    overlays: editor.overlays(String::new()),
+                }
+            }),
+        }
+    }
+}
+
+#[expect(
+    clippy::too_many_arguments,
+    reason = "a component's props are its arguments; each one is a separate concern of the line table"
+)]
+#[component]
+pub fn LineItems<Row, Draft>(
+    #[prop(into)] rows: Signal<Option<Result<Vec<Row>, String>>>,
+    columns: Vec<Column<Row>>,
+    row_key: RowAttribute<Row>,
+    draft_of: DraftOf<Row, Draft>,
+    new_draft: Arc<dyn Fn() -> Draft + Send + Sync>,
+    form: FormCells<Draft>,
+    check: DraftCheck<Draft>,
+    #[prop(into)] on_save: Callback<(Option<String>, Draft, LineSave<Draft>)>,
+    #[prop(optional, into)] on_delete: Option<Callback<String>>,
+    #[prop(into, default = Signal::stored(true))] editable: Signal<bool>,
+    #[prop(optional, into)] locked_message: Option<String>,
+    #[prop(into, default = "Add Line".to_owned())] add_label: String,
+    /// For the lines of a document that is already posted: each line can be
+    /// edited but none can be added.
+    #[prop(optional)]
+    existing_lines_only: bool,
+    #[prop(optional)] opens_next_line: bool,
+    #[prop(optional, into)] empty_message: Signal<String>,
+    #[prop(optional)] sticky_first_column: bool,
+    #[prop(optional)] search: Search,
+    #[prop(optional, into)] search_placeholder: String,
+    #[prop(optional)] details: Option<LineDetails<Draft>>,
+) -> impl IntoView
+where
+    Row: Clone + Send + Sync + 'static,
+    Draft: Clone + PartialEq + Send + Sync + 'static,
+{
+    let editor = build_editor(
+        EditorSetup {
+            initial_draft: new_draft(),
+            row_key: Arc::clone(&row_key),
+            draft_of,
+            form,
+            check,
+            on_save,
+            on_delete,
+            editable,
+            details,
+            sticky_first_column,
+        },
+        columns,
+        rows,
+    );
+    let columns = Arc::clone(&editor.columns);
+    let open_line_blocks_form = editor.open_line_blocks_form;
 
     let (row_replacement, trailing_rows) = editor.row_slots(Arc::clone(&row_key));
-    let line_dialog = editor.dialog_slot(add_label.clone());
-
-    let confirming = editor.confirming;
-    let discarding_editor = editor.clone();
-    let on_discard = Callback::new(move |()| discarding_editor.discard_and_switch());
+    let overlays = editor.overlays(add_label.clone());
     if opens_next_line {
         editor.open_next_line_after_saving(Arc::clone(&new_draft));
     }
@@ -1054,15 +1208,7 @@ where
                 search_placeholder=search_placeholder
             />
             <div class="flex gap-3 items-center mt-3 empty:hidden">{add_button} {notes}</div>
-            {line_dialog}
-            <ConfirmDialog
-                open=confirming
-                title=DISCARD_TITLE
-                body=DISCARD_QUESTION
-                confirm_label=DISCARD_LABEL
-                tone=ButtonTone::Danger
-                on_confirm=on_discard
-            />
+            {overlays}
         </div>
     }
     .into_any()

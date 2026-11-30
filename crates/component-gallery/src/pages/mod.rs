@@ -8,6 +8,7 @@ pub mod client_side_table;
 pub mod component;
 pub mod content;
 pub mod detail_page;
+pub mod editable_table;
 pub mod files;
 pub mod forms;
 pub mod index;

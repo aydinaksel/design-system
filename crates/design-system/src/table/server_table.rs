@@ -7,8 +7,9 @@ use table_query::Page;
 
 use super::calendar_view::month_query;
 use super::column::Column;
-use super::data_table::{DataTable, RowAttribute, Search};
+use super::data_table::{DataTable, RowAttribute, RowReplacement, Search};
 use super::layout::{ServerFiltering, ServerLayout, ServerRows};
+use super::line_items::RowEditing;
 use super::server_facet_panel::{FacetControls, ServerFacet};
 use super::url_query::UrlTableQuery;
 use crate::tabs::PageView;
@@ -97,6 +98,7 @@ pub fn ServerTable<Row, LoadFn, LoadFuture, LoadError>(
     #[prop(optional)] query: Option<UrlTableQuery>,
     #[prop(optional)] reload: Option<RwSignal<u32>>,
     #[prop(optional)] layout: ServerLayout<Row>,
+    #[prop(optional, into)] editing: Option<RowEditing<Row>>,
 ) -> impl IntoView
 where
     Row: Clone + Send + Sync + Serialize + DeserializeOwned + 'static,
@@ -161,6 +163,19 @@ where
             FacetControls::new(facets, table_query, facet_values, Some(total_rows))
         });
     let filter_toggle = facet_controls.map(|controls| controls.toggle_button(""));
+    let (columns, row_replacement, overlays) = match editing {
+        Some(editing) => {
+            let editable = editing.editable_rows(columns, page_rows, sticky_first_column);
+            (
+                editable.columns,
+                Some(editable.row_replacement),
+                Some(editable.overlays),
+            )
+        }
+        None => (columns, None, None),
+    };
+    let row_replacement: RowReplacement<Row> =
+        row_replacement.unwrap_or_else(|| std::sync::Arc::new(|_: &Row| None));
 
     view! {
         <DataTable
@@ -182,7 +197,9 @@ where
             sidebar=facet_controls.map(|controls| controls.rail(fill_height))
             server=server
             layout=layout.row_layout()
+            row_replacement=row_replacement
         />
+        {overlays}
     }
     .into_any()
 }

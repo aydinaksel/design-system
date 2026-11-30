@@ -4,6 +4,7 @@ use leptos::prelude::*;
 use crate::pages::articles::ArticlesPage;
 use crate::pages::charts::ChartsPage;
 use crate::pages::client_side_table::ClientSideTablePage;
+use crate::pages::editable_table::EditableTablePage;
 use crate::pages::files::FilesPage;
 use crate::pages::quick_filters::QuickFiltersPage;
 use crate::pages::tables::TablesPage;
@@ -46,6 +47,10 @@ fn tables_page() -> AnyView {
 
 fn client_side_table_page() -> AnyView {
     view! { <ClientSideTablePage /> }.into_any()
+}
+
+fn editable_table_page() -> AnyView {
+    view! { <EditableTablePage /> }.into_any()
 }
 
 fn quick_filters_page() -> AnyView {
@@ -171,7 +176,7 @@ const FORMS: [Entry; 7] = [
     },
 ];
 
-const DATA: [Entry; 8] = [
+const DATA: [Entry; 9] = [
     Entry {
         href: "/tables",
         title: "Tables",
@@ -192,6 +197,13 @@ const DATA: [Entry; 8] = [
         summary: "A server table filtered by buttons beside its search.",
         glyph: LucideGlyph::ListFilter,
         presentation: Presentation::Page(quick_filters_page),
+    },
+    Entry {
+        href: "/editable-table",
+        title: "Editable Table",
+        summary: "A paged server table whose rows edit in place.",
+        glyph: LucideGlyph::TableProperties,
+        presentation: Presentation::Page(editable_table_page),
     },
     Entry {
         href: "/row-selection",
