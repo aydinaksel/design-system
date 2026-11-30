@@ -2,8 +2,9 @@ use design_system::icons::LucideGlyph;
 use design_system::{
     address_actions, address_value, badge, multiline_value, notify_success, partner_value,
     selected_tab, text_value, total, DatePicker, DetailHeader, DetailPage, FieldEditor, FieldGrid,
-    FieldRow, FieldSave, FieldSection, FileKind, FileSection, Input, Listbox, ListboxOption,
-    MenuEntry, MenuItem, SectionEditing, TabStrip, Textarea, Tone, TotalsBar, UploadRules,
+    FieldRow, FieldRowLayout, FieldSave, FieldSection, FileKind, FileSection, Input, Listbox,
+    ListboxOption, MenuEntry, MenuItem, SectionEditing, TabStrip, Textarea, Tone, TotalsBar,
+    UploadRules,
 };
 use leptos::prelude::*;
 use leptos_router::hooks::use_query_map;
@@ -177,12 +178,24 @@ fn order_section(saved: OrderFields, drafts: OrderFields) -> AnyView {
             >
                 {move || priority_badge(&saved.priority.get())}
             </FieldRow>
+        </FieldSection>
+    }
+    .into_any()
+}
+
+fn comments_section(saved: OrderFields, drafts: OrderFields) -> AnyView {
+    let editing = SectionEditing::new(move |save: FieldSave| {
+        fake_save(save, SAVE_NEVER_FAILS, move || saved.copy_from(drafts));
+    });
+    view! {
+        <FieldSection title="Comments" editing=editing>
             <FieldRow
                 label="Comments"
+                layout=FieldRowLayout::Paragraph
                 editor=FieldEditor::new(
                     drafts.comments,
                     saved.comments,
-                    move || view! { <Textarea value=drafts.comments /> },
+                    move || view! { <Textarea value=drafts.comments rows=3 /> },
                 )
             >
                 {move || multiline_value(Some(saved.comments.get()))}
@@ -198,7 +211,11 @@ fn shipping_section(saved: OrderFields, drafts: OrderFields) -> AnyView {
     });
     view! {
         <FieldSection title="Shipping" editing=editing>
-            <FieldRow label="Ship To" actions=address_actions(Some(SHIP_TO))>
+            <FieldRow
+                label="Ship To"
+                layout=FieldRowLayout::Stacked
+                actions=address_actions(Some(SHIP_TO))
+            >
                 {address_value(Some(SHIP_TO.to_owned()))}
             </FieldRow>
             <FieldRow
@@ -226,7 +243,7 @@ fn overview_tab(lines: RwSignal<Vec<StoneLine>>, saved: OrderFields) -> AnyView 
         <div class="space-y-6">
             <FieldGrid>
                 {customer_section()} {order_section(saved, drafts)}
-                {shipping_section(saved, drafts)}
+                {shipping_section(saved, drafts)} {comments_section(saved, drafts)}
             </FieldGrid>
             {totals}
         </div>

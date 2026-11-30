@@ -21,6 +21,7 @@ pub struct RowSelection<Row> {
     mode: SelectionMode,
     key_for_row: RowAttribute<Row>,
     range_anchor_key: RwSignal<Option<String>>,
+    paused: Signal<bool>,
 }
 
 impl<Row> Clone for RowSelection<Row> {
@@ -30,6 +31,7 @@ impl<Row> Clone for RowSelection<Row> {
             mode: self.mode,
             key_for_row: Arc::clone(&self.key_for_row),
             range_anchor_key: self.range_anchor_key,
+            paused: self.paused,
         }
     }
 }
@@ -59,7 +61,18 @@ impl<Row> RowSelection<Row> {
             mode,
             key_for_row: Arc::new(key_for_row),
             range_anchor_key: RwSignal::new(None),
+            paused: Signal::stored(false),
         }
+    }
+
+    #[must_use]
+    pub(super) fn paused_while(mut self, paused: Signal<bool>) -> Self {
+        self.paused = paused;
+        self
+    }
+
+    pub(super) fn paused(&self) -> Signal<bool> {
+        self.paused
     }
 
     pub(super) fn key_of(&self, row: &Row) -> String {

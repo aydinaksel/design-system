@@ -1,8 +1,9 @@
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use design_system::table::{
     url_synced_table_query, Column, LineCell, LineForm, LineIssue, LineSave, Page, RowAttribute,
-    RowEditing, RowEditingSetup, ServerTable, TableQuery,
+    RowEditing, RowEditingSetup, RowSelection, ServerTable, TableQuery,
 };
 use design_system::{ConfirmationQuestion, Input, InputKind, Listbox, ListboxOption, PageHeader};
 use leptos::prelude::*;
@@ -189,6 +190,8 @@ fn save(key: Option<String>, edit: StoneEdit, save: LineSave<StoneEdit>, reload:
 pub fn EditableTablePage() -> impl IntoView {
     let table_query = url_synced_table_query(ROWS_PER_PAGE);
     let reload = RwSignal::new(0_u32);
+    let picked = RwSignal::new(BTreeSet::<String>::new());
+    let selection = RowSelection::multiple(picked, |stone: &Stone| stone.code.clone());
     let row_key: RowAttribute<Stone> = Arc::new(|stone: &Stone| stone.code.clone());
     let editing: RowEditing<Stone> = RowEditingSetup {
         row_key,
@@ -209,7 +212,7 @@ pub fn EditableTablePage() -> impl IntoView {
         <main class="py-8 px-6 mx-auto max-w-screen-2xl sm:flex sm:flex-col sm:h-full">
             <PageHeader
                 title="Editable Table"
-                description="Rows of a paged server table edited in place, saved one row at a time."
+                description="Rows of a paged server table picked with a checkbox and edited in place, saved one row at a time. Picking pauses while a row is open."
             />
             <ServerTable
                 columns=stone_columns()
@@ -221,6 +224,7 @@ pub fn EditableTablePage() -> impl IntoView {
                 empty_message="No stones match."
                 fill_height=true
                 editing=editing
+                selection=selection
             />
         </main>
     }

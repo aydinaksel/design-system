@@ -213,7 +213,7 @@ const DATA: [Entry; 9] = [
     Entry {
         href: "/line-items",
         title: "Line Items",
-        summary: "Order lines edited in place, with totals.",
+        summary: "Order lines edited in place, with totals and a slow lookup on choosing a stone.",
         glyph: LucideGlyph::ListOrdered,
         presentation: Presentation::Showcase(line_items::line_items),
     },

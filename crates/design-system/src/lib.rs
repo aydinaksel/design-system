@@ -117,7 +117,8 @@ pub use field_values::{
     address_actions, address_value, missing_value, multiline_value, partner_value, text_value,
 };
 pub use fields::{
-    FieldEditor, FieldGrid, FieldRow, FieldSection, HeadingLevel, SaveRejection, SectionEditing,
+    FieldEditor, FieldGrid, FieldRow, FieldRowLayout, FieldSection, HeadingLevel, SaveRejection,
+    SectionEditing,
 };
 pub use fieldset::{Field, FieldError, FieldFix, Fieldset, FieldsetColumns};
 pub use files::{

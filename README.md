@@ -82,10 +82,26 @@ line in its row, and More opens the whole line in a `FormDialog`, with the
 columns as labelled fields above the details. Both share the line's draft,
 checks and save, so a line half edited in its row moves to the dialog intact.
 
+A line that has to load something before it can be saved, such as the
+details of a chosen item, passes that load to `LineForm::wait_for`. Save then
+waits for it with a spinner instead of reporting the line as wrong. A column
+whose edit control needs more room than its values, such as an item search
+over a column of codes, sets `editing_width_characters`; tables that cannot be
+edited keep the narrower width.
+
+Rows of a `ServerTable` can be picked and edited on the same table. Picking
+pauses while a row is open.
+
 Offer one way to edit a value: a field edited in its row is not also edited
 from a separate dialog. A save that removes something asks first: pass
 `ask_before_saving` to `LineItems` or `RowEditingSetup`, as the stock count on
 `/editable-table` does.
+
+A `FieldRow` sets its label beside its value. A value that runs over several
+lines among other rows, such as an address, uses `FieldRowLayout::Stacked`,
+with the label above. Long text that has a section to itself, such as a
+document's comments, uses `FieldRowLayout::Paragraph`: the section's title
+names it, and its box stays the same size when it opens for editing.
 
 ## Loading a Page
 

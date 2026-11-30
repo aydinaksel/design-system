@@ -9,7 +9,7 @@ use super::calendar_view::month_query;
 use super::column::Column;
 use super::data_table::{DataTable, RowAttribute, RowReplacement, Search};
 use super::layout::{ServerFiltering, ServerLayout, ServerRows};
-use super::line_items::RowEditing;
+use super::line_items::{EditedTable, RowEditing};
 use super::row_selection::RowSelection;
 use super::server_facet_panel::{FacetControls, ServerFacet};
 use super::url_query::UrlTableQuery;
@@ -165,16 +165,21 @@ where
             FacetControls::new(facets, table_query, facet_values, Some(total_rows))
         });
     let filter_toggle = facet_controls.map(|controls| controls.toggle_button(""));
-    let (columns, row_replacement, overlays) = match editing {
+    let edited_table = EditedTable {
+        sticky_first_column,
+        selectable: selection.is_some(),
+    };
+    let (columns, row_replacement, overlays, line_open) = match editing {
         Some(editing) => {
-            let editable = editing.editable_rows(columns, page_rows, sticky_first_column);
+            let editable = editing.editable_rows(columns, page_rows, edited_table);
             (
                 editable.columns,
                 Some(editable.row_replacement),
                 Some(editable.overlays),
+                editable.line_open,
             )
         }
-        None => (columns, None, None),
+        None => (columns, None, None, Signal::stored(false)),
     };
     let row_replacement: RowReplacement<Row> =
         row_replacement.unwrap_or_else(|| std::sync::Arc::new(|_: &Row| None));
@@ -200,7 +205,7 @@ where
             server=server
             layout=layout.row_layout()
             row_replacement=row_replacement
-            selection=selection
+            selection=selection.map(|selection| selection.paused_while(line_open))
         />
         {overlays}
     }

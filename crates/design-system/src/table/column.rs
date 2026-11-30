@@ -19,6 +19,7 @@ const DEFAULT_ACTION_BUTTONS: u16 = 1;
 const BADGE_WIDTH_CHARACTERS: u16 = 12;
 const DESCRIPTION_WIDTH_CHARACTERS: u16 = 60;
 const NAME_WIDTH_CHARACTERS: u16 = 40;
+const EDITING_FITS_DISPLAY_WIDTH: u16 = 0;
 const ACTIONS_KEY: &str = "actions";
 use crate::link::LINK_CLASS;
 const HEADER_ICONS_WIDTH_CHARACTERS: u16 = 5;
@@ -47,6 +48,7 @@ pub struct Column<Row: Send + Sync + 'static> {
     pub header: &'static str,
     pub align: Align,
     pub minimum_width_characters: u16,
+    pub editing_width_characters: u16,
     pub action_buttons: u16,
     pub sortable: bool,
     pub searchable: bool,
@@ -65,6 +67,7 @@ impl<Row: Send + Sync + 'static> Clone for Column<Row> {
             header: self.header,
             align: self.align,
             minimum_width_characters: self.minimum_width_characters,
+            editing_width_characters: self.editing_width_characters,
             action_buttons: self.action_buttons,
             sortable: self.sortable,
             searchable: self.searchable,
@@ -97,6 +100,7 @@ impl<Row: Send + Sync + 'static> Column<Row> {
             header,
             align: Align::Left,
             minimum_width_characters: TEXT_WIDTH_CHARACTERS,
+            editing_width_characters: EDITING_FITS_DISPLAY_WIDTH,
             action_buttons: 0,
             sortable: false,
             searchable: false,
@@ -126,6 +130,7 @@ impl<Row: Send + Sync + 'static> Column<Row> {
             header,
             align: Align::Left,
             minimum_width_characters: BADGE_WIDTH_CHARACTERS,
+            editing_width_characters: EDITING_FITS_DISPLAY_WIDTH,
             action_buttons: 0,
             sortable: false,
             searchable: false,
@@ -157,6 +162,7 @@ impl<Row: Send + Sync + 'static> Column<Row> {
             header,
             align: Align::Right,
             minimum_width_characters: INTEGER_WIDTH_CHARACTERS,
+            editing_width_characters: EDITING_FITS_DISPLAY_WIDTH,
             action_buttons: 0,
             sortable: false,
             searchable: false,
@@ -184,6 +190,7 @@ impl<Row: Send + Sync + 'static> Column<Row> {
             header,
             align: Align::Right,
             minimum_width_characters: QUANTITY_WIDTH_CHARACTERS,
+            editing_width_characters: EDITING_FITS_DISPLAY_WIDTH,
             action_buttons: 0,
             sortable: false,
             searchable: false,
@@ -225,6 +232,7 @@ impl<Row: Send + Sync + 'static> Column<Row> {
                 )
             }),
             minimum_width_characters: QUANTITY_IN_UNIT_WIDTH_CHARACTERS,
+            editing_width_characters: EDITING_FITS_DISPLAY_WIDTH,
             action_buttons: 0,
             ..Self::quantity(key, header, accessor)
         }
@@ -262,6 +270,7 @@ impl<Row: Send + Sync + 'static> Column<Row> {
             header,
             align: Align::Right,
             minimum_width_characters: MONEY_WIDTH_CHARACTERS,
+            editing_width_characters: EDITING_FITS_DISPLAY_WIDTH,
             action_buttons: 0,
             sortable: false,
             searchable: false,
@@ -319,6 +328,7 @@ impl<Row: Send + Sync + 'static> Column<Row> {
             header,
             align: Align::Left,
             minimum_width_characters: TEXT_WIDTH_CHARACTERS,
+            editing_width_characters: EDITING_FITS_DISPLAY_WIDTH,
             action_buttons: 0,
             sortable: false,
             searchable: false,
@@ -355,6 +365,7 @@ impl<Row: Send + Sync + 'static> Column<Row> {
             header: "",
             align: Align::Right,
             minimum_width_characters: ACTIONS_WIDTH_CHARACTERS,
+            editing_width_characters: EDITING_FITS_DISPLAY_WIDTH,
             action_buttons: DEFAULT_ACTION_BUTTONS,
             sortable: false,
             searchable: false,
@@ -378,6 +389,7 @@ impl<Row: Send + Sync + 'static> Column<Row> {
             header,
             align: Align::Left,
             minimum_width_characters: CUSTOM_WIDTH_CHARACTERS,
+            editing_width_characters: EDITING_FITS_DISPLAY_WIDTH,
             action_buttons: 0,
             sortable: false,
             searchable: false,
@@ -448,6 +460,20 @@ impl<Row: Send + Sync + 'static> Column<Row> {
     }
 
     #[must_use]
+    pub fn editing_width_characters(mut self, editing_width_characters: u16) -> Self {
+        self.editing_width_characters = editing_width_characters;
+        self
+    }
+
+    #[must_use]
+    pub(super) fn wide_enough_to_edit(mut self) -> Self {
+        self.minimum_width_characters = self
+            .minimum_width_characters
+            .max(self.editing_width_characters);
+        self
+    }
+
+    #[must_use]
     pub fn hidden_by_default(mut self) -> Self {
         self.default_visibility = DefaultVisibility::Hidden;
         self
@@ -487,5 +513,44 @@ impl<Row: Send + Sync + 'static> Column<Row> {
     pub fn filterable(mut self) -> Self {
         self.filterable = true;
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Line {
+        code: String,
+    }
+
+    fn code_column() -> Column<Line> {
+        Column::text("code", "Code", |line: &Line| Some(line.code.clone()))
+            .minimum_width_characters(7)
+    }
+
+    #[test]
+    fn an_edited_column_widens_to_fit_its_control() {
+        let column = code_column()
+            .editing_width_characters(12)
+            .wide_enough_to_edit();
+
+        assert_eq!(column.minimum_width_characters, 12);
+    }
+
+    #[test]
+    fn a_column_wider_than_its_control_keeps_its_width() {
+        let column = code_column()
+            .editing_width_characters(4)
+            .wide_enough_to_edit();
+
+        assert_eq!(column.minimum_width_characters, 7);
+    }
+
+    #[test]
+    fn a_column_without_an_editing_width_keeps_its_width() {
+        let column = code_column().wide_enough_to_edit();
+
+        assert_eq!(column.minimum_width_characters, 7);
     }
 }

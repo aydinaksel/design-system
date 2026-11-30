@@ -673,11 +673,15 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         });
         let state = self.clone();
         let selection = selection.clone();
-        let toggle_rows_in_view =
-            move |_| selection.toggle_rows_in_view(&state.keys_in_view(&selection));
+        let paused = selection.paused();
+        let toggle_rows_in_view = move |_| {
+            if !paused.get_untracked() {
+                selection.toggle_rows_in_view(&state.keys_in_view(&selection));
+            }
+        };
         view! {
             <th class=class>
-                {check_button(rows_in_view, SELECT_EVERY_ROW_LABEL, toggle_rows_in_view)}
+                {check_button(rows_in_view, SELECT_EVERY_ROW_LABEL, paused, toggle_rows_in_view)}
             </th>
         }
         .into_any()
@@ -782,10 +786,14 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
             let key = key.clone();
             Signal::derive(move || selection.contains(&key))
         };
+        let paused = selection.paused();
         let picks_many = selection.picks_many();
         let pick = {
             let state = self.clone();
             move |event: &leptos::ev::MouseEvent| {
+                if paused.get_untracked() {
+                    return;
+                }
                 let keys_in_view = state.keys_in_view(&selection);
                 selection.pick(&key, event.shift_key(), &keys_in_view);
             }
@@ -798,6 +806,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                 {check_button(
                     Signal::derive(move || CheckState::of(is_selected.get())),
                     SELECT_ROW_LABEL,
+                    paused,
                     move |event| pick_from_checkbox(&event),
                 )}
             </td>

@@ -38,6 +38,7 @@ const BUTTON_ICON_PIXELS: f64 = 16.0;
 const LABELLED_ICON_OPACITY: &str = "0.7";
 const SAVE_WIDTHS_SCRIPT: &str = "(async () => { const save = [...document.querySelectorAll('main button')].find(button => button.textContent.trim() === 'Save'); const widths = [save.getBoundingClientRect().width]; save.click(); const started = performance.now(); while (performance.now() - started < 400) { await new Promise(resolve => requestAnimationFrame(resolve)); widths.push(save.getBoundingClientRect().width); } return widths; })()";
 const ISSUES_PLACEMENT_SCRIPT: &str = "(async () => { const scroller = document.querySelector('main [data-sticky-actions]'); scroller.scrollLeft = scroller.scrollWidth; await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); const issues = scroller.querySelector('tbody [role=alert]').getBoundingClientRect(); const frozen = scroller.querySelector('tbody tr td:first-child').getBoundingClientRect(); return [issues.left, issues.right, frozen.right, scroller.getBoundingClientRect().right]; })()";
+const ISSUES_CLEAR_OF_SHADOWS_SCRIPT: &str = "(() => { const edges = document.querySelector('main .table-edges'); const issues = document.querySelector('main tbody [role=alert]'); const frame = edges.getBoundingClientRect(); const box = issues.getBoundingClientRect(); const style = getComputedStyle(issues); const before = getComputedStyle(edges, '::before'); const after = getComputedStyle(edges, '::after'); return [getComputedStyle(edges).visibility, box.left + parseFloat(style.paddingLeft), frame.left + parseFloat(before.left) + parseFloat(before.width), box.right - parseFloat(style.paddingRight), frame.right - parseFloat(after.right) - parseFloat(after.width)]; })()";
 const EDITED_QUANTITY: &str = "124.8";
 const BATCH_NUMBER: &str = "B-2041";
 const DIALOG_BATCH_FIELD: &str = "[data-check-batch]";
@@ -688,7 +689,7 @@ fn filling_table_ends_at_the_window_bottom(session: Arc<PageSession>) -> Running
     })
 }
 
-fn scroll_shadows_step_aside_for_line_issues(session: Arc<PageSession>) -> RunningCheck {
+fn line_issues_clear_the_scroll_shadows(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         click(&session, "main tbody tr button[aria-label='Edit Line']").await?;
         replace_text(&session, "main tr[data-line-editor] input", UNEVEN_QUANTITY).await?;
@@ -703,14 +704,25 @@ fn scroll_shadows_step_aside_for_line_issues(session: Arc<PageSession>) -> Runni
             "the line's issues to show",
         )
         .await?;
-        let shadows: String = value(
-            &session,
-            "getComputedStyle(document.querySelector('main .table-edges')).visibility",
-        )
-        .await?;
-        ensure(shadows == "hidden", || {
-            format!("the scroll shadows were {shadows} over the line's issues")
+        let (shadows, text_left, left_shadow_end, text_right, right_shadow_start): (
+            String,
+            f64,
+            f64,
+            f64,
+            f64,
+        ) = value(&session, ISSUES_CLEAR_OF_SHADOWS_SCRIPT).await?;
+        ensure(shadows == "visible", || {
+            format!("the scroll shadows were {shadows} beside the line's issues")
         })?;
+        ensure(
+            text_left + POSITION_TOLERANCE_PIXELS >= left_shadow_end
+                && text_right <= right_shadow_start + POSITION_TOLERANCE_PIXELS,
+            || {
+                format!(
+                    "the issues' text spans {text_left:.0}px to {text_right:.0}px, under the shadows ending at {left_shadow_end:.0}px and starting at {right_shadow_start:.0}px"
+                )
+            },
+        )?;
         let placed: (f64, f64, f64, f64) = value(&session, ISSUES_PLACEMENT_SCRIPT).await?;
         let (issues_left, issues_right, frozen_right, table_right) = placed;
         ensure_close(
@@ -865,6 +877,118 @@ async fn ask_to_clear_the_stock(session: &PageSession) -> CheckOutcome {
     .await
 }
 
+fn edited_row_lines_up_under_its_headers(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        click(&session, "main tbody tr button[aria-label='Edit Line']").await?;
+        wait_until(
+            &session,
+            "!!document.querySelector('main tr[data-line-editor]')",
+            "the row to open for editing",
+        )
+        .await?;
+        let (headers, cells): (Vec<f64>, Vec<f64>) =
+            value(&session, EDITED_ROW_ALIGNMENT_SCRIPT).await?;
+        ensure(headers == cells, || {
+            format!("the edited row's cells start at {cells:?}, under headers at {headers:?}")
+        })
+    })
+}
+
+fn picking_pauses_while_a_row_is_open(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        click(&session, "main tbody tr button[aria-label='Edit Line']").await?;
+        wait_until(
+            &session,
+            "!!document.querySelector('main tr[data-line-editor]')",
+            "the row to open for editing",
+        )
+        .await?;
+        let paused: bool = value(&session, EVERY_PICK_PAUSED_SCRIPT).await?;
+        ensure(paused, || {
+            "a checkbox could still be picked while a row was open".to_owned()
+        })?;
+        let _: bool = value(&session, CLICK_A_ROW_THAT_IS_NOT_EDITED_SCRIPT).await?;
+        let picked: usize = value(
+            &session,
+            "document.querySelectorAll('main tr[data-selected]').length",
+        )
+        .await?;
+        ensure(picked == 0, || {
+            format!("clicking a row picked {picked} rows while another was open")
+        })?;
+        press_named(&session, "Escape").await?;
+        wait_until(
+            &session,
+            "!document.querySelector('main tr[data-line-editor]')",
+            "Escape to close the row",
+        )
+        .await?;
+        let resumed: bool = value(
+            &session,
+            "[...document.querySelectorAll('main [role=checkbox]')].every(box => !box.disabled)",
+        )
+        .await?;
+        ensure(resumed, || {
+            "picking stayed paused after the row closed".to_owned()
+        })
+    })
+}
+
+fn saving_waits_for_a_slow_lookup(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        click(&session, "main tbody tr button[aria-label='Edit Line']").await?;
+        click(&session, "main tr[data-line-editor] button[role=combobox]").await?;
+        let chosen: bool = value(&session, CHOOSE_GREEN_SLATE_SCRIPT).await?;
+        ensure(chosen, || {
+            "the stone list had no Green Brushed Slate".to_owned()
+        })?;
+        click(
+            &session,
+            "main tr[data-line-editor] button[aria-label='Save Line']",
+        )
+        .await?;
+        tokio::time::sleep(std::time::Duration::from_millis(LOOKUP_WAIT_MILLISECONDS)).await;
+        let waiting: bool = value(
+            &session,
+            "!!document.querySelector('main tr[data-line-editor] button[aria-label=\"Save Line\"][aria-busy=true]')",
+        )
+        .await?;
+        ensure(waiting, || {
+            "Save did not show it was waiting for the lookup".to_owned()
+        })?;
+        wait_until(
+            &session,
+            "!document.querySelector('main tr[data-line-editor]')",
+            "the held save to go through once the lookup finished",
+        )
+        .await?;
+        let saved: String = value(
+            &session,
+            "document.querySelector('main tbody tr').textContent",
+        )
+        .await?;
+        ensure(
+            saved.contains("Green Brushed Slate") && saved.contains("7.2"),
+            || format!("the saved line reads {saved:?}, without the looked-up crate area"),
+        )
+    })
+}
+
+fn editing_comments_keeps_their_box_size(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let before: f64 = value(&session, COMMENTS_ROW_HEIGHT_SCRIPT).await?;
+        click(&session, "main button[aria-label='Edit Comments']").await?;
+        wait_until(
+            &session,
+            "!!document.querySelector('main textarea')",
+            "the comments to open for editing",
+        )
+        .await?;
+        let after: f64 = value(&session, COMMENTS_ROW_HEIGHT_SCRIPT).await?;
+        ensure_close(after, before, "the comments row's height")
+    })
+}
+
 fn removal_asks_first_and_cancelling_keeps_editing(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         let marked: bool = value(&session, MARK_A_STOCKED_ROW_SCRIPT).await?;
@@ -910,6 +1034,14 @@ fn removal_asks_first_and_cancelling_keeps_editing(session: Arc<PageSession>) ->
         .await
     })
 }
+
+const EDITED_ROW_ALIGNMENT_SCRIPT: &str = "[[...document.querySelectorAll('main thead th')].map(cell => Math.round(cell.getBoundingClientRect().left)), [...document.querySelectorAll('main tr[data-line-editor] > td')].map(cell => Math.round(cell.getBoundingClientRect().left))]";
+const EVERY_PICK_PAUSED_SCRIPT: &str =
+    "[...document.querySelectorAll('main [role=checkbox]')].every(box => box.disabled)";
+const CLICK_A_ROW_THAT_IS_NOT_EDITED_SCRIPT: &str = "(() => { const row = document.querySelector('main tbody tr[data-selectable-row]'); row.querySelector('td:nth-child(3)').click(); return true; })()";
+const CHOOSE_GREEN_SLATE_SCRIPT: &str = "(() => { const option = [...document.querySelectorAll('[role=listbox]:popover-open [role=option]')].find(candidate => candidate.textContent.includes('Green Brushed Slate')); if (option) { option.click(); } return !!option; })()";
+const LOOKUP_WAIT_MILLISECONDS: u64 = 300;
+const COMMENTS_ROW_HEIGHT_SCRIPT: &str = "(() => { const section = [...document.querySelectorAll('main section')].find(candidate => candidate.querySelector('[id$=heading]')?.textContent.trim() === 'Comments'); return section.querySelector('dt').parentElement.getBoundingClientRect().height; })()";
 
 const CLICK_BUTTON_NAMED_SCRIPT: &str = "(name => { const button = [...document.querySelectorAll('main button')].find(candidate => candidate.textContent.trim() === name); if (button) { button.click(); } return !!button; })";
 const CHANGED_VALUES_SCRIPT: &str =
@@ -1020,7 +1152,7 @@ fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
-const CHECKS: [Check; 35] = [
+const CHECKS: [Check; 39] = [
     Check {
         name: "a menu opens below its trigger",
         path: "/menus",
@@ -1160,10 +1292,10 @@ const CHECKS: [Check; 35] = [
         run: line_actions_stay_in_view,
     },
     Check {
-        name: "a line's issues sit beside the frozen column without shadows",
+        name: "a line's issues sit beside the frozen column, clear of the shadows",
         path: "/line-items",
         viewport: PHONE,
-        run: scroll_shadows_step_aside_for_line_issues,
+        run: line_issues_clear_the_scroll_shadows,
     },
     Check {
         name: "More edits the whole line in a dialog",
@@ -1206,6 +1338,30 @@ const CHECKS: [Check; 35] = [
         path: "/buttons",
         viewport: DESKTOP,
         run: buttons_style_their_icons,
+    },
+    Check {
+        name: "an edited row lines up under its headers when rows can be picked",
+        path: "/editable-table",
+        viewport: DESKTOP,
+        run: edited_row_lines_up_under_its_headers,
+    },
+    Check {
+        name: "picking pauses while a row is open",
+        path: "/editable-table",
+        viewport: DESKTOP,
+        run: picking_pauses_while_a_row_is_open,
+    },
+    Check {
+        name: "Save waits for a slow lookup, then goes through",
+        path: "/line-items",
+        viewport: DESKTOP,
+        run: saving_waits_for_a_slow_lookup,
+    },
+    Check {
+        name: "editing the comments keeps their box the same size",
+        path: "/detail-page",
+        viewport: DESKTOP,
+        run: editing_comments_keeps_their_box_size,
     },
     Check {
         name: "a removal asks first, and cancelling keeps the row open",

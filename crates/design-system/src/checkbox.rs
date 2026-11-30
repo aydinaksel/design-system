@@ -64,6 +64,7 @@ impl CheckState {
 pub(crate) fn check_button(
     state: Signal<CheckState>,
     label: &'static str,
+    disabled: Signal<bool>,
     on_click: impl Fn(leptos::ev::MouseEvent) + 'static,
 ) -> AnyView {
     view! {
@@ -72,7 +73,8 @@ pub(crate) fn check_button(
             role="checkbox"
             aria-checked=move || state.get().spoken()
             aria-label=label
-            class="inline-flex justify-center items-center align-middle rounded cursor-pointer focus-ring size-4"
+            disabled=move || disabled.get()
+            class="inline-flex justify-center items-center align-middle rounded cursor-pointer focus-ring disabled:opacity-50 disabled:cursor-not-allowed size-4"
             on:click=on_click
         >
             {mark_box(state)}

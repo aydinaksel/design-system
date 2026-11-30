@@ -269,10 +269,6 @@ dialog[open]::backdrop {
     pointer-events: none;
   }
 
-  .table-frame:has(tbody td[colspan] [role="alert"]) .table-edges {
-    visibility: hidden;
-  }
-
   .table-edges::before,
   .table-edges::after {
     content: "";
@@ -378,6 +374,10 @@ dialog[open]::backdrop {
 
   [data-sticky-first-column] tbody tr[data-selectable-row] > :is(:first-child, :nth-child(2)) {
     background-color: inherit;
+  }
+
+  [data-sticky-first-column][data-selectable-rows] tbody tr[data-line-editor] > :nth-child(2) {
+    background-color: color-mix(in srgb, var(--color-accent-50) 40%, var(--color-surface));
   }
 
   [data-sticky-actions] tr > :last-child:not([colspan]) {

@@ -20,6 +20,7 @@ use crate::icons;
 use crate::menu::RowActions;
 use crate::save_confirmation::ConfirmationQuestion;
 use crate::tooltip::Tooltip;
+use crate::waiting_spinner::WaitingSpinner;
 
 use super::cell_value::Align;
 use super::column::Column;
@@ -137,6 +138,7 @@ pub struct LineForm<Draft: Send + Sync + 'static> {
     issues: Signal<Vec<LineIssue<Draft>>>,
     touched: RwSignal<HashSet<&'static str>>,
     calculated_keys: RwSignal<HashSet<&'static str>>,
+    waits: RwSignal<Vec<Signal<bool>>>,
     headers: Arc<[(&'static str, &'static str)]>,
 }
 
@@ -147,6 +149,7 @@ impl<Draft: Send + Sync + 'static> Clone for LineForm<Draft> {
             issues: self.issues,
             touched: self.touched,
             calculated_keys: self.calculated_keys,
+            waits: self.waits,
             headers: Arc::clone(&self.headers),
         }
     }
@@ -156,6 +159,10 @@ impl<Draft: Clone + Send + Sync + 'static> LineForm<Draft> {
     #[must_use]
     pub fn draft(&self) -> RwSignal<Draft> {
         self.draft
+    }
+
+    pub fn wait_for(&self, waiting: Signal<bool>) {
+        self.waits.update(|waits| waits.push(waiting));
     }
 
     pub fn bind(
@@ -412,9 +419,12 @@ struct LineEditor<Row: Send + Sync + 'static, Draft: Send + Sync + 'static> {
     shown_issues: Signal<Vec<LineIssue<Draft>>>,
     touched: RwSignal<HashSet<&'static str>>,
     calculated_keys: RwSignal<HashSet<&'static str>>,
+    waits: RwSignal<Vec<Signal<bool>>>,
+    save_held: RwSignal<bool>,
     form: FormCells<Draft>,
     on_save: Callback<(Option<String>, Draft, LineSave<Draft>)>,
     frozen_first_column: bool,
+    selectable: bool,
     open_line_blocks_form: Signal<bool>,
     ask_before_saving: Option<SaveQuestion<Draft>>,
     question: RwSignal<Option<ConfirmationQuestion>>,
@@ -437,6 +447,8 @@ impl<Row: Send + Sync + 'static, Draft: Send + Sync + 'static> Clone for LineEdi
             shown_issues: self.shown_issues,
             touched: self.touched,
             calculated_keys: self.calculated_keys,
+            waits: self.waits,
+            save_held: self.save_held,
             form: Arc::clone(&self.form),
             on_save: self.on_save,
             open_line_blocks_form: self.open_line_blocks_form,
@@ -444,6 +456,7 @@ impl<Row: Send + Sync + 'static, Draft: Send + Sync + 'static> Clone for LineEdi
             question: self.question,
             asking: self.asking,
             frozen_first_column: self.frozen_first_column,
+            selectable: self.selectable,
         }
     }
 }
@@ -488,8 +501,33 @@ where
         }
     }
 
+    fn waiting(&self) -> Signal<bool> {
+        let waits = self.waits;
+        Signal::derive(move || {
+            waits.with(|waits| {
+                waits
+                    .iter()
+                    .any(|waiting| waiting.try_get().unwrap_or(false))
+            })
+        })
+    }
+
+    fn save_once_loaded(&self) {
+        let editor = self.clone();
+        let waiting = self.waiting();
+        let held = self.save_held;
+        Effect::new(move |_| {
+            if held.get() && !waiting.get() {
+                held.set(false);
+                editor.save();
+            }
+        });
+    }
+
     fn open(&self, target: EditTarget, draft: Draft, place: EditPlace) {
         self.place.set(place);
+        self.waits.set(Vec::new());
+        self.save_held.set(false);
         self.touched.set(HashSet::new());
         self.save_state
             .revealed
@@ -509,6 +547,10 @@ where
 
     fn save(&self) {
         if self.save_state.saving.get_untracked() {
+            return;
+        }
+        if self.waiting().get_untracked() {
+            self.save_held.set(true);
             return;
         }
         if self.issues.with_untracked(|issues| !issues.is_empty()) {
@@ -573,8 +615,10 @@ where
             }
         });
         let blocked = move || saving.get();
+        let loading = WaitingSpinner::follow(self.waiting());
+        let busy = move || saving.get() || loading.shown.get();
         let save_icon = move || {
-            if saving.get() {
+            if busy() {
                 icons::spinner(icons::IconSize::Standard)
             } else {
                 icons::icon(
@@ -590,6 +634,7 @@ where
                         type="button"
                         class=save_class
                         aria-label=SAVE_LABEL
+                        aria-busy=move || busy().to_string()
                         disabled=blocked
                         on:click=move |_| saver.save()
                     >
@@ -646,6 +691,7 @@ where
             issues: self.shown_issues,
             touched: self.touched,
             calculated_keys: self.calculated_keys,
+            waits: self.waits,
             headers: self.headers(),
         }
     }
@@ -830,6 +876,7 @@ where
         let draft = self.draft;
         let headers = self.headers();
         let frozen = self.frozen_first_column;
+        let selectable = self.selectable;
         let spanned_columns = if frozen {
             self.columns.len().saturating_sub(1)
         } else {
@@ -837,9 +884,9 @@ where
         };
         let column_count = spanned_columns.to_string();
         let issues_class = if frozen {
-            "sticky left-(--sticky-column-width) max-w-[calc(100cqw-var(--sticky-column-width))] space-y-2 px-4 pb-4 pt-3"
+            "sticky left-(--sticky-column-width) max-w-[calc(100cqw-var(--sticky-column-width))] space-y-2 pl-8 pr-[calc(2rem+var(--sticky-actions-width,0px))] pb-4 pt-3"
         } else {
-            "space-y-2 px-4 pb-4 pt-3"
+            "sticky left-0 max-w-[100cqw] space-y-2 pl-8 pr-[calc(2rem+var(--sticky-actions-width,0px))] pb-4 pt-3"
         };
         move || {
             let listed = issues.get();
@@ -857,6 +904,7 @@ where
             let failure_view = failure.map(|message| view! { <p class=ISSUE_CLASS>{message}</p> });
             Some(view! {
                 <tr>
+                    {selectable.then(|| view! { <td class=ISSUES_TINT_CLASS></td> })}
                     {frozen.then(|| view! { <td class=ISSUES_TINT_CLASS></td> })}
                     <td colspan=column_count.clone() class=ISSUES_TINT_CLASS>
                         <div role="alert" class=issues_class>
@@ -896,6 +944,7 @@ where
             }
         };
         let cells = untrack(|| self.editing_cells(saved));
+        let selection_cell = self.selectable.then(|| view! { <td></td> });
         view! {
             <tr
                 node_ref=row
@@ -903,6 +952,7 @@ where
                 data-line-editor=""
                 on:keydown=on_keydown
             >
+                {selection_cell}
                 {cells}
             </tr>
             {self.issues_row()}
@@ -1020,6 +1070,7 @@ struct EditorSetup<Row: Send + Sync + 'static, Draft: Send + Sync + 'static> {
     editable: Signal<bool>,
     details: Option<LineDetails<Draft>>,
     sticky_first_column: bool,
+    selectable: bool,
     ask_before_saving: Option<SaveQuestion<Draft>>,
 }
 
@@ -1043,6 +1094,7 @@ where
         editable,
         details,
         sticky_first_column,
+        selectable,
         ask_before_saving,
     } = setup;
     let draft = RwSignal::new(initial_draft);
@@ -1087,20 +1139,29 @@ where
         shown_issues,
         touched,
         calculated_keys,
+        waits: RwSignal::new(Vec::new()),
+        save_held: RwSignal::new(false),
         form,
         on_save,
         frozen_first_column: sticky_first_column,
+        selectable,
         open_line_blocks_form,
         ask_before_saving,
         question: RwSignal::new(None),
         asking: RwSignal::new(false),
     };
     let actions = without_columns.actions_column(row_key, draft_of, rows, on_delete, editable);
-    let columns: Arc<[Column<Row>]> = columns.into_iter().chain([actions]).collect();
-    LineEditor {
+    let columns: Arc<[Column<Row>]> = columns
+        .into_iter()
+        .map(Column::wide_enough_to_edit)
+        .chain([actions])
+        .collect();
+    let editor = LineEditor {
         columns,
         ..without_columns
-    }
+    };
+    editor.save_once_loaded();
+    editor
 }
 
 pub struct RowEditingSetup<Row: Send + Sync + 'static, Draft: Send + Sync + 'static> {
@@ -1118,10 +1179,21 @@ pub(super) struct EditableRows<Row: Send + Sync + 'static> {
     pub(super) columns: Vec<Column<Row>>,
     pub(super) row_replacement: RowReplacement<Row>,
     pub(super) overlays: AnyView,
+    pub(super) line_open: Signal<bool>,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct EditedTable {
+    pub(super) sticky_first_column: bool,
+    pub(super) selectable: bool,
 }
 
 type BuildEditableRows<Row> = Arc<
-    dyn Fn(Vec<Column<Row>>, Signal<Option<Result<Vec<Row>, String>>>, bool) -> EditableRows<Row>
+    dyn Fn(
+            Vec<Column<Row>>,
+            Signal<Option<Result<Vec<Row>, String>>>,
+            EditedTable,
+        ) -> EditableRows<Row>
         + Send
         + Sync,
 >;
@@ -1135,9 +1207,9 @@ impl<Row: Send + Sync + 'static> RowEditing<Row> {
         &self,
         columns: Vec<Column<Row>>,
         rows: Signal<Option<Result<Vec<Row>, String>>>,
-        sticky_first_column: bool,
+        table: EditedTable,
     ) -> EditableRows<Row> {
-        (self.build)(columns, rows, sticky_first_column)
+        (self.build)(columns, rows, table)
     }
 }
 
@@ -1158,7 +1230,7 @@ where
             ask_before_saving,
         } = setup;
         Self {
-            build: Arc::new(move |columns, rows, sticky_first_column| {
+            build: Arc::new(move |columns, rows, table: EditedTable| {
                 let editor = build_editor(
                     EditorSetup {
                         initial_draft: Draft::default(),
@@ -1170,17 +1242,20 @@ where
                         on_delete: None,
                         editable,
                         details: details.clone(),
-                        sticky_first_column,
+                        sticky_first_column: table.sticky_first_column,
+                        selectable: table.selectable,
                         ask_before_saving: ask_before_saving.clone(),
                     },
                     columns,
                     rows,
                 );
+                let editing = editor.editing;
                 let (row_replacement, _) = editor.row_slots(Arc::clone(&row_key));
                 EditableRows {
                     columns: editor.columns.to_vec(),
                     row_replacement,
                     overlays: editor.overlays(String::new()),
+                    line_open: Signal::derive(move || editing.with(Option::is_some)),
                 }
             }),
         }
@@ -1233,6 +1308,7 @@ where
             editable,
             details,
             sticky_first_column,
+            selectable: false,
             ask_before_saving,
         },
         columns,

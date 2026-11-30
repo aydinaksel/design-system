@@ -910,6 +910,72 @@ fn register_row(rows: RwSignal<Vec<RowStatus>>, status: RowStatus) {
     });
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum FieldRowLayout {
+    #[default]
+    Beside,
+    Stacked,
+    Paragraph,
+}
+
+impl FieldRowLayout {
+    fn row_class(self) -> &'static str {
+        match self {
+            Self::Beside => ROW_CLASS,
+            Self::Stacked => "relative flex flex-col px-4 py-1.5 first:rounded-t-[calc(var(--radius-xl)-1px)] after:pointer-events-none after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-divider last:after:hidden motion-safe:transition-colors",
+            Self::Paragraph => "relative flex flex-col px-4 py-1.5 first:rounded-t-[calc(var(--radius-xl)-1px)] motion-safe:transition-colors",
+        }
+    }
+
+    fn label_class(self) -> String {
+        match self {
+            Self::Beside => format!("{LABEL_COLUMN_CLASS} {ALIGNED_WITH_CONTROL_TEXT_CLASS}"),
+            Self::Stacked => "pt-1.5 text-sm text-gray-500".to_owned(),
+            Self::Paragraph => "sr-only".to_owned(),
+        }
+    }
+
+    fn shown_class(self) -> &'static str {
+        match self {
+            Self::Beside => "flex items-center gap-3 @sm:justify-end",
+            Self::Stacked => "flex items-start gap-3",
+            Self::Paragraph => "flex items-start gap-3 py-1.5",
+        }
+    }
+
+    fn value_class(self) -> String {
+        match self {
+            Self::Beside => format!(
+                "min-w-0 -mx-1 rounded-md px-1 pb-1.5 pt-0.5 motion-safe:transition-opacity @sm:text-right {ALIGNED_WITH_CONTROL_TEXT_CLASS}"
+            ),
+            Self::Stacked => "min-w-0 flex-1 -mx-1 rounded-md px-1 pb-1.5 pt-0.5 motion-safe:transition-opacity".to_owned(),
+            Self::Paragraph => "min-w-0 flex-1 mr-10 rounded-lg border border-transparent px-3 py-[var(--control-padding-block,0.4375rem)] min-h-[calc(3lh+0.875rem+2px)] motion-safe:transition-opacity".to_owned(),
+        }
+    }
+
+    fn editor_class(self) -> &'static str {
+        match self {
+            Self::Beside => "flex items-start gap-2 pb-1.5 pt-1 @sm:justify-end @sm:py-0",
+            Self::Stacked => "flex items-start gap-2 pb-1.5 pt-1",
+            Self::Paragraph => "flex items-start gap-2 py-1.5",
+        }
+    }
+
+    fn revert_class(self) -> &'static str {
+        match self {
+            Self::Beside => "order-last mt-0.5 @sm:order-none",
+            Self::Stacked | Self::Paragraph => "order-last",
+        }
+    }
+
+    fn control_class(self) -> &'static str {
+        match self {
+            Self::Beside => "flex-1 min-w-0 max-w-sm text-left",
+            Self::Stacked | Self::Paragraph => "flex-1 min-w-0 text-left",
+        }
+    }
+}
+
 #[expect(
     clippy::too_many_lines,
     reason = "one row: the label, the value, the editor and its error share the section state"
@@ -920,6 +986,7 @@ pub fn FieldRow(
     #[prop(optional, into)] help: Option<String>,
     #[prop(optional)] editor: Option<FieldEditor>,
     #[prop(optional, into)] actions: Signal<Vec<FieldAction>>,
+    #[prop(optional)] layout: FieldRowLayout,
     children: Children,
 ) -> impl IntoView {
     let row: NodeRef<Div> = NodeRef::new();
@@ -994,7 +1061,7 @@ pub fn FieldRow(
         } else {
             "last:rounded-b-[calc(var(--radius-xl)-1px)]"
         };
-        format!("{ROW_CLASS} {highlight} {bottom_corners}")
+        format!("{} {highlight} {bottom_corners}", layout.row_class())
     };
     let read_only_while_editing = move || !has_editor && section_open();
 
@@ -1005,14 +1072,11 @@ pub fn FieldRow(
             let revert = revert_button(revert_label, editor.revert, unsaved, row);
             view! {
                 <div class=move || {
-                    if showing_editor.get() {
-                        "flex items-start gap-2 pb-1.5 pt-1 @sm:justify-end @sm:py-0"
-                    } else {
-                        "hidden"
-                    }
+                    if showing_editor.get() { layout.editor_class() } else { "hidden" }
                 }>
-                    <div class="order-last mt-0.5 @sm:order-none">{revert}</div>
-                    <div class="flex-1 min-w-0 max-w-sm text-left">
+                    <div class=layout.revert_class()>{revert}</div>
+                    <div class=layout
+                        .control_class()>
                         {move || showing_editor.get().then(|| editor.view.run())}
                         <p
                             id=error_id
@@ -1040,23 +1104,18 @@ pub fn FieldRow(
 
     view! {
         <div node_ref=row class=row_class>
-            <dt class=format!(
-                "{LABEL_COLUMN_CLASS} {ALIGNED_WITH_CONTROL_TEXT_CLASS}",
-            )>{label_view}</dt>
+            <dt class=layout.label_class()>{label_view}</dt>
             <dd class="flex-1 min-w-0 text-sm text-gray-900">
                 <Provider value=element_ids>
                     <div class=move || {
-                        if showing_editor.get() {
-                            "hidden"
-                        } else {
-                            "flex items-center gap-3 @sm:justify-end"
-                        }
+                        if showing_editor.get() { "hidden" } else { layout.shown_class() }
                     }>
                         <div
                             node_ref=value_container
                             class=move || {
                                 format!(
-                                    "min-w-0 -mx-1 rounded-md px-1 pb-1.5 pt-0.5 motion-safe:transition-opacity @sm:text-right {ALIGNED_WITH_CONTROL_TEXT_CLASS} {}",
+                                    "{} {}",
+                                    layout.value_class(),
                                     if read_only_while_editing() { "opacity-60" } else { "" },
                                 )
                             }

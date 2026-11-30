@@ -10,6 +10,7 @@ use design_system::{Field, Fieldset, Input, InputKind, Listbox, ListboxOption, T
 use leptos::prelude::*;
 
 const FAKE_SAVE_MILLISECONDS: u64 = 700;
+const FAKE_LOOKUP_MILLISECONDS: u64 = 900;
 const LOCKED_MESSAGE: &str = "Choose a customer before adding lines.";
 const THOUSANDTHS_PER_UNIT: u64 = 1000;
 const PENCE_PER_POUND: u64 = 100;
@@ -20,6 +21,46 @@ const STONES: [&str; 4] = [
     "Green Brushed Slate 16x16",
     DISCONTINUED_STONE,
 ];
+const CRATE_AREAS: [(&str, &str); 4] = [
+    ("Ivory Honed Travertine 18x18", "9.6"),
+    ("Black Polished Granite 12x24", "9.6"),
+    ("Green Brushed Slate 16x16", "7.2"),
+    (DISCONTINUED_STONE, "8"),
+];
+
+fn crate_area_of(stone: &str) -> Option<&'static str> {
+    CRATE_AREAS
+        .iter()
+        .find(|(name, _)| *name == stone)
+        .map(|(_, area)| *area)
+}
+
+fn look_up_crate_area(form: &LineForm<StoneLineDraft>) {
+    let draft = form.draft();
+    let lookups_in_flight = RwSignal::new(0_u32);
+    form.wait_for(Signal::derive(move || lookups_in_flight.get() > 0));
+    let stone = Memo::new(move |_| draft.with(|line| line.stone.clone()));
+    Effect::watch(
+        move || stone.get(),
+        move |stone, _, _| {
+            let stone = stone.clone();
+            lookups_in_flight.update(|count| *count = count.saturating_add(1));
+            set_timeout(
+                move || {
+                    let still_chosen = draft
+                        .try_with_untracked(|line| line.stone == stone)
+                        .unwrap_or(false);
+                    if let Some(area) = crate_area_of(&stone).filter(|_| still_chosen) {
+                        draft.update(|line| area.clone_into(&mut line.area_per_crate));
+                    }
+                    let _ = lookups_in_flight.try_update(|count| *count = count.saturating_sub(1));
+                },
+                Duration::from_millis(FAKE_LOOKUP_MILLISECONDS),
+            );
+        },
+        false,
+    );
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct StoneLine {
@@ -269,6 +310,7 @@ pub(crate) fn first_lines() -> Vec<StoneLine> {
 }
 
 fn line_cells(form: &LineForm<StoneLineDraft>) -> Vec<LineCell> {
+    look_up_crate_area(form);
     let draft = form.draft();
     let stone = form.bind(|line| line.stone.clone(), |line, text| line.stone = text);
     let quantity = form.bind(
