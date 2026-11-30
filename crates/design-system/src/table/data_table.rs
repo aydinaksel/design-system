@@ -12,14 +12,14 @@ use crate::catalog::CardGrid;
 use crate::checkbox::{check_button, CheckState};
 use crate::empty_state::EmptyState;
 use crate::icons;
-use crate::loading_state::LoadingState;
 use crate::menu::menu_button;
+use crate::page_arrival::PageArrival;
 use crate::popover::{use_popover, Popover, PopoverAlign, PopoverContent, PopoverTrigger};
 use crate::search_highlight::highlight_search_matches;
 use crate::tabs::PageView;
 use crate::tooltip::Tooltip;
 use crate::view_transition::with_view_transition;
-use crate::waiting_spinner::{spinner_icon, WaitingSpinner, FADE_CLASS, LOADING_LABEL};
+use crate::waiting_spinner::{centred_spinner, WaitingSpinner};
 
 use super::calendar_view::CalendarView;
 use super::cell_value::{Align, CellValue};
@@ -283,25 +283,62 @@ fn pending_setter_outside_server_rendering(
     cfg!(not(feature = "ssr")).then(|| set_refreshing.into())
 }
 
-pub(super) fn refresh_cover(pending: Signal<bool>, shape_class: &'static str) -> AnyView {
-    let spinner = WaitingSpinner::follow(Signal::derive(move || is_pending(pending)));
-    view! {
-        <div
-            role="status"
-            aria-label=LOADING_LABEL
-            aria-hidden=move || (!spinner.shown.get()).to_string()
-            class=move || {
-                let blocking = if spinner.shown.get() { "" } else { "pointer-events-none" };
-                format!(
-                    "absolute z-20 flex items-center justify-center bg-gray-50/80 {shape_class} {FADE_CLASS} {} {blocking}",
-                    spinner.opacity_class(),
-                )
+#[derive(Clone, Copy)]
+pub(super) struct TableLoading {
+    pub(super) refreshing: Signal<bool>,
+    spinner: WaitingSpinner,
+    dimmed: Signal<bool>,
+}
+
+impl TableLoading {
+    fn of<Row: Send + Sync + 'static>(
+        rows: Signal<Option<Result<Vec<Row>, String>>>,
+        refreshing: Signal<bool>,
+    ) -> Self {
+        let unloaded = Signal::derive(move || rows.try_with(Option::is_none).unwrap_or(false));
+        let waiting = Signal::derive(move || is_pending(refreshing) || unloaded.get());
+        let loaded_once = RwSignal::new(false);
+        Effect::new(move |_| {
+            if !waiting.get() {
+                loaded_once.set(true);
             }
-        >
-            {spinner_icon()}
-        </div>
+        });
+        let page_shows_first_load =
+            PageArrival::join(Signal::derive(move || waiting.get() && !loaded_once.get()));
+        let spinner = WaitingSpinner::follow(Signal::derive(move || {
+            waiting.get() && (loaded_once.get() || !page_shows_first_load)
+        }));
+        let has_rows = Signal::derive(move || {
+            rows.try_with(|rows| matches!(rows, Some(Ok(_))))
+                .unwrap_or(false)
+        });
+        let dimmed = Signal::derive(move || {
+            has_rows.get() && (is_pending(refreshing) || spinner.is_shown())
+        });
+        Self {
+            refreshing,
+            spinner,
+            dimmed,
+        }
     }
-    .into_any()
+
+    pub(super) fn dim_class(self) -> &'static str {
+        if self.dimmed.try_get().unwrap_or(false) {
+            "opacity-40 motion-safe:transition-opacity motion-safe:duration-100"
+        } else {
+            ""
+        }
+    }
+}
+
+pub(super) fn refresh_cover(loading: TableLoading, placement_class: &'static str) -> AnyView {
+    centred_spinner(loading.spinner, placement_class)
+}
+
+fn unloaded_body(loading: TableLoading, fill_height: bool) -> AnyView {
+    let height_class = fill_class(BODY_HEIGHT_CLASS, fill_height);
+    view! { <div class=format!("relative {height_class}")>{refresh_cover(loading, "inset-0")}</div> }
+        .into_any()
 }
 
 #[component]
@@ -397,6 +434,7 @@ where
     let navigate = row_href
         .as_ref()
         .map(|_| -> Navigate { Arc::new(use_navigate()) });
+    let loading = TableLoading::of(rows, refreshing.into());
     let state = TableState {
         rows,
         columns,
@@ -424,7 +462,7 @@ where
                 row_key
                 sidebar
                 total_rows
-                pending=refreshing.into()
+                loading
                 trailing_rows
                 trailing_rows_shown
                 layout
@@ -432,9 +470,8 @@ where
             />
         }
     };
-    let loading_class = fill_class(BODY_HEIGHT_CLASS, fill_height);
     let body = Transition(TransitionProps {
-        fallback: ViewFnOnce::from(move || view! { <LoadingState class=loading_class /> }),
+        fallback: ViewFnOnce::from(move || unloaded_body(loading, fill_height)),
         set_pending: pending_setter_outside_server_rendering(set_refreshing),
         children: TypedChildren::to_children(contents),
     });
@@ -576,10 +613,6 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         }
     }
 
-    fn body_height_class(&self) -> String {
-        fill_class(BODY_HEIGHT_CLASS, self.fill_height)
-    }
-
     fn answered_search(&self) -> Signal<String> {
         let search_text = self.search_text.clone();
         match self.server_query {
@@ -618,7 +651,8 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         sorted_rows(&self.columns, matching, self.sort_state.get())
     }
 
-    fn card_body(&self, card_for_row: RowView<Row>, pending: Signal<bool>) -> AnyView {
+    fn card_body(&self, card_for_row: RowView<Row>, loading: TableLoading) -> AnyView {
+        let pending = loading.refreshing;
         let state = self.clone();
         let cards = move || {
             state
@@ -630,12 +664,14 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         view! {
             <div class="relative">
                 <div
-                    class=format!("overflow-auto {BODY_MAX_HEIGHT_CLASS}")
+                    class=move || {
+                        format!("overflow-auto {BODY_MAX_HEIGHT_CLASS} {}", loading.dim_class())
+                    }
                     aria-busy=move || is_pending(pending).to_string()
                 >
                     <CardGrid>{cards}</CardGrid>
                 </div>
-                {refresh_cover(pending, "inset-0 rounded-xl")}
+                {refresh_cover(loading, "inset-0 rounded-xl")}
             </div>
         }
         .into_any()
@@ -1279,9 +1315,10 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
     fn table_body(
         &self,
         row_key: Option<RowAttribute<Row>>,
-        pending: Signal<bool>,
+        loading: TableLoading,
         trailing_rows: Option<ViewFn>,
     ) -> AnyView {
+        let pending = loading.refreshing;
         let sticky_marker = self.sticky_column_width().is_some().then_some("");
         let sticky_actions_marker = self.sticky_actions_width().is_some().then_some("");
         let frame_style = self.frame_style();
@@ -1322,7 +1359,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                         </thead>
                         <tbody
                             node_ref=self.rows_body
-                            class="divide-y divide-divider"
+                            class=move || format!("divide-y divide-divider {}", loading.dim_class())
                             aria-busy=move || is_pending(pending).to_string()
                         >
                             <Provider value=ShownColumns(
@@ -1333,7 +1370,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                     </table>
                 </div>
                 <div class="text-sm table-edges" aria-hidden="true"></div>
-                {refresh_cover(pending, "inset-px rounded-[calc(var(--radius-xl)-1px)]")}
+                {refresh_cover(loading, "inset-px")}
             </div>
         }
         .into_any()
@@ -1351,7 +1388,7 @@ fn TableContents<Row>(
     row_key: Option<RowAttribute<Row>>,
     sidebar: Option<AnyView>,
     total_rows: Signal<Option<u64>>,
-    pending: Signal<bool>,
+    loading: TableLoading,
     layout: Layout<Row>,
     calendar: Option<(&'static str, UrlTableQuery)>,
     trailing_rows: Option<ViewFn>,
@@ -1360,6 +1397,7 @@ fn TableContents<Row>(
 where
     Row: Clone + Send + Sync + 'static,
 {
+    let pending = loading.refreshing;
     let shows_empty_state = calendar.is_none();
     let body_state_reader = state.clone();
     let body_state = ArcMemo::new(move |_| match body_state_reader.current_rows() {
@@ -1377,9 +1415,7 @@ where
     let placeholder_state = state.clone();
     let placeholder_body_state = body_state.clone();
     let placeholder = move || match placeholder_body_state.get() {
-        BodyState::Loading => {
-            view! { <LoadingState class=placeholder_state.body_height_class() /> }.into_any()
-        }
+        BodyState::Loading => unloaded_body(loading, placeholder_state.fill_height),
         BodyState::Failed => placeholder_state.failure_state(pending),
         BodyState::Empty => placeholder_state.empty_state(empty_message),
         BodyState::Rows => ().into_any(),
@@ -1394,13 +1430,13 @@ where
                 date_column_key=date_column_key
                 query=query
                 total_rows=total_rows
-                pending=pending
+                loading=loading
                 row_href=state.row_href.clone()
             />
         }
         .into_any(),
-        (None, Layout::Cards(card_for_row)) => state.card_body(card_for_row, pending),
-        (None, Layout::Table) => state.table_body(row_key, pending, trailing_rows),
+        (None, Layout::Cards(card_for_row)) => state.card_body(card_for_row, loading),
+        (None, Layout::Table) => state.table_body(row_key, loading, trailing_rows),
     };
     let fills = state.fill_height;
     let (outer_class, row_class, column_class) = if fills {

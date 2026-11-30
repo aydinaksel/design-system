@@ -2,6 +2,7 @@ use design_system::table::{
     filter_values_loader, url_synced_table_query, Column, FilterValue, Page, ServerTable,
     TableQuery,
 };
+use design_system::ArrivingPage;
 use design_system::{DatePicker, PageHeader, Switch};
 use leptos::prelude::*;
 
@@ -10,16 +11,21 @@ use crate::fake_data::Stone;
 
 const ARRIVAL_COLUMN: &str = "arrival";
 const LAST_DATE: &str = "9999-12-31";
+#[cfg(feature = "ssr")]
+const SLOW_LATENCY_MILLISECONDS: u64 = 1500;
 
 #[server]
 pub async fn load_filtered_stone_page(
     table_query: TableQuery,
     fails: bool,
+    slow: bool,
 ) -> Result<Page<Stone>, ServerFnError> {
-    tokio::time::sleep(std::time::Duration::from_millis(
-        super::SIMULATED_LATENCY_MILLISECONDS,
-    ))
-    .await;
+    let latency_milliseconds = if slow {
+        SLOW_LATENCY_MILLISECONDS
+    } else {
+        super::SIMULATED_LATENCY_MILLISECONDS
+    };
+    tokio::time::sleep(std::time::Duration::from_millis(latency_milliseconds)).await;
     if fails {
         crate::deliberate_failure::mark_response_as_deliberate_failure();
         return Err(ServerFnError::new("the stone database did not answer"));
@@ -69,10 +75,15 @@ fn stone_columns() -> Vec<Column<Stone>> {
     ]
 }
 
+#[expect(
+    clippy::must_use_candidate,
+    reason = "the component macro drops attributes on the function it emits"
+)]
 #[component]
 pub fn QuickFiltersPage() -> impl IntoView {
     let table_query = url_synced_table_query(ROWS_PER_PAGE);
     let loads_fail = RwSignal::new(false);
+    let loads_slowly = RwSignal::new(false);
     let reload = RwSignal::new(0_u32);
     let arriving_from = RwSignal::new(String::new());
     Effect::new(move |_| {
@@ -85,14 +96,20 @@ pub fn QuickFiltersPage() -> impl IntoView {
             }
         });
     });
-    let load = move |query: TableQuery| load_filtered_stone_page(query, loads_fail.get_untracked());
+    let load = move |query: TableQuery| {
+        load_filtered_stone_page(
+            query,
+            loads_fail.get_untracked(),
+            loads_slowly.get_untracked(),
+        )
+    };
     let arrival_filter = move || {
         view! { <DatePicker value=arriving_from placeholder="Arriving From" clearable=true /> }
     };
     view! {
-        <main class="py-8 px-6 mx-auto max-w-screen-2xl">
+        <ArrivingPage class="py-8 px-6 mx-auto max-w-screen-2xl">
             <PageHeader title="Quick Filters" />
-            <div class="mb-4">
+            <div class="flex flex-wrap gap-6 mb-4">
                 <Switch
                     checked=loads_fail
                     on_toggle=Callback::new(move |()| {
@@ -100,6 +117,14 @@ pub fn QuickFiltersPage() -> impl IntoView {
                         reload.update(|count| *count = count.wrapping_add(1));
                     })
                     label="Make Loading Fail"
+                />
+                <Switch
+                    checked=loads_slowly
+                    on_toggle=Callback::new(move |()| {
+                        loads_slowly.update(|slow| *slow = !*slow);
+                        reload.update(|count| *count = count.wrapping_add(1));
+                    })
+                    label="Load Slowly"
                 />
             </div>
             <ServerTable
@@ -113,7 +138,7 @@ pub fn QuickFiltersPage() -> impl IntoView {
                 load_filter_values=filter_values_loader(load_stone_filter_values)
                 filters=arrival_filter
             />
-        </main>
+        </ArrivingPage>
     }
     .into_any()
 }

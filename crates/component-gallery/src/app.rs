@@ -44,7 +44,7 @@ pub fn App() -> impl IntoView {
         <Provider value=brand()>
             <ToastProvider>
                 <Router>
-                    <Routes fallback=NotFoundPage>
+                    <Routes fallback=NotFoundPage transition=true>
                         <Route path=StaticSegment("sidebar") view=SidebarPage />
                         <Route
                             path=(StaticSegment("sidebar"), WildcardSegment("page"))

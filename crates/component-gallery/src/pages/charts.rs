@@ -1,5 +1,6 @@
 use chrono::NaiveDate;
 use design_system::formatting::format_with_thousands;
+use design_system::ArrivingPage;
 use design_system::{
     AxisLabel, BarEntry, CalendarHeatMap, ChartCard, ChartColor, ChartMetric, ChartSeries,
     ColumnChart, Currency, HeadingLevel, HorizontalBarChart, LineChart, PageHeader, ReferenceLine,
@@ -487,7 +488,7 @@ pub fn ChartsPage() -> impl IntoView {
     let labels = quarter_labels();
     let series = quarter_series(labels.len());
     view! {
-        <main data-canvas class="py-8 px-6 mx-auto space-y-10 max-w-screen-xl">
+        <ArrivingPage attr:data-canvas="" class="py-8 px-6 mx-auto space-y-10 max-w-screen-xl">
             <PageHeader title="Charts" />
             {chart_section("Principles", principles())}
             {chart_section("Stat Tiles", stat_tiles())}
@@ -504,7 +505,7 @@ pub fn ChartsPage() -> impl IntoView {
                 .into_iter()
                 .map(|(title, content)| chart_section(title, content))
                 .collect_view()}
-        </main>
+        </ArrivingPage>
     }
     .into_any()
 }

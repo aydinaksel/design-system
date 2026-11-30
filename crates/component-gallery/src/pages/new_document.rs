@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use design_system::ArrivingPage;
 use design_system::{
     notify_success, Combobox, ComboboxOption, ComboboxSearch, DatePicker, DetailPage, DocumentForm,
     Field, FieldError, Fieldset, FieldsetColumns, Input, Listbox, ListboxOption, PageHeader,
@@ -82,7 +83,7 @@ pub(crate) fn new_document_page() -> AnyView {
     });
 
     view! {
-        <main>
+        <ArrivingPage>
             <DetailPage header=|| view! { <PageHeader title="New Sales Order" /> }>
                 <DocumentForm
                     submit_label="Create Sales Order"
@@ -118,7 +119,7 @@ pub(crate) fn new_document_page() -> AnyView {
                     </PageSection>
                 </DocumentForm>
             </DetailPage>
-        </main>
+        </ArrivingPage>
     }
     .into_any()
 }

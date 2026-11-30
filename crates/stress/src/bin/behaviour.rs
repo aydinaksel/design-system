@@ -947,15 +947,12 @@ fn saving_waits_for_a_slow_lookup(session: Arc<PageSession>) -> RunningCheck {
             "main tr[data-line-editor] button[aria-label='Save Line']",
         )
         .await?;
-        tokio::time::sleep(std::time::Duration::from_millis(LOOKUP_WAIT_MILLISECONDS)).await;
-        let waiting: bool = value(
+        wait_until(
             &session,
             "!!document.querySelector('main tr[data-line-editor] button[aria-label=\"Save Line\"][aria-busy=true]')",
+            "Save to show it is waiting for the lookup",
         )
         .await?;
-        ensure(waiting, || {
-            "Save did not show it was waiting for the lookup".to_owned()
-        })?;
         wait_until(
             &session,
             "!document.querySelector('main tr[data-line-editor]')",
@@ -1040,14 +1037,13 @@ const EVERY_PICK_PAUSED_SCRIPT: &str =
     "[...document.querySelectorAll('main [role=checkbox]')].every(box => box.disabled)";
 const CLICK_A_ROW_THAT_IS_NOT_EDITED_SCRIPT: &str = "(() => { const row = document.querySelector('main tbody tr[data-selectable-row]'); row.querySelector('td:nth-child(3)').click(); return true; })()";
 const CHOOSE_GREEN_SLATE_SCRIPT: &str = "(() => { const option = [...document.querySelectorAll('[role=listbox]:popover-open [role=option]')].find(candidate => candidate.textContent.includes('Green Brushed Slate')); if (option) { option.click(); } return !!option; })()";
-const LOOKUP_WAIT_MILLISECONDS: u64 = 300;
 const COMMENTS_ROW_HEIGHT_SCRIPT: &str = "(() => { const section = [...document.querySelectorAll('main section')].find(candidate => candidate.querySelector('[id$=heading]')?.textContent.trim() === 'Comments'); return section.querySelector('dt').parentElement.getBoundingClientRect().height; })()";
 
 const CLICK_BUTTON_NAMED_SCRIPT: &str = "(name => { const button = [...document.querySelectorAll('main button')].find(candidate => candidate.textContent.trim() === name); if (button) { button.click(); } return !!button; })";
 const CHANGED_VALUES_SCRIPT: &str =
     "[...document.querySelectorAll('main [data-value-changed]')].map(element => element.tagName)";
 const SPINNER_SHOWN_SCRIPT: &str =
-    "!!document.querySelector('main [role=status][aria-label=Loading].opacity-100')";
+    "!!document.querySelector('main [role=status][aria-label=Loading][aria-hidden=false]')";
 
 async fn click_button_named(session: &PageSession, name: &str) -> Result<(), String> {
     let clicked: bool = value(session, &format!("{CLICK_BUTTON_NAMED_SCRIPT}({name:?})")).await?;
@@ -1094,6 +1090,155 @@ fn a_missing_order_shows_its_error(session: Arc<PageSession>) -> RunningCheck {
         ensure(!spinner_shown, || {
             "the spinner stayed over the error".to_owned()
         })
+    })
+}
+
+const LOADING_FRAMES_SCRIPT: &str = "(async (milliseconds, start, title) => { const opacityOf = element => { let opacity = 1; for (let node = element; node && node !== document.documentElement; node = node.parentElement) { opacity *= Number(getComputedStyle(node).opacity); } return opacity; }; const frames = []; const started = performance.now(); eval(start); while (performance.now() - started < milliseconds) { await new Promise(resolve => requestAnimationFrame(resolve)); const spinners = [...document.querySelectorAll('main [data-waiting-spinner][aria-hidden=false]')]; const heading = [...document.querySelectorAll('main h1')].find(candidate => candidate.textContent.includes(title)); const body = document.querySelector('main tbody'); frames.push({ spinners: spinners.length, coverBackground: spinners.some(spinner => getComputedStyle(spinner).backgroundColor !== 'rgba(0, 0, 0, 0)'), heading: heading ? opacityOf(heading) : 0, rows: document.querySelectorAll('main tbody tr').length, body: body ? Number(getComputedStyle(body).opacity) : 1 }); } return frames; })";
+const DIMMED_OPACITY: f64 = 0.4;
+const OPACITY_TOLERANCE: f64 = 0.02;
+const HIDDEN_OPACITY: f64 = 0.05;
+const QUICK_LOAD_WATCH_MILLISECONDS: u64 = 900;
+const SLOW_LOAD_WATCH_MILLISECONDS: u64 = 2200;
+const SPINNER_PLACEMENT_SCRIPT: &str = "(() => { const spinner = document.querySelector('main [data-waiting-spinner][aria-hidden=false]'); const area = spinner.closest('[data-arriving-page]').getBoundingClientRect(); const icon = spinner.querySelector('svg').getBoundingClientRect(); const top = Math.max(area.top, 0); const bottom = Math.min(area.bottom, window.innerHeight); return [icon.left + icon.width / 2, icon.top + icon.height / 2, area.left + area.width / 2, (top + bottom) / 2]; })()";
+
+#[derive(serde::Deserialize)]
+struct LoadingFrame {
+    spinners: usize,
+    #[serde(rename = "coverBackground")]
+    cover_background: bool,
+    heading: f64,
+    rows: usize,
+    body: f64,
+}
+
+async fn loading_frames(
+    session: &PageSession,
+    watch_milliseconds: u64,
+    start: &str,
+    title: &str,
+) -> Result<Vec<LoadingFrame>, String> {
+    value(
+        session,
+        &format!("{LOADING_FRAMES_SCRIPT}({watch_milliseconds}, {start:?}, {title:?})"),
+    )
+    .await
+}
+
+fn ensure_one_spinner_without_a_cover(frames: &[LoadingFrame]) -> CheckOutcome {
+    let most_spinners = frames.iter().map(|frame| frame.spinners).max().unwrap_or(0);
+    ensure(most_spinners <= 1, || {
+        format!("{most_spinners} spinners showed at once")
+    })?;
+    ensure(!frames.iter().any(|frame| frame.cover_background), || {
+        "a spinner covered the rows with a background".to_owned()
+    })
+}
+
+fn ensure_dimmed_once(frames: &[LoadingFrame]) -> CheckOutcome {
+    let darkest = frames.iter().map(|frame| frame.body).fold(1.0, f64::min);
+    ensure(
+        (darkest - DIMMED_OPACITY).abs() <= OPACITY_TOLERANCE,
+        || format!("the rows dimmed to {darkest:.2}, not {DIMMED_OPACITY}"),
+    )
+}
+
+fn arriving_page_fades_in_whole(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let frames = loading_frames(
+            &session,
+            QUICK_LOAD_WATCH_MILLISECONDS,
+            "document.querySelector('nav a[href=\"/quick-filters\"]').click()",
+            "Quick Filters",
+        )
+        .await?;
+        ensure_one_spinner_without_a_cover(&frames)?;
+        ensure(
+            !frames
+                .iter()
+                .any(|frame| frame.rows == 0 && frame.heading > HIDDEN_OPACITY),
+            || "the page's heading showed before its table had rows".to_owned(),
+        )?;
+        ensure(
+            frames
+                .last()
+                .is_some_and(|frame| frame.rows > 0 && frame.heading > 1.0 - OPACITY_TOLERANCE),
+            || "the page had not fully arrived".to_owned(),
+        )
+    })
+}
+
+fn quick_table_page_swaps_without_a_spinner(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let frames = loading_frames(
+            &session,
+            QUICK_LOAD_WATCH_MILLISECONDS,
+            "[...document.querySelectorAll('main button')].find(button => button.getAttribute('aria-label') === 'Next Page').click()",
+            "",
+        )
+        .await?;
+        ensure(frames.iter().all(|frame| frame.spinners == 0), || {
+            "a spinner showed for a load faster than the spinner delay".to_owned()
+        })?;
+        ensure_dimmed_once(&frames)?;
+        ensure(
+            frames
+                .last()
+                .is_some_and(|frame| (frame.body - 1.0).abs() <= OPACITY_TOLERANCE),
+            || "the new rows were not shown at full strength".to_owned(),
+        )
+    })
+}
+
+fn slow_table_refresh_spins_over_dimmed_rows(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        wait_until(
+            &session,
+            "!!document.querySelector('main tbody tr td')",
+            "the stones to load",
+        )
+        .await?;
+        let frames = loading_frames(
+            &session,
+            SLOW_LOAD_WATCH_MILLISECONDS,
+            "[...document.querySelectorAll('main [role=switch]')].find(toggle => toggle.closest('label')?.textContent.includes('Load Slowly')).click()",
+            "",
+        )
+        .await?;
+        ensure(frames.iter().any(|frame| frame.spinners == 1), || {
+            "no spinner showed during a slow refresh".to_owned()
+        })?;
+        ensure_one_spinner_without_a_cover(&frames)?;
+        ensure_dimmed_once(&frames)?;
+        ensure(
+            frames
+                .iter()
+                .filter(|frame| frame.spinners == 1)
+                .all(|frame| (frame.body - DIMMED_OPACITY).abs() <= OPACITY_TOLERANCE),
+            || "the rows changed their dim while the spinner showed".to_owned(),
+        )
+    })
+}
+
+fn spinner_sits_in_the_middle_of_its_area(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        wait_until(
+            &session,
+            "!!document.querySelector('main tbody tr td')",
+            "the order to load",
+        )
+        .await?;
+        click_button_named(&session, "Slow, 2s").await?;
+        let followed: bool = value(
+            &session,
+            "(link => { link?.click(); return !!link; })(document.querySelector('main a[href=\"?order=1003\"]'))",
+        )
+        .await?;
+        ensure(followed, || "no link opens order 1003".to_owned())?;
+        wait_until(&session, SPINNER_SHOWN_SCRIPT, "the spinner to fade in").await?;
+        let (icon_x, icon_y, area_x, area_y): (f64, f64, f64, f64) =
+            value(&session, SPINNER_PLACEMENT_SCRIPT).await?;
+        ensure_close(icon_x, area_x, "the spinner's horizontal centre")?;
+        ensure_close(icon_y, area_y, "the spinner's vertical centre")
     })
 }
 
@@ -1152,7 +1297,7 @@ fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
-const CHECKS: [Check; 39] = [
+const CHECKS: [Check; 43] = [
     Check {
         name: "a menu opens below its trigger",
         path: "/menus",
@@ -1362,6 +1507,30 @@ const CHECKS: [Check; 39] = [
         path: "/detail-page",
         viewport: DESKTOP,
         run: editing_comments_keeps_their_box_size,
+    },
+    Check {
+        name: "arriving at a page fades it in whole, with at most one spinner",
+        path: "/menus",
+        viewport: DESKTOP,
+        run: arriving_page_fades_in_whole,
+    },
+    Check {
+        name: "a quick page of rows swaps with no spinner, dimmed once",
+        path: "/editable-table",
+        viewport: DESKTOP,
+        run: quick_table_page_swaps_without_a_spinner,
+    },
+    Check {
+        name: "a slow refresh shows one spinner over rows dimmed once",
+        path: "/quick-filters",
+        viewport: DESKTOP,
+        run: slow_table_refresh_spins_over_dimmed_rows,
+    },
+    Check {
+        name: "the spinner sits in the middle of the area that waits",
+        path: "/page-loading?order=1002",
+        viewport: DESKTOP,
+        run: spinner_sits_in_the_middle_of_its_area,
     },
     Check {
         name: "a removal asks first, and cancelling keeps the row open",

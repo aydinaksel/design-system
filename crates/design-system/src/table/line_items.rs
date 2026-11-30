@@ -616,7 +616,7 @@ where
         });
         let blocked = move || saving.get();
         let loading = WaitingSpinner::follow(self.waiting());
-        let busy = move || saving.get() || loading.shown.get();
+        let busy = move || saving.get() || loading.is_shown();
         let save_icon = move || {
             if busy() {
                 icons::spinner(icons::IconSize::Standard)

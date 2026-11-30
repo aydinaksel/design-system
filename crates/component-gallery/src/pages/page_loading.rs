@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use design_system::formatting::format_money;
 use design_system::table::{Column, DataTable, RowAttribute};
+use design_system::ArrivingPage;
 use design_system::{
     button_class, Button, ButtonGroup, ButtonSize, ButtonTone, Currency, FieldGrid, FieldRow,
     FieldSection, FilterChip, Loaded, LoadedView,
@@ -282,7 +283,7 @@ pub fn PageLoadingPage() -> impl IntoView {
         }
     });
     view! {
-        <main class="py-8 px-6 mx-auto space-y-6 max-w-screen-2xl">
+        <ArrivingPage class="py-8 px-6 mx-auto space-y-6 max-w-screen-2xl">
             <design_system::PageHeader
                 title="Page Loading"
                 description="Open another order to fade to the spinner. Change a quantity to see only the changed values light up."
@@ -314,7 +315,7 @@ pub fn PageLoadingPage() -> impl IntoView {
                 identity=Signal::derive(move || Some(order_number.get().to_string()))
                 identity_of=Arc::new(|order: &DemoOrder| order.number.to_string())
             />
-        </main>
+        </ArrivingPage>
     }
     .into_any()
 }

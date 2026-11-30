@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use design_system::table::{Column, DataTable, RowAttribute, Search};
+use design_system::ArrivingPage;
 use design_system::{PageHeader, Tone};
 use leptos::prelude::*;
 
@@ -73,7 +74,7 @@ pub fn ClientSideTablePage() -> impl IntoView {
     });
 
     view! {
-        <main class="py-8 px-6 mx-auto max-w-screen-2xl sm:flex sm:flex-col sm:h-full">
+        <ArrivingPage class="py-8 px-6 mx-auto max-w-screen-2xl sm:flex sm:flex-col sm:h-full">
             <PageHeader title="Client-Side Table" />
             <DataTable
                 rows=rows
@@ -85,7 +86,7 @@ pub fn ClientSideTablePage() -> impl IntoView {
                 empty_message="No stones found."
                 column_choices="stones"
             />
-        </main>
+        </ArrivingPage>
     }
     .into_any()
 }

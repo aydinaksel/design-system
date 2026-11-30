@@ -3,8 +3,8 @@ use std::sync::Arc;
 use leptos::prelude::*;
 
 use crate::alert::Alert;
+use crate::page_arrival::{arriving_page, PageWaits};
 use crate::tone::Tone;
-use crate::waiting_spinner::{spinner_icon, WaitingSpinner, FADE_CLASS, LOADING_LABEL};
 
 pub type LoadedView<T> = Arc<dyn Fn(Signal<T>) -> AnyView + Send + Sync>;
 pub type IdentityOf<T> = Arc<dyn Fn(&T) -> String + Send + Sync>;
@@ -34,10 +34,6 @@ impl LoadingState {
             && self
                 .held_identity
                 .with(|held| held.as_ref() != Some(&requested))
-    }
-
-    fn waiting(self) -> bool {
-        !self.settled.get() || self.opening_another()
     }
 }
 
@@ -105,40 +101,34 @@ where
         held_identity: RwSignal::new(None),
         identity,
     };
-    let spinner = WaitingSpinner::follow(Signal::derive(move || state.waiting()));
-    let content_hidden = move || state.opening_another() || spinner.shown.get();
-    let content_class = move || {
-        format!(
-            "{FADE_CLASS} {} {}",
-            if fill_height { FILL_HEIGHT_CLASS } else { "" },
-            if content_hidden() {
-                "opacity-0"
-            } else {
-                "opacity-100"
-            }
-        )
+    let waits = PageWaits {
+        first_load: Signal::derive(move || !state.settled.get()),
+        hold: Signal::derive(move || state.opening_another()),
     };
     let frame_class = if fill_height {
-        format!("relative {FILL_HEIGHT_CLASS}")
+        FILL_HEIGHT_CLASS
     } else {
-        "relative min-h-[60vh]".to_owned()
+        "min-h-[60vh]"
     };
-    let spinner_class = move || {
-        format!(
-            "pointer-events-none fixed inset-0 z-10 flex items-center justify-center {FADE_CLASS} {}",
-            spinner.opacity_class()
-        )
-    };
+    let page = arriving_page(waits, move || {
+        view! {
+            <Transition fallback=|| ()>
+                <LoadedBody data=data view=view state=state identity_of=identity_of />
+            </Transition>
+        }
+        .into_any()
+    });
+    let page_state = page.state;
+    let busy = page.busy();
     view! {
-        <div class=frame_class aria-busy=move || content_hidden().to_string()>
-            <div class=content_class>
-                <Transition fallback=|| ()>
-                    <LoadedBody data=data view=view state=state identity_of=identity_of />
-                </Transition>
-            </div>
-            <div class=spinner_class role="status" aria-label=LOADING_LABEL data-page-spinner="">
-                {spinner_icon()}
-            </div>
+        <div
+            class=frame_class
+            data-arriving-page=""
+            data-page-state=move || page_state.get().attribute()
+            aria-busy=busy
+        >
+            {page.content}
+            {page.spinner}
         </div>
     }
     .into_any()

@@ -39,7 +39,7 @@ pub fn GalleryLayout() -> impl IntoView {
     view! {
         <div class="flex overflow-hidden h-dvh">
             <Sidebar cookie_prefix=SIDEBAR_COOKIE_PREFIX>{navigation()}</Sidebar>
-            <div class="overflow-y-auto flex-1 pt-12 min-w-0 sm:pt-0">
+            <div class="overflow-y-auto flex-1 pt-12 min-w-0 sm:pt-0 page-transition">
                 <Outlet />
             </div>
         </div>

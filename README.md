@@ -105,12 +105,21 @@ names it, and its box stays the same size when it opens for editing.
 
 ## Loading a Page
 
-Wrap whatever a page loads in `Loaded`, so every page loads and refreshes the
-same way. Hand it the loaded data and a `view` that receives it as a signal:
+Every wait has one owner, and only the owner shows that it is waiting. All of
+them use one spinner, which fades in only after 500ms and stays at least 300ms
+once shown, so a fast load shows nothing and a slow one never flickers.
 
-- A load slower than 200ms fades in a small spinner, which stays at least
-  400ms once shown, so a fast load shows nothing and a slow one never
-  flickers.
+Arriving at a page is owned by the page. The page's root is the owner:
+`ListPage`, `Loaded`, or `ArrivingPage` in place of a page's own `<main>`. The
+page stays hidden until everything it needs first has loaded, its own data and
+each table's first rows, then fades in whole. A slow arrival shows one spinner
+in the middle of the page. Tables and `Loaded` inside an arriving page show
+nothing of their own meanwhile. Leaving a page fades it out: give the element
+that holds the routes the `page-transition` class and pass `transition=true`
+to `Routes`.
+
+`Loaded` takes the loaded data and a `view` that receives it as a signal:
+
 - Loading the same record again, as after a save, keeps the page on screen
   and updates its values in place.
 - Opening another record fades the old one out until the new one arrives.
@@ -123,9 +132,11 @@ whose value differs from its row's last render, then tint briefly and rise into
 place. Nothing moves on the first load, on opening another record, or for
 readers who ask for reduced motion. `/page-loading` shows all of it.
 
-`LoadingState` and a table refreshing its rows use the same spinner: it fades
-in only after 200ms and stays at least 400ms, centred in the space it fills.
-`Loaded` centres its spinner on the page.
+Changing what a table shows, by paging, filtering or sorting on the server, is
+owned by the table. Its rows dim at once and stay at that one level; a slow
+load shows the spinner over them without a cover, and the new rows replace
+them at full strength. Turn on Load Slowly on `/quick-filters` to see it. A
+line's Save and `LoadingState` use the same spinner where they wait.
 
 ## Gallery
 

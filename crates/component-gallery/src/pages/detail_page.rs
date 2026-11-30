@@ -1,4 +1,5 @@
 use design_system::icons::LucideGlyph;
+use design_system::ArrivingPage;
 use design_system::{
     address_actions, address_value, badge, multiline_value, notify_success, partner_value,
     selected_tab, text_value, total, DatePicker, DetailHeader, DetailPage, FieldEditor, FieldGrid,
@@ -282,7 +283,7 @@ pub(crate) fn detail_page() -> AnyView {
     let lines = RwSignal::new(first_lines());
     let saved = OrderFields::sample();
     view! {
-        <main>
+        <ArrivingPage>
             <DetailPage
                 header=|| {
                     view! {
@@ -301,7 +302,7 @@ pub(crate) fn detail_page() -> AnyView {
             >
                 {move || tab_content(active_tab.get(), lines, saved)}
             </DetailPage>
-        </main>
+        </ArrivingPage>
     }
     .into_any()
 }

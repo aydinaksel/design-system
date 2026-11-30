@@ -2,6 +2,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use chrono::NaiveDate;
 use design_system::table::{CellValue, Column, DataTable};
+use design_system::ArrivingPage;
 use design_system::{
     file_arranger, file_cell, file_remover, file_uploader, Arrangement, FileArranger, FileCategory,
     FileGrid, FileKind, FileLayout, FileList, FilePicker, FileRemover, FileSection, FileUploader,
@@ -134,7 +135,7 @@ pub fn FilesPage() -> impl IntoView {
     let table_rows = Signal::stored(Some(Ok::<_, String>(sample_documents())));
 
     view! {
-        <main class="py-8 px-6 mx-auto space-y-10 max-w-screen-2xl">
+        <ArrivingPage class="py-8 px-6 mx-auto space-y-10 max-w-screen-2xl">
             <PageHeader title="Files" />
             {arranging_section()}
             {picking_sections()}
@@ -172,7 +173,7 @@ pub fn FilesPage() -> impl IntoView {
                 }
                     .into_any(),
             )}
-        </main>
+        </ArrivingPage>
     }
     .into_any()
 }

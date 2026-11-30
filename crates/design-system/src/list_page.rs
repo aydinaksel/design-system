@@ -1,6 +1,7 @@
 use leptos::prelude::*;
 
 use crate::menu::{DropdownMenu, MenuEntry};
+use crate::page_arrival::ArrivingPage;
 use crate::page_band::{banded_page, BodyHeight};
 use crate::page_header::PageHeader;
 use crate::tabs::{PageView, ViewTabs};
@@ -44,9 +45,9 @@ pub fn ListPage(
         ("", BodyHeight::Natural)
     };
     view! {
-        <main class=main_class>
+        <ArrivingPage class=main_class>
             {banded_page(header, tabs, children().into_any(), body_height)}
-        </main>
+        </ArrivingPage>
     }
     .into_any()
 }

@@ -8,7 +8,7 @@ use table_query::TableQuery;
 use super::cell_value::CellValue;
 use super::column::Column;
 use super::data_table::{
-    error_alert, refresh_cover, DataTable, RowAttribute, Search, HEADER_RULE_CLASS,
+    error_alert, refresh_cover, DataTable, RowAttribute, Search, TableLoading, HEADER_RULE_CLASS,
 };
 use super::url_query::UrlTableQuery;
 use crate::calendar::{month_cells, weekday_header, Month};
@@ -89,7 +89,7 @@ pub(crate) fn CalendarView<Row>(
     date_column_key: &'static str,
     query: UrlTableQuery,
     total_rows: Signal<Option<u64>>,
-    pending: Signal<bool>,
+    loading: TableLoading,
     row_href: Option<RowAttribute<Row>>,
 ) -> impl IntoView
 where
@@ -165,11 +165,14 @@ where
             {error} <div class="relative">
                 <div class="rounded-xl border border-edge bg-surface">
                     {month_navigation(month, summary, show)} {weekday_header()}
-                    <div class="grid grid-cols-7" aria-busy=move || pending.get().to_string()>
+                    <div
+                        class=move || format!("grid grid-cols-7 {}", loading.dim_class())
+                        aria-busy=move || loading.refreshing.get().to_string()
+                    >
                         {day_cells}
                     </div>
                 </div>
-                {refresh_cover(pending, "inset-px rounded-[calc(var(--radius-xl)-1px)]")}
+                {refresh_cover(loading, "inset-px")}
             </div> {open_day}
         </div>
     }

@@ -211,6 +211,50 @@ dialog[open]::backdrop {
   animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
+.page-transition {
+  view-transition-name: page;
+}
+
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-new(page) {
+  animation: none;
+}
+
+::view-transition-old(page) {
+  animation: page-leave 150ms ease-out both;
+}
+
+@keyframes page-leave {
+  to {
+    opacity: 0;
+  }
+}
+
+[data-arriving-page] {
+  position: relative;
+}
+
+[data-page-state="hidden"] > :not([data-waiting-spinner]) {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-page-state="hidden"] > :not([data-waiting-spinner]) {
+    transition: opacity 150ms ease-out;
+  }
+
+  [data-page-state="arrived"] > :not([data-waiting-spinner]) {
+    animation: page-arrive 150ms ease-out;
+  }
+}
+
+@keyframes page-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   dialog::backdrop {
     transition: none;
