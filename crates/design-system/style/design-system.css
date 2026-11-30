@@ -38,6 +38,8 @@
   --animate-fade-in: fade-in 180ms ease-out;
   --animate-field-saved: field-saved 1600ms ease-out;
   --animate-value-changed: value-changed 1600ms ease-out;
+  --animate-value-rise: value-rise 180ms ease-out;
+  --animate-value-text: value-text 1600ms ease-out;
   --animate-shimmer: shimmer 1.6s linear infinite;
 
   @keyframes field-saved {
@@ -55,6 +57,19 @@
     }
     to {
       background-color: transparent;
+    }
+  }
+
+  @keyframes value-rise {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  @keyframes value-text {
+    from {
+      color: var(--color-accent-700);
     }
   }
 
@@ -423,5 +438,13 @@ dialog[open]::backdrop {
 @media (prefers-reduced-motion: no-preference) {
   [data-value-changed] {
     animation: var(--animate-value-changed);
+  }
+
+  [data-change-style="rise"] [data-value-changed] {
+    animation: var(--animate-value-changed), var(--animate-value-rise);
+  }
+
+  [data-change-style="text"] [data-value-changed] {
+    animation: var(--animate-value-text);
   }
 }

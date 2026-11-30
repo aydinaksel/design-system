@@ -231,6 +231,29 @@ fn order_links(shown: Memo<u32>) -> AnyView {
         .into_any()
 }
 
+const CHANGE_STYLES: [(&str, &str); 3] = [
+    ("highlight", "Highlight"),
+    ("rise", "Highlight and Rise"),
+    ("text", "Text Colour"),
+];
+
+fn change_style_chips(style: RwSignal<&'static str>) -> AnyView {
+    CHANGE_STYLES
+        .into_iter()
+        .map(|(value, label)| {
+            view! {
+                <FilterChip
+                    label=label
+                    size=ButtonSize::Compact
+                    selected=Signal::derive(move || style.get() == value)
+                    on_toggle=move |()| style.set(value)
+                />
+            }
+        })
+        .collect_view()
+        .into_any()
+}
+
 fn speed_chips(speed: RwSignal<LoadSpeed>) -> AnyView {
     LoadSpeed::ALL
         .into_iter()
@@ -263,6 +286,7 @@ pub fn PageLoadingPage() -> impl IntoView {
             .unwrap_or(ORDER_NUMBERS[0])
     });
     let speed = RwSignal::new(LoadSpeed::Normal);
+    let change_style = RwSignal::new(CHANGE_STYLES[0].0);
     let reload = RwSignal::new(0_u32);
     let order = Resource::new(
         move || (order_number.get(), reload.get()),
@@ -292,6 +316,9 @@ pub fn PageLoadingPage() -> impl IntoView {
                 <div role="group" aria-label="Load Speed" class="flex flex-wrap gap-2">
                     {speed_chips(speed)}
                 </div>
+                <div role="group" aria-label="Change Style" class="flex flex-wrap gap-2">
+                    {change_style_chips(change_style)}
+                </div>
                 <div class="flex flex-wrap gap-2">
                     <Button
                         size=ButtonSize::Compact
@@ -308,12 +335,14 @@ pub fn PageLoadingPage() -> impl IntoView {
                     </Button>
                 </div>
             </div>
-            <Loaded
-                data=Signal::derive(move || order.get())
-                view=order_view()
-                identity=Signal::derive(move || Some(order_number.get().to_string()))
-                identity_of=Arc::new(|order: &DemoOrder| order.number.to_string())
-            />
+            <div data-change-style=move || change_style.get()>
+                <Loaded
+                    data=Signal::derive(move || order.get())
+                    view=order_view()
+                    identity=Signal::derive(move || Some(order_number.get().to_string()))
+                    identity_of=Arc::new(|order: &DemoOrder| order.number.to_string())
+                />
+            </div>
         </main>
     }
     .into_any()
