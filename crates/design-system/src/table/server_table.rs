@@ -10,6 +10,7 @@ use super::column::Column;
 use super::data_table::{DataTable, RowAttribute, RowReplacement, Search};
 use super::layout::{ServerFiltering, ServerLayout, ServerRows};
 use super::line_items::RowEditing;
+use super::row_selection::RowSelection;
 use super::server_facet_panel::{FacetControls, ServerFacet};
 use super::url_query::UrlTableQuery;
 use crate::tabs::PageView;
@@ -99,6 +100,7 @@ pub fn ServerTable<Row, LoadFn, LoadFuture, LoadError>(
     #[prop(optional)] reload: Option<RwSignal<u32>>,
     #[prop(optional)] layout: ServerLayout<Row>,
     #[prop(optional, into)] editing: Option<RowEditing<Row>>,
+    #[prop(optional)] selection: Option<RowSelection<Row>>,
 ) -> impl IntoView
 where
     Row: Clone + Send + Sync + Serialize + DeserializeOwned + 'static,
@@ -198,6 +200,7 @@ where
             server=server
             layout=layout.row_layout()
             row_replacement=row_replacement
+            selection=selection
         />
         {overlays}
     }

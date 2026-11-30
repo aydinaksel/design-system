@@ -12,6 +12,7 @@ pub type IdentityOf<T> = Arc<dyn Fn(&T) -> String + Send + Sync>;
 const SPINNER_DELAY_MILLISECONDS: u64 = 200;
 const SPINNER_MINIMUM_MILLISECONDS: u64 = 400;
 const LOADING_LABEL: &str = "Loading";
+const FILL_HEIGHT_CLASS: &str = "sm:flex sm:min-h-0 sm:flex-1 sm:flex-col";
 
 #[derive(Clone, Debug, PartialEq)]
 enum Arrival {
@@ -123,6 +124,7 @@ where
     move || match arrival.get() {
         Arrival::Waiting => ().into_any(),
         Arrival::Failed(message) => {
+            state.held_identity.set(state.identity.get_untracked());
             state.settled.set(true);
             view! { <Alert tone=Tone::Critical>{message}</Alert> }.into_any()
         }
@@ -141,6 +143,7 @@ pub fn Loaded<T>(
     view: LoadedView<T>,
     #[prop(optional, into)] identity: Signal<Option<String>>,
     #[prop(optional)] identity_of: Option<IdentityOf<T>>,
+    #[prop(optional)] fill_height: bool,
 ) -> impl IntoView
 where
     T: Clone + Default + PartialEq + Send + Sync + 'static,
@@ -154,13 +157,19 @@ where
     let content_hidden = move || state.opening_another() || spinner.shown.get();
     let content_class = move || {
         format!(
-            "motion-safe:transition-opacity motion-safe:duration-200 {}",
+            "motion-safe:transition-opacity motion-safe:duration-200 {} {}",
+            if fill_height { FILL_HEIGHT_CLASS } else { "" },
             if content_hidden() {
                 "opacity-0"
             } else {
                 "opacity-100"
             }
         )
+    };
+    let frame_class = if fill_height {
+        format!("relative {FILL_HEIGHT_CLASS}")
+    } else {
+        "relative min-h-[60vh]".to_owned()
     };
     let spinner_class = move || {
         format!(
@@ -169,7 +178,7 @@ where
         )
     };
     view! {
-        <div class="relative min-h-[60vh]" aria-busy=move || content_hidden().to_string()>
+        <div class=frame_class aria-busy=move || content_hidden().to_string()>
             <div class=content_class>
                 <Transition fallback=|| ()>
                     <LoadedBody data=data view=view state=state identity_of=identity_of />

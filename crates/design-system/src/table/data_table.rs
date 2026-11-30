@@ -310,7 +310,7 @@ pub fn DataTable<Row>(
     #[prop(optional)] row_class: Option<RowAttribute<Row>>,
     #[prop(optional)] row_href: Option<RowAttribute<Row>>,
     #[prop(optional)] row_key: Option<RowAttribute<Row>>,
-    #[prop(optional)] selection: Option<RowSelection<Row>>,
+    #[prop(optional_no_strip, into)] selection: Option<RowSelection<Row>>,
     #[prop(optional)] row_replacement: Option<RowReplacement<Row>>,
     #[prop(optional)] trailing_rows: Option<ViewFn>,
     #[prop(optional, into)] trailing_rows_shown: Signal<bool>,

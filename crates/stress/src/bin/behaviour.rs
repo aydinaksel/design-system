@@ -950,6 +950,21 @@ fn only_changed_values_light_up(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
+fn a_missing_order_shows_its_error(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        wait_until(
+            &session,
+            "!!document.querySelector('main [role=alert]') && !document.querySelector('main [aria-busy=true]')",
+            "the error to show",
+        )
+        .await?;
+        let spinner_shown: bool = value(&session, SPINNER_SHOWN_SCRIPT).await?;
+        ensure(!spinner_shown, || {
+            "the spinner stayed over the error".to_owned()
+        })
+    })
+}
+
 fn opening_another_order_fades_to_the_spinner(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         wait_until(
@@ -1005,7 +1020,7 @@ fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
-const CHECKS: [Check; 34] = [
+const CHECKS: [Check; 35] = [
     Check {
         name: "a menu opens below its trigger",
         path: "/menus",
@@ -1209,6 +1224,12 @@ const CHECKS: [Check; 34] = [
         path: "/page-loading?order=1001",
         viewport: DESKTOP,
         run: opening_another_order_fades_to_the_spinner,
+    },
+    Check {
+        name: "a missing order shows its error, not a spinner",
+        path: "/page-loading?order=9999",
+        viewport: DESKTOP,
+        run: a_missing_order_shows_its_error,
     },
 ];
 
