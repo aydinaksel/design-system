@@ -20,7 +20,10 @@ struct RowChanges {
 
 impl RowChanges {
     fn after(previous: Option<&Self>, cells: CellKeys) -> Self {
-        let Some(before) = previous.and_then(|previous| previous.cells.as_ref()) else {
+        let Some(before) = previous
+            .and_then(|previous| previous.cells.as_ref())
+            .filter(|before| shares_a_row(before, &cells))
+        else {
             return Self {
                 cells: Some(cells),
                 ..Self::default()
@@ -54,6 +57,10 @@ impl RowChanges {
         }
         self.changed.get(key).cloned().unwrap_or_default()
     }
+}
+
+fn shares_a_row(before: &CellKeys, after: &CellKeys) -> bool {
+    after.keys().any(|key| before.contains_key(key))
 }
 
 #[cfg(feature = "hydrate")]
@@ -163,6 +170,16 @@ mod tests {
         );
         assert_eq!(second.changed.get("1"), Some(&vec![1]));
         assert_eq!(second.changed.get("2"), None);
+    }
+
+    #[test]
+    fn a_page_of_different_rows_is_not_a_change() {
+        let first = RowChanges::after(None, keys(&[("1", &["A", "2"]), ("2", &["B", "5"])]));
+        let second = RowChanges::after(
+            Some(&first),
+            keys(&[("3", &["C", "7"]), ("4", &["D", "8"])]),
+        );
+        assert!(second.changed.is_empty());
     }
 
     #[test]
