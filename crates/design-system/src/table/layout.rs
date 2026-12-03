@@ -59,6 +59,7 @@ pub(crate) struct ServerFiltering {
 #[derive(Clone, Copy)]
 pub struct ServerRows {
     pub(crate) query: UrlTableQuery,
+    pub(crate) rows_per_page: u32,
     pub(crate) total_rows: Signal<Option<u64>>,
     pub(crate) filtering: Option<ServerFiltering>,
     pub(crate) calendar_date_column_key: Option<&'static str>,

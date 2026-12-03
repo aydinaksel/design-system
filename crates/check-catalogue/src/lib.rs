@@ -133,6 +133,11 @@ catalogue! {
         "/field-sections", Desktop,
         "Measures every single-line field value: none may be taller than one line. Long values are cut off with an ellipsis and show in full in a tooltip instead."
     },
+    TableHeightFollowsItsRows {
+        "A table that sizes to its rows changes height smoothly",
+        "/quick-filters", Desktop,
+        "Searches for something no stone matches and reads the table's own animations: its height must slide to the empty state instead of jumping."
+    },
     ViewTabsAreLinksToTheirViews {
         "View tabs are links to their views",
         "/tables", Desktop,

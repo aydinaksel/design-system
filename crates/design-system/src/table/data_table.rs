@@ -3,6 +3,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use leptos::context::Provider;
+use leptos::html::Div;
 use leptos::prelude::*;
 use leptos_router::hooks::use_navigate;
 use leptos_router::NavigateOptions;
@@ -12,10 +13,12 @@ use crate::catalog::CardGrid;
 use crate::checkbox::{check_button, CheckState};
 use crate::empty_state::EmptyState;
 use crate::icons;
+use crate::layout_motion::animate_height_changes;
 use crate::menu::menu_button;
 use crate::page_arrival::PageArrival;
 use crate::popover::{use_popover, Popover, PopoverAlign, PopoverContent, PopoverTrigger};
 use crate::search_highlight::highlight_search_matches;
+use crate::shimmer::shimmer_bar;
 use crate::tabs::PageView;
 use crate::tooltip::Tooltip;
 use crate::view_transition::with_view_transition;
@@ -215,6 +218,8 @@ fn click_asks_for_row_selection(event: &leptos::ev::MouseEvent) -> bool {
     !modified && !dragged_over_text && click_lands_outside_controls(event)
 }
 
+const EXPECTED_ROWS_WITHOUT_A_PAGE_SIZE: usize = 8;
+const SHIMMER_CELL_WIDTHS: [&str; 4] = ["w-3/5", "w-2/5", "w-1/2", "w-1/3"];
 const CELL_PADDING_WIDTH: &str = "2rem";
 pub(super) const ACTION_BUTTON_WIDTH: &str = "2rem";
 pub(super) const ACTION_BUTTON_GAP_WIDTH: &str = "0.125rem";
@@ -337,6 +342,55 @@ pub(super) fn refresh_cover(loading: TableLoading, placement_class: &'static str
     centred_spinner(loading.spinner, placement_class)
 }
 
+fn toolbar_controls(toolbar: Option<AnyView>, menu: Option<AnyView>) -> Option<AnyView> {
+    match (toolbar, menu) {
+        (Some(toolbar), Some(menu)) => Some(
+            view! {
+                {toolbar}
+                {menu}
+            }
+            .into_any(),
+        ),
+        (toolbar, menu) => toolbar.or(menu),
+    }
+}
+
+#[derive(Clone, Copy)]
+enum FirstLoad {
+    Shimmer,
+    Blank,
+}
+
+impl FirstLoad {
+    fn for_layout<Row>(layout: &Layout<Row>, shows_calendar: bool) -> Self {
+        if !shows_calendar && matches!(layout, Layout::Table) {
+            Self::Shimmer
+        } else {
+            Self::Blank
+        }
+    }
+}
+
+fn expected_rows(server: Option<ServerRows>) -> usize {
+    server.map_or(EXPECTED_ROWS_WITHOUT_A_PAGE_SIZE, |server| {
+        usize::try_from(server.rows_per_page).unwrap_or(EXPECTED_ROWS_WITHOUT_A_PAGE_SIZE)
+    })
+}
+
+fn sized_by_its_rows(body: AnyView, fill_height: bool) -> AnyView {
+    if fill_height {
+        return body;
+    }
+    let body_frame: NodeRef<Div> = NodeRef::new();
+    animate_height_changes(body_frame);
+    view! {
+        <div node_ref=body_frame data-sized-by-rows="">
+            {body}
+        </div>
+    }
+    .into_any()
+}
+
 fn unloaded_body(loading: TableLoading, fill_height: bool) -> AnyView {
     let height_class = fill_class(BODY_HEIGHT_CLASS, fill_height);
     view! { <div class=format!("relative {height_class}")>{refresh_cover(loading, "inset-0")}</div> }
@@ -410,16 +464,7 @@ where
     let column_choices = column_choices
         .get_untracked()
         .map(|table_key| ColumnChoices::new(&table_key, Arc::clone(&columns)));
-    let controls = match (toolbar, column_choices.as_ref().map(ColumnChoices::menu)) {
-        (Some(toolbar), Some(menu)) => Some(
-            view! {
-                {toolbar}
-                {menu}
-            }
-            .into_any(),
-        ),
-        (toolbar, menu) => toolbar.or(menu),
-    };
+    let controls = toolbar_controls(toolbar, column_choices.as_ref().map(ColumnChoices::menu));
     let toolbar_row = TableToolbar {
         views,
         filter_toggle,
@@ -455,7 +500,10 @@ where
         column_choices,
         rows_body: NodeRef::new(),
         fill_height,
+        expected_rows: expected_rows(server),
+        first_load: FirstLoad::for_layout(&layout, calendar.is_some()),
     };
+    let fallback_state = state.clone();
     let contents = move || {
         view! {
             <TableContents
@@ -473,12 +521,13 @@ where
         }
     };
     let body = Transition(TransitionProps {
-        fallback: ViewFnOnce::from(move || unloaded_body(loading, fill_height)),
+        fallback: ViewFnOnce::from(move || fallback_state.first_load_view(loading)),
         set_pending: pending_setter_outside_server_rendering(set_refreshing),
         children: TypedChildren::to_children(contents),
     });
-    let root_class = fill_height.then_some(FILL_COLUMN_CLASS);
-    view! { <div class=root_class>{toolbar_row} {body}</div> }.into_any()
+    let body = sized_by_its_rows(body.into_any(), fill_height);
+    view! { <div class=fill_height.then_some(FILL_COLUMN_CLASS)>{toolbar_row} {body}</div> }
+        .into_any()
 }
 
 type Navigate = Arc<dyn Fn(&str, NavigateOptions) + Send + Sync>;
@@ -548,6 +597,8 @@ struct TableState<Row: Send + Sync + 'static> {
     column_choices: Option<ColumnChoices<Row>>,
     rows_body: NodeRef<leptos::html::Tbody>,
     fill_height: bool,
+    expected_rows: usize,
+    first_load: FirstLoad,
 }
 
 impl<Row: Send + Sync + 'static> Clone for TableState<Row> {
@@ -570,6 +621,8 @@ impl<Row: Send + Sync + 'static> Clone for TableState<Row> {
             column_choices: self.column_choices.clone(),
             rows_body: self.rows_body,
             fill_height: self.fill_height,
+            expected_rows: self.expected_rows,
+            first_load: self.first_load,
         }
     }
 }
@@ -1146,21 +1199,26 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         .into_any()
     }
 
-    fn header_cell(&self, index: usize, column: &Column<Row>) -> AnyView {
+    fn plain_header_cell(&self, index: usize, column: &Column<Row>) -> AnyView {
         let label = self.header_label(index, column);
-        if !column.sortable {
-            let class = format!(
-                "h-table-header truncate px-4 select-none {} {}",
-                column.align.text_class(),
-                "text-label",
-            );
-            return view! {
-                <th class=class title=column.header>
-                    {label}
-                </th>
-            }
-            .into_any();
+        let class = format!(
+            "h-table-header truncate px-4 select-none {} {}",
+            column.align.text_class(),
+            "text-label",
+        );
+        view! {
+            <th class=class title=column.header>
+                {label}
+            </th>
         }
+        .into_any()
+    }
+
+    fn header_cell(&self, index: usize, column: &Column<Row>) -> AnyView {
+        if !column.sortable {
+            return self.plain_header_cell(index, column);
+        }
+        let label = self.header_label(index, column);
         let menu_state = self.clone();
         let menu = move || menu_state.sort_menu(index);
         let trigger_class = format!(
@@ -1314,6 +1372,87 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         )
     }
 
+    fn frame_class(&self) -> String {
+        if self.fill_height {
+            format!("table-frame relative {FITTED_COLUMN_CLASS}")
+        } else {
+            "table-frame relative".to_owned()
+        }
+    }
+
+    fn scroller_class(&self, overflow_class: &str) -> String {
+        format!(
+            "@container table-scroller w-full max-w-full {overflow_class} rounded-xl border border-edge bg-surface text-sm tabular-nums {}",
+            fitted_class(BODY_MAX_HEIGHT_CLASS, self.fill_height)
+        )
+    }
+
+    fn shimmer_row(&self) -> AnyView {
+        let selection_cell = self.selection.is_some().then(|| view! { <td></td> });
+        let cells = self
+            .shown_columns()
+            .into_iter()
+            .map(|(index, column)| {
+                let class = format!(
+                    "h-table-row py-2.5 {} {}",
+                    cell_padding_class(column),
+                    column.align.text_class(),
+                );
+                let bar = (!column.is_actions()).then(|| {
+                    let width = index
+                        .checked_rem(SHIMMER_CELL_WIDTHS.len())
+                        .and_then(|slot| SHIMMER_CELL_WIDTHS.get(slot))
+                        .copied()
+                        .unwrap_or_default();
+                    shimmer_bar(width)
+                });
+                view! { <td class=class>{bar}</td> }
+            })
+            .collect_view();
+        view! { <tr>{selection_cell} {cells}</tr> }.into_any()
+    }
+
+    fn first_load_view(&self, loading: TableLoading) -> AnyView {
+        match self.first_load {
+            FirstLoad::Shimmer => self.shimmer_body(),
+            FirstLoad::Blank => unloaded_body(loading, self.fill_height),
+        }
+    }
+
+    fn shimmer_body(&self) -> AnyView {
+        let selection_header = self
+            .selection
+            .is_some()
+            .then(|| view! { <th class=format!("h-table-header {SELECTION_CELL_CLASS}")></th> });
+        let header_cells = self
+            .shown_columns()
+            .into_iter()
+            .map(|(index, column)| self.plain_header_cell(index, column))
+            .collect_view();
+        let rows = (0..self.expected_rows)
+            .map(|_| self.shimmer_row())
+            .collect_view();
+        view! {
+            <div class=self.frame_class() style=self.frame_style() aria-busy="true">
+                <div
+                    class=self.scroller_class("overflow-hidden")
+                    data-sticky-first-column=self.sticky_column_width().is_some().then_some("")
+                    data-sticky-actions=self.sticky_actions_width().is_some().then_some("")
+                    data-selectable-rows=self.selection.is_some().then_some("")
+                >
+                    <table class="w-full table-fixed">
+                        <colgroup>{self.column_widths()}</colgroup>
+                        <thead class=format!("sticky top-0 z-10 bg-gray-50 {HEADER_RULE_CLASS}")>
+                            <tr>{selection_header} {header_cells}</tr>
+                        </thead>
+                        <tbody class="divide-y divide-divider">{rows}</tbody>
+                    </table>
+                </div>
+            </div>
+        }
+        .into_any()
+    }
+
     fn table_body(
         &self,
         row_key: Option<RowAttribute<Row>>,
@@ -1324,15 +1463,8 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         let sticky_marker = self.sticky_column_width().is_some().then_some("");
         let sticky_actions_marker = self.sticky_actions_width().is_some().then_some("");
         let frame_style = self.frame_style();
-        let frame_class = if self.fill_height {
-            format!("table-frame relative {FITTED_COLUMN_CLASS}")
-        } else {
-            "table-frame relative".to_owned()
-        };
-        let scroller_class = format!(
-            "@container table-scroller w-full max-w-full overflow-auto rounded-xl border border-edge bg-surface text-sm tabular-nums {}",
-            fitted_class(BODY_MAX_HEIGHT_CLASS, self.fill_height)
-        );
+        let frame_class = self.frame_class();
+        let scroller_class = self.scroller_class("overflow-auto");
         let selectable_marker = self.selection.is_some().then_some("");
         let data_rows = self.data_rows(row_key);
         let trailing = trailing_rows.map(|rows| move || rows.run());
@@ -1417,7 +1549,7 @@ where
     let placeholder_state = state.clone();
     let placeholder_body_state = body_state.clone();
     let placeholder = move || match placeholder_body_state.get() {
-        BodyState::Loading => unloaded_body(loading, placeholder_state.fill_height),
+        BodyState::Loading => placeholder_state.first_load_view(loading),
         BodyState::Failed => placeholder_state.failure_state(pending),
         BodyState::Empty => placeholder_state.empty_state(empty_message),
         BodyState::Rows => ().into_any(),

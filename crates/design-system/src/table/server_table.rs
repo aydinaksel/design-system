@@ -150,6 +150,7 @@ where
     let filter_values = requested_filter_values(load_filter_values, table_query, requested_column);
     let server = ServerRows {
         query: table_query,
+        rows_per_page,
         total_rows,
         filtering: filtering_is_enabled.then_some(ServerFiltering {
             requested_column,

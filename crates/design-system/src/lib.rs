@@ -66,6 +66,7 @@ pub mod save_confirmation;
 mod search_highlight;
 pub mod search_input;
 pub mod shell;
+mod shimmer;
 pub mod sidebar;
 pub mod table;
 pub mod tabs;

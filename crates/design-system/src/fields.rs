@@ -25,6 +25,7 @@ use crate::element_key::ElementKey;
 use crate::field_actions::{field_actions_view, FieldAction};
 use crate::focus_loss::while_mounted;
 use crate::icons;
+use crate::shimmer::shimmer_bar;
 use crate::tone::Tone;
 use crate::tooltip::{HelpTerm, OverflowTooltip, Tooltip};
 use crate::typography::{heading_element, SECTION_HEADING_ROW_CLASS};
@@ -983,16 +984,11 @@ const PLACEHOLDER_LINE_WIDTHS: [&str; 4] = ["w-32", "w-40", "w-36", "w-24"];
 fn value_placeholder(value_lines: u8) -> AnyView {
     PLACEHOLDER_LINE_WIDTHS
         .iter()
+        .copied()
         .cycle()
         .take(usize::from(value_lines))
         .map(|width| {
-            view! {
-                <span class="block h-lh">
-                    <span class=format!(
-                        "inline-block h-[0.6lh] align-middle rounded-sm bg-linear-to-r from-gray-100 via-gray-200 to-gray-100 bg-size-[200%_100%] motion-safe:animate-shimmer {width}",
-                    )></span>
-                </span>
-            }
+            view! { <span class="block h-lh">{shimmer_bar(width)}</span> }
         })
         .collect_view()
         .into_any()
