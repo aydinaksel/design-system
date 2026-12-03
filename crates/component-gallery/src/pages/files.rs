@@ -2,11 +2,11 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use chrono::NaiveDate;
 use design_system::table::{CellValue, Column, DataTable};
-use design_system::ArrivingPage;
+use design_system::ContentPage;
 use design_system::{
     file_arranger, file_cell, file_remover, file_uploader, Arrangement, FileArranger, FileCategory,
     FileGrid, FileKind, FileLayout, FileList, FilePicker, FileRemover, FileSection, FileUploader,
-    PageHeader, PendingUpload, PickedFile, StoredFile, UploadFailure, UploadRules,
+    PendingUpload, PickedFile, StoredFile, UploadFailure, UploadRules,
 };
 use leptos::prelude::*;
 
@@ -135,11 +135,8 @@ pub fn FilesPage() -> impl IntoView {
     let table_rows = Signal::stored(Some(Ok::<_, String>(sample_documents())));
 
     view! {
-        <ArrivingPage class="py-8 px-6 mx-auto space-y-10 max-w-screen-2xl">
-            <PageHeader title="Files" />
-            {arranging_section()}
-            {picking_sections()}
-            {uploading_sections()}
+        <ContentPage title="Files">
+            {arranging_section()} {picking_sections()} {uploading_sections()}
             {section(
                 "Documents on a Record",
                 view! {
@@ -173,7 +170,7 @@ pub fn FilesPage() -> impl IntoView {
                 }
                     .into_any(),
             )}
-        </ArrivingPage>
+        </ContentPage>
     }
     .into_any()
 }

@@ -1,5 +1,5 @@
-use design_system::ArrivingPage;
-use design_system::{MarkdownArticle, PageHeader};
+use design_system::ContentPage;
+use design_system::MarkdownArticle;
 use leptos::prelude::*;
 
 use super::section;
@@ -14,16 +14,15 @@ const SAMPLE_ARTICLE: &str = include_str!("../../assets/receiving-a-delivery.md"
 #[component]
 pub fn ArticlesPage() -> impl IntoView {
     view! {
-        <ArrivingPage class="py-8 px-6 mx-auto space-y-10 max-w-screen-2xl">
-            <PageHeader
-                title="Articles"
-                description="Help docs and how-tos written in plain CommonMark."
-            />
+        <ContentPage
+            title="Articles"
+            description="Help docs and how-tos written in plain CommonMark."
+        >
             {section(
                 "Help Article",
                 view! { <MarkdownArticle text=SAMPLE_ARTICLE.to_owned() /> }.into_any(),
             )}
-        </ArrivingPage>
+        </ContentPage>
     }
     .into_any()
 }

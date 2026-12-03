@@ -16,9 +16,9 @@ pub fn PageHeader(
     #[prop(optional)] children: Option<Children>,
 ) -> impl IntoView {
     view! {
-        <div class="flex relative flex-wrap gap-3 justify-between items-center mb-4">
+        <div class="flex relative flex-wrap gap-3 justify-between items-start mb-4">
             <div class="space-y-1 min-w-0">
-                <div class="flex flex-wrap gap-2 items-center">
+                <div class="flex flex-wrap gap-2 items-center min-h-9">
                     <h1 class="inline-flex gap-2 items-center text-xl font-bold tracking-tight">
                         <span>{move || title.get()}</span>
                         {document_number

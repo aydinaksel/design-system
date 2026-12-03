@@ -38,6 +38,13 @@ const WRAPPED_FIELD_VALUES_SCRIPT: &str = "(() => { const values = [...document.
 const WATCH_FOR_HEIGHT_SLIDE_SCRIPT: &str = "(() => { window.heightSlid = false; const frame = document.querySelector('main [data-sized-by-rows]'); if (!frame) return false; const started = performance.now(); const look = () => { if (frame.getAnimations().some(animation => animation.transitionProperty === 'height')) { window.heightSlid = true; } else if (performance.now() - started < 6000) { setTimeout(look, 10); } }; look(); return true; })()";
 const UNMATCHED_SEARCH: &str = "zzzz";
 const SHADOWS_AT_SCROLL_POSITIONS_SCRIPT: &str = "(async () => { const scroller = document.querySelector('main .table-scroller'); const edges = scroller.parentElement.querySelector('.table-edges'); const shown = pseudo => Number(getComputedStyle(edges, pseudo).opacity) > 0.5; const reading = async left => { scroller.scrollTo({left, behavior: 'instant'}); await new Promise(resolve => setTimeout(resolve, 300)); return [shown('::before'), shown('::after')]; }; const end = scroller.scrollWidth - scroller.clientWidth; return [await reading(0), await reading(end / 2), await reading(end)]; })()";
+const TITLED_PAGES: [(&str, &str); 3] = [
+    ("/quick-filters", "Quick Filters"),
+    ("/client-side-table", "Client-Side Table"),
+    ("/behaviour-checks", "Behaviour Checks"),
+];
+const TITLE_TOP_SCRIPT: &str =
+    "Math.round(document.querySelector('main h1').getBoundingClientRect().top)";
 const ISSUES_CLEAR_OF_SHADOWS_SCRIPT: &str = "(() => { const edges = document.querySelector('main .table-edges'); const issues = document.querySelector('main tbody [role=alert]'); const frame = edges.getBoundingClientRect(); const box = issues.getBoundingClientRect(); const style = getComputedStyle(issues); const before = getComputedStyle(edges, '::before'); const after = getComputedStyle(edges, '::after'); return [getComputedStyle(edges).visibility, box.left + parseFloat(style.paddingLeft), frame.left + parseFloat(before.left) + parseFloat(before.width), box.right - parseFloat(style.paddingRight), frame.right - parseFloat(after.right) - parseFloat(after.width)]; })()";
 const EDITED_QUANTITY: &str = "124.8";
 const BATCH_NUMBER: &str = "B-2041";
@@ -810,6 +817,29 @@ fn scroll_shadows_follow_the_scroll(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
+fn page_titles_line_up(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let first: f64 = value(&session, TITLE_TOP_SCRIPT).await?;
+        for (href, title) in TITLED_PAGES {
+            let followed: bool = value(
+                &session,
+                &format!("(link => {{ link?.click(); return !!link; }})(document.querySelector('nav a[href=\"{href}\"]'))"),
+            )
+            .await?;
+            ensure(followed, || format!("the sidebar has no link to {href}"))?;
+            wait_until(
+                &session,
+                &format!("document.querySelector('main h1')?.textContent.includes({title:?}) && !document.querySelector('main[aria-busy=true]')"),
+                &format!("{title} to arrive"),
+            )
+            .await?;
+            let top: f64 = value(&session, TITLE_TOP_SCRIPT).await?;
+            ensure_close(top, first, &format!("the {title} title's top"))?;
+        }
+        Ok(())
+    })
+}
+
 fn filling_table_ends_at_the_window_bottom(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         let measured: (f64, f64, f64) = value(
@@ -1436,6 +1466,7 @@ fn script_for(key: CheckKey) -> fn(Arc<PageSession>) -> RunningCheck {
         CheckKey::FieldValuesStayOnOneLine => field_values_stay_on_one_line,
         CheckKey::TableHeightFollowsItsRows => table_height_follows_its_rows,
         CheckKey::ScrollShadowsFollowTheScroll => scroll_shadows_follow_the_scroll,
+        CheckKey::PageTitlesLineUp => page_titles_line_up,
         CheckKey::ViewTabsAreLinksToTheirViews => view_tabs_are_links_to_their_views,
         CheckKey::TextareaGrowsUpToItsMaximum => textarea_grows_up_to_its_maximum,
         CheckKey::DisclosureOpensAndCloses => disclosure_opens_and_closes,

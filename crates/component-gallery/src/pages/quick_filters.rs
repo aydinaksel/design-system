@@ -2,8 +2,8 @@ use design_system::table::{
     filter_values_loader, url_synced_table_query, Column, FilterValue, Page, ServerTable,
     TableQuery,
 };
-use design_system::ArrivingPage;
-use design_system::{DatePicker, PageHeader, Switch};
+use design_system::ContentPage;
+use design_system::{DatePicker, Switch};
 use leptos::prelude::*;
 
 use super::ROWS_PER_PAGE;
@@ -107,8 +107,7 @@ pub fn QuickFiltersPage() -> impl IntoView {
         view! { <DatePicker value=arriving_from placeholder="Arriving From" clearable=true /> }
     };
     view! {
-        <ArrivingPage class="py-8 px-6 mx-auto max-w-screen-2xl">
-            <PageHeader title="Quick Filters" />
+        <ContentPage title="Quick Filters">
             <div class="flex flex-wrap gap-6 mb-4">
                 <Switch
                     checked=loads_fail
@@ -138,7 +137,7 @@ pub fn QuickFiltersPage() -> impl IntoView {
                 load_filter_values=filter_values_loader(load_stone_filter_values)
                 filters=arrival_filter
             />
-        </ArrivingPage>
+        </ContentPage>
     }
     .into_any()
 }

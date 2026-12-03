@@ -1,5 +1,5 @@
-use design_system::ArrivingPage;
-use design_system::{LinkCard, LinkCardGrid, PageHeader};
+use design_system::ContentPage;
+use design_system::{LinkCard, LinkCardGrid};
 use leptos::prelude::*;
 
 use crate::contents::{Entry, Group, GROUPS};
@@ -23,13 +23,12 @@ fn group_view(group: &Group) -> AnyView {
 pub fn IndexPage() -> impl IntoView {
     let groups = GROUPS.iter().map(group_view).collect_view();
     view! {
-        <ArrivingPage class="py-8 px-6 mx-auto space-y-8 max-w-screen-2xl">
-            <PageHeader
-                title="Component Gallery"
-                description="Every component in the design system, drawn with fake data."
-            />
+        <ContentPage
+            title="Component Gallery"
+            description="Every component in the design system, drawn with fake data."
+        >
             {groups}
-        </ArrivingPage>
+        </ContentPage>
     }
     .into_any()
 }

@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use design_system::table::{Column, DataTable, RowAttribute, Search};
-use design_system::ArrivingPage;
-use design_system::{notify_success, PageHeader, RowActions, Tone};
+use design_system::ContentPage;
+use design_system::{notify_success, RowActions, Tone};
 use leptos::prelude::*;
 
 use crate::fake_data::Stone;
@@ -93,8 +93,7 @@ pub fn ClientSideTablePage() -> impl IntoView {
     });
 
     view! {
-        <ArrivingPage class="py-8 px-6 mx-auto max-w-screen-2xl sm:flex sm:flex-col sm:h-full">
-            <PageHeader title="Client-Side Table" />
+        <ContentPage title="Client-Side Table" fill_height=true>
             <DataTable
                 rows=rows
                 columns=stone_columns()
@@ -105,7 +104,7 @@ pub fn ClientSideTablePage() -> impl IntoView {
                 empty_message="No stones found."
                 column_choices="stones"
             />
-        </ArrivingPage>
+        </ContentPage>
     }
     .into_any()
 }

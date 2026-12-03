@@ -1,5 +1,5 @@
-use design_system::ArrivingPage;
-use design_system::{NotFoundPage, PageHeader};
+use design_system::ContentPage;
+use design_system::NotFoundPage;
 use leptos::prelude::*;
 use leptos_router::hooks::use_params_map;
 
@@ -9,10 +9,9 @@ const SLUG_PARAMETER: &str = "slug";
 
 fn showcase(entry: Entry, content: AnyView) -> AnyView {
     view! {
-        <ArrivingPage class="py-8 px-6 mx-auto space-y-6 max-w-screen-2xl">
-            <PageHeader title=entry.title description=entry.summary />
+        <ContentPage title=entry.title description=entry.summary>
             <div class="p-6 rounded-xl border border-edge">{content}</div>
-        </ArrivingPage>
+        </ContentPage>
     }
     .into_any()
 }

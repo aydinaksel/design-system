@@ -1,9 +1,9 @@
 use chrono::NaiveDate;
 use design_system::formatting::format_with_thousands;
-use design_system::ArrivingPage;
+use design_system::ContentPage;
 use design_system::{
     AxisLabel, BarEntry, CalendarHeatMap, ChartCard, ChartColor, ChartMetric, ChartSeries,
-    ColumnChart, Currency, HeadingLevel, HorizontalBarChart, LineChart, PageHeader, ReferenceLine,
+    ColumnChart, Currency, HeadingLevel, HorizontalBarChart, LineChart, PageWidth, ReferenceLine,
     StatChange, StatGrid, StatTile, ValueFormat,
 };
 use leptos::prelude::*;
@@ -488,8 +488,7 @@ pub fn ChartsPage() -> impl IntoView {
     let labels = quarter_labels();
     let series = quarter_series(labels.len());
     view! {
-        <ArrivingPage attr:data-canvas="" class="py-8 px-6 mx-auto space-y-10 max-w-screen-xl">
-            <PageHeader title="Charts" />
+        <ContentPage attr:data-canvas="" title="Charts" width=PageWidth::Standard>
             {chart_section("Principles", principles())}
             {chart_section("Stat Tiles", stat_tiles())}
             {chart_section("Line, Interactive", interactive_line(labels.clone(), series.clone()))}
@@ -505,7 +504,7 @@ pub fn ChartsPage() -> impl IntoView {
                 .into_iter()
                 .map(|(title, content)| chart_section(title, content))
                 .collect_view()}
-        </ArrivingPage>
+        </ContentPage>
     }
     .into_any()
 }

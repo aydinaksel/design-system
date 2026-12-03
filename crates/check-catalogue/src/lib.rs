@@ -143,6 +143,11 @@ catalogue! {
         "/client-side-table", Phone,
         "Scrolls the table to its start, middle and end and reads both edge shadows: right only at the start, both in the middle, left only at the end."
     },
+    PageTitlesLineUp {
+        "Page titles sit in the same place on every page",
+        "/tables", Desktop,
+        "Measures the title on Tables, which has an actions menu, then follows the sidebar to three pages without one. Every title must start at the same height."
+    },
     ViewTabsAreLinksToTheirViews {
         "View tabs are links to their views",
         "/tables", Desktop,

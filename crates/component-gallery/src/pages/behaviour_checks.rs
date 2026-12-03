@@ -1,5 +1,5 @@
 use check_catalogue::{page_slug, CheckDescription, CHECKS};
-use design_system::{badge, ArrivingPage, PageHeader, PageSection, Tone};
+use design_system::{badge, ContentPage, PageSection, PageWidth, Tone};
 use leptos::prelude::*;
 
 use crate::contents::{Entry, GROUPS};
@@ -63,10 +63,9 @@ pub fn behaviour_checks_page() -> AnyView {
         .filter_map(page_checks)
         .collect_view();
     view! {
-        <ArrivingPage class="py-8 px-6 mx-auto space-y-8 max-w-4xl">
-            <PageHeader title="Behaviour Checks" description=description() />
+        <ContentPage title="Behaviour Checks" description=description() width=PageWidth::Reading>
             {sections}
-        </ArrivingPage>
+        </ContentPage>
     }
     .into_any()
 }

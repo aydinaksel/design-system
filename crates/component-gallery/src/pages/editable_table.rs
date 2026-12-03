@@ -5,8 +5,8 @@ use design_system::table::{
     url_synced_table_query, Column, LineCell, LineForm, LineIssue, LineSave, Page, RowAttribute,
     RowEditing, RowEditingSetup, RowSelection, ServerTable, TableQuery,
 };
-use design_system::ArrivingPage;
-use design_system::{ConfirmationQuestion, Input, InputKind, Listbox, ListboxOption, PageHeader};
+use design_system::ContentPage;
+use design_system::{ConfirmationQuestion, Input, InputKind, Listbox, ListboxOption};
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -210,11 +210,11 @@ pub fn EditableTablePage() -> impl IntoView {
     }
     .into();
     view! {
-        <ArrivingPage class="py-8 px-6 mx-auto max-w-screen-2xl sm:flex sm:flex-col sm:h-full">
-            <PageHeader
-                title="Editable Table"
-                description="Rows of a paged server table picked with a checkbox and edited in place, saved one row at a time. Picking pauses while a row is open."
-            />
+        <ContentPage
+            title="Editable Table"
+            description="Rows of a paged server table picked with a checkbox and edited in place, saved one row at a time. Picking pauses while a row is open."
+            fill_height=true
+        >
             <ServerTable
                 columns=stone_columns()
                 load=load_editable_stone_page
@@ -227,7 +227,7 @@ pub fn EditableTablePage() -> impl IntoView {
                 editing=editing
                 selection=selection
             />
-        </ArrivingPage>
+        </ContentPage>
     }
     .into_any()
 }
