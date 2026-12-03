@@ -2,7 +2,9 @@ use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use chromiumoxide::cdp::browser_protocol::emulation::SetDeviceMetricsOverrideParams;
+use chromiumoxide::cdp::browser_protocol::emulation::{
+    SetDeviceMetricsOverrideParams, SetFocusEmulationEnabledParams,
+};
 use chromiumoxide::cdp::browser_protocol::network::{
     EventLoadingFailed, EventLoadingFinished, EventRequestWillBeSent, EventResponseReceived,
     RequestId, Response,
@@ -96,6 +98,12 @@ impl PageSession {
         ))
         .await
         .map_err(|error| error.to_string())?;
+        page.execute(SetFocusEmulationEnabledParams::new(true))
+            .await
+            .map_err(|error| error.to_string())?;
+        page.bring_to_front()
+            .await
+            .map_err(|error| error.to_string())?;
         let session = Self {
             page,
             errors,
