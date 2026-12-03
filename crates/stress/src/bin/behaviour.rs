@@ -37,6 +37,7 @@ const FIELD_SECTION_SHAPES_SCRIPT: &str = "(async () => { const settle = () => n
 const WRAPPED_FIELD_VALUES_SCRIPT: &str = "(() => { const values = [...document.querySelectorAll('main dd span.truncate')]; return [values.length, values.filter(value => value.getBoundingClientRect().height > parseFloat(getComputedStyle(value).lineHeight) + 1).map(value => value.textContent.trim())]; })()";
 const WATCH_FOR_HEIGHT_SLIDE_SCRIPT: &str = "(() => { window.heightSlid = false; const frame = document.querySelector('main [data-sized-by-rows]'); if (!frame) return false; const started = performance.now(); const look = () => { if (frame.getAnimations().some(animation => animation.transitionProperty === 'height')) { window.heightSlid = true; } else if (performance.now() - started < 6000) { setTimeout(look, 10); } }; look(); return true; })()";
 const UNMATCHED_SEARCH: &str = "zzzz";
+const SHADOWS_AT_SCROLL_POSITIONS_SCRIPT: &str = "(async () => { const scroller = document.querySelector('main .table-scroller'); const edges = scroller.parentElement.querySelector('.table-edges'); const shown = pseudo => Number(getComputedStyle(edges, pseudo).opacity) > 0.5; const reading = async left => { scroller.scrollTo({left, behavior: 'instant'}); await new Promise(resolve => setTimeout(resolve, 300)); return [shown('::before'), shown('::after')]; }; const end = scroller.scrollWidth - scroller.clientWidth; return [await reading(0), await reading(end / 2), await reading(end)]; })()";
 const ISSUES_CLEAR_OF_SHADOWS_SCRIPT: &str = "(() => { const edges = document.querySelector('main .table-edges'); const issues = document.querySelector('main tbody [role=alert]'); const frame = edges.getBoundingClientRect(); const box = issues.getBoundingClientRect(); const style = getComputedStyle(issues); const before = getComputedStyle(edges, '::before'); const after = getComputedStyle(edges, '::after'); return [getComputedStyle(edges).visibility, box.left + parseFloat(style.paddingLeft), frame.left + parseFloat(before.left) + parseFloat(before.width), box.right - parseFloat(style.paddingRight), frame.right - parseFloat(after.right) - parseFloat(after.width)]; })()";
 const EDITED_QUANTITY: &str = "124.8";
 const BATCH_NUMBER: &str = "B-2041";
@@ -792,6 +793,23 @@ fn table_height_follows_its_rows(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
+fn scroll_shadows_follow_the_scroll(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        wait_until(
+            &session,
+            "!!document.querySelector('main tbody tr td')",
+            "the stones to load",
+        )
+        .await?;
+        let readings: Vec<(bool, bool)> =
+            value(&session, SHADOWS_AT_SCROLL_POSITIONS_SCRIPT).await?;
+        ensure(
+            readings == [(false, true), (true, true), (true, false)],
+            || format!("the (left, right) shadows at the start, middle and end were {readings:?}"),
+        )
+    })
+}
+
 fn filling_table_ends_at_the_window_bottom(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         let measured: (f64, f64, f64) = value(
@@ -1417,6 +1435,7 @@ fn script_for(key: CheckKey) -> fn(Arc<PageSession>) -> RunningCheck {
         }
         CheckKey::FieldValuesStayOnOneLine => field_values_stay_on_one_line,
         CheckKey::TableHeightFollowsItsRows => table_height_follows_its_rows,
+        CheckKey::ScrollShadowsFollowTheScroll => scroll_shadows_follow_the_scroll,
         CheckKey::ViewTabsAreLinksToTheirViews => view_tabs_are_links_to_their_views,
         CheckKey::TextareaGrowsUpToItsMaximum => textarea_grows_up_to_its_maximum,
         CheckKey::DisclosureOpensAndCloses => disclosure_opens_and_closes,

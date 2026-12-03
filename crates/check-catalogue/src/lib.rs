@@ -138,6 +138,11 @@ catalogue! {
         "/quick-filters", Desktop,
         "Searches for something no stone matches and reads the table's own animations: its height must slide to the empty state instead of jumping."
     },
+    ScrollShadowsFollowTheScroll {
+        "Scroll shadows show only where there is more to scroll",
+        "/client-side-table", Phone,
+        "Scrolls the table to its start, middle and end and reads both edge shadows: right only at the start, both in the middle, left only at the end."
+    },
     ViewTabsAreLinksToTheirViews {
         "View tabs are links to their views",
         "/tables", Desktop,

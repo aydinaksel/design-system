@@ -32,6 +32,7 @@ use super::facet_row::FacetRow;
 use super::layout::{Layout, ServerFiltering, ServerRows};
 use super::row_changes::RowChangeTracker;
 use super::row_selection::RowSelection;
+use super::scroll_edges::ScrollEdges;
 use super::server_facet_row::{FacetColumn, ServerFacetRow};
 use super::toolbar::TableToolbar;
 use super::url_query::UrlTableQuery;
@@ -1476,10 +1477,19 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                 .map(|(index, _)| index)
                 .collect()
         });
+        let scroller: NodeRef<Div> = NodeRef::new();
+        let edges = ScrollEdges::track(scroller);
         highlight_search_matches(self.rows_body, self.answered_search());
         view! {
-            <div class=frame_class style=frame_style>
+            <div
+                class=frame_class
+                style=frame_style
+                data-scrolls-sideways=ScrollEdges::attribute(edges.scrolls_sideways)
+                data-scrolled-from-start=ScrollEdges::attribute(edges.scrolled_from_start)
+                data-scrolled-to-end=ScrollEdges::attribute(edges.scrolled_to_end)
+            >
                 <div
+                    node_ref=scroller
                     class=scroller_class
                     data-view-transition-clip=""
                     data-sticky-first-column=sticky_marker

@@ -297,7 +297,6 @@ dialog[open]::backdrop {
 @layer components {
   .table-frame {
     --table-edge-width: 2rem;
-    timeline-scope: --table-inline-scroll;
   }
 
   .table-frame:has([data-row-action-buttons="2"]) {
@@ -314,7 +313,6 @@ dialog[open]::backdrop {
 
   .table-scroller {
     display: grid;
-    scroll-timeline: --table-inline-scroll inline;
     scroll-padding-block-start: var(--spacing-table-header);
     scroll-padding-inline:
       calc(var(--sticky-column-width, 0px) + var(--table-edge-width))
@@ -343,6 +341,7 @@ dialog[open]::backdrop {
     inset-block: 0;
     width: var(--table-edge-width);
     opacity: 0;
+    transition: opacity 150ms ease-out;
   }
 
   .table-edges::before {
@@ -355,35 +354,15 @@ dialog[open]::backdrop {
     background: linear-gradient(to left, rgb(17 24 39 / 0.1), transparent);
   }
 
-  @supports (animation-timeline: scroll()) and (timeline-scope: --table-inline-scroll) {
-    .table-edges::before {
-      animation: table-edge-appear linear both;
-      animation-timeline: --table-inline-scroll;
-      animation-range: 0 2rem;
-    }
+  [data-scrolled-from-start] > .table-edges::before,
+  [data-scrolls-sideways]:not([data-scrolled-to-end]) > .table-edges::after {
+    opacity: 1;
+  }
 
+  @media (prefers-reduced-motion: reduce) {
+    .table-edges::before,
     .table-edges::after {
-      animation: table-edge-disappear linear both;
-      animation-timeline: --table-inline-scroll;
-      animation-range: calc(100% - 2rem) 100%;
-    }
-  }
-
-  @keyframes table-edge-appear {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-
-  @keyframes table-edge-disappear {
-    from {
-      opacity: 1;
-    }
-    to {
-      opacity: 0;
+      transition: none;
     }
   }
 
@@ -503,20 +482,10 @@ dialog[open]::backdrop {
     inset-inline-start: 0;
   }
 
-  @supports (animation-timeline: scroll()) and (timeline-scope: --table-inline-scroll) {
-    [data-sticky-first-column]:not([data-selectable-rows]) tr > :first-child:not([colspan])::after,
-    [data-sticky-first-column][data-selectable-rows] tr > :nth-child(2):not([colspan])::after,
-    [data-sticky-actions] tr > :last-child:not([colspan])::after {
-      animation: frozen-edge-shown linear both;
-      animation-timeline: --table-inline-scroll;
-    }
-  }
-
-  @keyframes frozen-edge-shown {
-    from,
-    to {
-      opacity: 1;
-    }
+  [data-scrolls-sideways] [data-sticky-first-column]:not([data-selectable-rows]) tr > :first-child:not([colspan])::after,
+  [data-scrolls-sideways] [data-sticky-first-column][data-selectable-rows] tr > :nth-child(2):not([colspan])::after,
+  [data-scrolls-sideways] [data-sticky-actions] tr > :last-child:not([colspan])::after {
+    opacity: 1;
   }
 }
 

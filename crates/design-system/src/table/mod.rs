@@ -9,6 +9,7 @@ mod layout;
 mod line_items;
 mod row_changes;
 mod row_selection;
+mod scroll_edges;
 mod server_facet_panel;
 mod server_facet_row;
 mod server_table;
