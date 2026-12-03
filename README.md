@@ -151,6 +151,13 @@ serves the gallery at <http://localhost:3005> and rebuilds on every change.
 `nix develop` provides the toolchain. `just check` runs rustfmt, leptosfmt,
 Clippy for the server and the WebAssembly targets, and the tests.
 
+`just behaviour` serves the gallery and runs the scripted page checks in
+Chromium; `/behaviour-checks` lists what each one does. `just browser-tests`
+mounts single components in headless Firefox and Chromium with
+`wasm-bindgen-test`. A check about one component belongs there, written in Rust;
+a check about a page, its navigation or its loading belongs in the behaviour
+checks.
+
 ## Waiting on Browsers
 
 Dialogs and the phone drawer set `closedby="any"`, so the browser closes them
@@ -158,6 +165,13 @@ when the backdrop is clicked. Safari does not support it yet, so
 `closes_on_backdrop_click` in `dialog.rs` still measures backdrop clicks in
 browsers without it. Once Safari ships `closedby`, delete
 `closes_on_backdrop_click` and `clicked_the_backdrop`.
+
+A table that sizes to its rows slides its height with `animate_height_changes`
+in `layout_motion.rs`, and a table marks how far it has scrolled with
+`scroll_edges.rs` for its edge shadows and frozen-column lines. Both measure in
+Rust because not every browser has `interpolate-size` and scroll-driven
+animations yet; Firefox has no `interpolate-size`. Once every browser has both,
+a height transition to `auto` and an `animation-timeline` can replace them.
 
 ## License
 

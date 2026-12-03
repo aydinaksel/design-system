@@ -65,8 +65,13 @@
             wasmBindgenCli
             pkgs.binaryen
             pkgs.curl
+            pkgs.geckodriver
           ]
-          ++ pkgs.lib.optionals pkgs.stdenv.isLinux [ pkgs.chromium ];
+          ++ pkgs.lib.optionals pkgs.stdenv.isLinux [
+            pkgs.chromium
+            pkgs.chromedriver
+            pkgs.firefox
+          ];
           STRESS_CHROMIUM = pkgs.lib.optionalString pkgs.stdenv.isLinux "${pkgs.chromium}/bin/chromium";
         };
 

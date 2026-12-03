@@ -33,7 +33,6 @@ const SAVE_WIDTHS_SCRIPT: &str = "(async () => { const save = [...document.query
 const ISSUES_PLACEMENT_SCRIPT: &str = "(async () => { const scroller = document.querySelector('main [data-sticky-actions]'); scroller.scrollTo({left: scroller.scrollWidth, behavior: 'instant'}); await new Promise(resolve => setTimeout(resolve, 50)); const issues = scroller.querySelector('tbody [role=alert]').getBoundingClientRect(); const frozen = scroller.querySelector('tbody tr td:first-child').getBoundingClientRect(); return [issues.left, issues.right, frozen.right, scroller.getBoundingClientRect().right]; })()";
 const SPLIT_STARTS_SCRIPT: &str = "(async () => { document.querySelector(\"main tbody tr button[aria-label='Edit Line']\").click(); const find = label => document.querySelector(`main tr[data-line-editor] button[aria-label='${label}']`); for (let attempt = 0; attempt < 100 && !(find('Save Line') && find('Cancel')); attempt++) { await new Promise(resolve => setTimeout(resolve, 10)); } const start = label => { const button = find(label); const slot = button && button.closest('[style*=\"--split-offset\"]'); const transition = slot && slot.getAnimations().find(animation => animation.transitionProperty === 'translate'); return transition ? parseFloat(transition.effect.getKeyframes()[0].translate) : null; }; return [start('Save Line'), start('Cancel')]; })()";
 const FROZEN_EDGE_SCRIPT: &str = "(async () => { const scroller = document.querySelector('main [data-sticky-actions]'); scroller.scrollTo({left: scroller.scrollWidth, behavior: 'instant'}); await new Promise(resolve => setTimeout(resolve, 50)); const cell = scroller.querySelector('tbody tr > td:last-child'); return [scroller.scrollWidth > scroller.clientWidth, getComputedStyle(cell, '::after').opacity]; })()";
-const FIELD_SECTION_SHAPES_SCRIPT: &str = "(async () => { const settle = () => new Promise(resolve => setTimeout(resolve, 50)); const shape = () => [...document.querySelectorAll('main section')].filter(section => section.querySelector('dl')).flatMap(section => [Math.round(section.getBoundingClientRect().height), ...[...section.querySelectorAll('dt')].map(label => Math.round(label.getBoundingClientRect().top))]); const toggle = [...document.querySelectorAll('main [role=switch]')].find(candidate => candidate.closest('label')?.textContent.includes('Show Loading')); const loaded = shape(); toggle.click(); await settle(); const loading = shape(); const placeholders = [...document.querySelectorAll('main [data-value-placeholder]')].filter(placeholder => placeholder.getBoundingClientRect().height > 0).length; toggle.click(); await settle(); const rising = document.getAnimations().some(animation => animation.animationName === 'value-rise'); const arrived = shape(); return [loaded, loading, arrived, placeholders, rising]; })()";
 const WRAPPED_FIELD_VALUES_SCRIPT: &str = "(() => { const values = [...document.querySelectorAll('main dd span.truncate')]; return [values.length, values.filter(value => value.getBoundingClientRect().height > parseFloat(getComputedStyle(value).lineHeight) + 1).map(value => value.textContent.trim())]; })()";
 const WATCH_FOR_HEIGHT_SLIDE_SCRIPT: &str = "(() => { window.heightSlid = false; const frame = document.querySelector('main [data-sized-by-rows]'); if (!frame) return false; const started = performance.now(); const look = () => { if (frame.getAnimations().some(animation => animation.transitionProperty === 'height')) { window.heightSlid = true; } else if (performance.now() - started < 6000) { setTimeout(look, 10); } }; look(); return true; })()";
 const UNMATCHED_SEARCH: &str = "zzzz";
@@ -749,24 +748,6 @@ fn frozen_edge_hides_when_the_table_fits(session: Arc<PageSession>) -> RunningCh
     })
 }
 
-fn field_sections_keep_their_shape_while_loading(session: Arc<PageSession>) -> RunningCheck {
-    Box::pin(async move {
-        let measured: (Vec<f64>, Vec<f64>, Vec<f64>, usize, bool) =
-            value(&session, FIELD_SECTION_SHAPES_SCRIPT).await?;
-        let (loaded, loading, arrived, placeholders, rising) = measured;
-        ensure(loading == loaded, || {
-            format!("loading moved the sections from {loaded:?} to {loading:?}")
-        })?;
-        ensure(placeholders > 0, || {
-            "no value placeholders showed while loading".to_owned()
-        })?;
-        ensure(arrived == loaded, || {
-            format!("the values arrived and moved the sections from {loaded:?} to {arrived:?}")
-        })?;
-        ensure(rising, || "the arriving values did not rise in".to_owned())
-    })
-}
-
 fn field_values_stay_on_one_line(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         let (checked, wrapped): (usize, Vec<String>) =
@@ -1460,9 +1441,6 @@ fn script_for(key: CheckKey) -> fn(Arc<PageSession>) -> RunningCheck {
         CheckKey::DialogIsModalAndEscapeReturnsFocus => dialog_is_modal_and_escape_returns_focus,
         CheckKey::PhoneDrawerIsBuiltOnlyWhileOpen => phone_drawer_is_built_only_while_open,
         CheckKey::FieldErrorWaitsUntilTheFieldIsLeft => field_error_waits_until_the_field_is_left,
-        CheckKey::FieldSectionsKeepTheirShapeWhileLoading => {
-            field_sections_keep_their_shape_while_loading
-        }
         CheckKey::FieldValuesStayOnOneLine => field_values_stay_on_one_line,
         CheckKey::TableHeightFollowsItsRows => table_height_follows_its_rows,
         CheckKey::ScrollShadowsFollowTheScroll => scroll_shadows_follow_the_scroll,

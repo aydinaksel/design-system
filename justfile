@@ -63,3 +63,13 @@ behaviour:
     trap 'kill "$server" 2>/dev/null' EXIT
     until curl --silent --output /dev/null http://127.0.0.1:3098/; do sleep 1; done
     env --unset=LD_LIBRARY_PATH "$CARGO_TARGET_DIR/debug/behaviour" http://127.0.0.1:3098
+
+browser-tests:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tailwindcss --input crates/component-gallery/style/input.css --output target/browser-tests.css 2>/dev/null
+    export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner
+    export CARGO_TARGET_DIR=target/browser-tests
+    GECKODRIVER="$(command -v geckodriver)" cargo test -p browser-tests --target wasm32-unknown-unknown
+    printf '{"goog:chromeOptions": {"binary": "%s", "args": ["--no-sandbox"]}}\n' "$(command -v chromium)" > crates/browser-tests/webdriver.json
+    CHROMEDRIVER="$(command -v chromedriver)" env --unset=LD_LIBRARY_PATH cargo test -p browser-tests --target wasm32-unknown-unknown

@@ -123,11 +123,6 @@ catalogue! {
         "/field-sections", Desktop,
         "Types letters into the Thickness field. The field must not turn invalid while typing, must turn invalid on Tab, and must clear once a number is typed."
     },
-    FieldSectionsKeepTheirShapeWhileLoading {
-        "A loading field section keeps its shape",
-        "/field-sections", Desktop,
-        "Measures every section and label, turns on Show Loading, and expects the same sizes and places, with placeholders where the values were. Turning it off must leave everything in place and lift the values in."
-    },
     FieldValuesStayOnOneLine {
         "A single-line field value never wraps",
         "/field-sections", Desktop,
