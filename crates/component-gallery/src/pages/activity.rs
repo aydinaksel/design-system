@@ -279,10 +279,8 @@ pub(crate) fn activity_feed() -> AnyView {
         entries.update(|all| all.retain(|dated| dated.entry.key != key));
     });
     view! {
-        <div class="max-w-3xl">
-            <ActivityFeed entries=shown actions=log_button on_edit=on_edit on_delete=on_delete />
-            {form_dialog(entries, composing)}
-        </div>
+        <ActivityFeed entries=shown actions=log_button on_edit=on_edit on_delete=on_delete />
+        {form_dialog(entries, composing)}
     }
     .into_any()
 }

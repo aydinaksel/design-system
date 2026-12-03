@@ -1210,10 +1210,9 @@ fn a_missing_order_shows_its_error(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
-const LOADING_FRAMES_SCRIPT: &str = "(async (milliseconds, start, title) => { const opacityOf = element => { let opacity = 1; for (let node = element; node && node !== document.documentElement; node = node.parentElement) { opacity *= Number(getComputedStyle(node).opacity); } return opacity; }; const frames = []; const started = performance.now(); eval(start); while (performance.now() - started < milliseconds) { await new Promise(resolve => requestAnimationFrame(resolve)); const spinners = [...document.querySelectorAll('main [data-waiting-spinner][aria-hidden=false]')]; const heading = [...document.querySelectorAll('main h1')].find(candidate => candidate.textContent.includes(title)); const body = document.querySelector('main tbody'); frames.push({ spinners: spinners.length, coverBackground: spinners.some(spinner => getComputedStyle(spinner).backgroundColor !== 'rgba(0, 0, 0, 0)'), heading: heading ? opacityOf(heading) : 0, rows: document.querySelectorAll('main tbody tr').length, body: body ? Number(getComputedStyle(body).opacity) : 1 }); } return frames; })";
+const LOADING_FRAMES_SCRIPT: &str = "(async (milliseconds, start, title) => { const opacityOf = element => { let opacity = 1; for (let node = element; node && node !== document.documentElement; node = node.parentElement) { opacity *= Number(getComputedStyle(node).opacity); } return opacity; }; const frames = []; const started = performance.now(); eval(start); while (performance.now() - started < milliseconds) { await new Promise(resolve => requestAnimationFrame(resolve)); const spinners = [...document.querySelectorAll('main [data-waiting-spinner][aria-hidden=false]')]; const heading = [...document.querySelectorAll('main h1')].find(candidate => candidate.textContent.includes(title)); const body = document.querySelector('main tbody'); frames.push({ spinners: spinners.length, coverBackground: spinners.some(spinner => getComputedStyle(spinner).backgroundColor !== 'rgba(0, 0, 0, 0)'), heading: heading ? opacityOf(heading) : 0, rows: [...document.querySelectorAll('main tbody tr')].filter(row => !row.closest('[aria-busy=true]')).length, body: body ? Number(getComputedStyle(body).opacity) : 1 }); } return frames; })";
 const DIMMED_OPACITY: f64 = 0.4;
 const OPACITY_TOLERANCE: f64 = 0.02;
-const HIDDEN_OPACITY: f64 = 0.05;
 const QUICK_LOAD_WATCH_MILLISECONDS: u64 = 900;
 const SLOW_LOAD_WATCH_MILLISECONDS: u64 = 2200;
 const SPINNER_PLACEMENT_SCRIPT: &str = "(() => { const spinner = document.querySelector('main [data-waiting-spinner][aria-hidden=false]'); const area = spinner.closest('[data-arriving-page]').getBoundingClientRect(); const icon = spinner.querySelector('svg').getBoundingClientRect(); const top = Math.max(area.top, 0); const bottom = Math.min(area.bottom, window.innerHeight); return [icon.left + icon.width / 2, icon.top + icon.height / 2, area.left + area.width / 2, (top + bottom) / 2]; })()";
@@ -1259,7 +1258,7 @@ fn ensure_dimmed_once(frames: &[LoadingFrame]) -> CheckOutcome {
     )
 }
 
-fn arriving_page_fades_in_whole(session: Arc<PageSession>) -> RunningCheck {
+fn arriving_page_shows_its_title_at_once(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         let frames = loading_frames(
             &session,
@@ -1270,10 +1269,10 @@ fn arriving_page_fades_in_whole(session: Arc<PageSession>) -> RunningCheck {
         .await?;
         ensure_one_spinner_without_a_cover(&frames)?;
         ensure(
-            !frames
+            frames
                 .iter()
-                .any(|frame| frame.rows == 0 && frame.heading > HIDDEN_OPACITY),
-            || "the page's heading showed before its table had rows".to_owned(),
+                .any(|frame| frame.rows == 0 && frame.heading > 1.0 - OPACITY_TOLERANCE),
+            || "the title waited for the table's rows".to_owned(),
         )?;
         ensure(
             frames
@@ -1359,7 +1358,7 @@ fn spinner_sits_in_the_middle_of_its_area(session: Arc<PageSession>) -> RunningC
     })
 }
 
-fn opening_another_order_fades_to_the_spinner(session: Arc<PageSession>) -> RunningCheck {
+fn opening_another_order_dims_the_old_one(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         wait_until(
             &session,
@@ -1374,6 +1373,12 @@ fn opening_another_order_fades_to_the_spinner(session: Arc<PageSession>) -> Runn
         )
         .await?;
         ensure(followed, || "no link opens order 1003".to_owned())?;
+        wait_until(
+            &session,
+            "!!document.querySelector('main [data-page-state=held][inert]')",
+            "the old order to dim and stop taking clicks",
+        )
+        .await?;
         wait_until(&session, SPINNER_SHOWN_SCRIPT, "the spinner to fade in").await?;
         let content_hidden: bool = value(
             &session,
@@ -1481,7 +1486,7 @@ fn script_for(key: CheckKey) -> fn(Arc<PageSession>) -> RunningCheck {
         CheckKey::EditedRowLinesUpUnderItsHeaders => edited_row_lines_up_under_its_headers,
         CheckKey::PickingPausesWhileARowIsOpen => picking_pauses_while_a_row_is_open,
         CheckKey::EditingCommentsKeepsTheirBoxSize => editing_comments_keeps_their_box_size,
-        CheckKey::ArrivingPageFadesInWhole => arriving_page_fades_in_whole,
+        CheckKey::ArrivingPageShowsItsTitleAtOnce => arriving_page_shows_its_title_at_once,
         CheckKey::QuickTablePageSwapsWithoutASpinner => quick_table_page_swaps_without_a_spinner,
         CheckKey::SlowTableRefreshSpinsOverDimmedRows => slow_table_refresh_spins_over_dimmed_rows,
         CheckKey::SpinnerSitsInTheMiddleOfItsArea => spinner_sits_in_the_middle_of_its_area,
@@ -1489,9 +1494,7 @@ fn script_for(key: CheckKey) -> fn(Arc<PageSession>) -> RunningCheck {
             removal_asks_first_and_cancelling_keeps_editing
         }
         CheckKey::OnlyChangedValuesLightUp => only_changed_values_light_up,
-        CheckKey::OpeningAnotherOrderFadesToTheSpinner => {
-            opening_another_order_fades_to_the_spinner
-        }
+        CheckKey::OpeningAnotherOrderDimsTheOldOne => opening_another_order_dims_the_old_one,
         CheckKey::AMissingOrderShowsItsError => a_missing_order_shows_its_error,
     }
 }

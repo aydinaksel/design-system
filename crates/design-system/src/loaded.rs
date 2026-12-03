@@ -3,7 +3,7 @@ use std::sync::Arc;
 use leptos::prelude::*;
 
 use crate::alert::Alert;
-use crate::page_arrival::{arriving_page, PageWaits};
+use crate::page_arrival::{arriving_page, PageState, PageWaits};
 use crate::tone::Tone;
 
 pub type LoadedView<T> = Arc<dyn Fn(Signal<T>) -> AnyView + Send + Sync>;
@@ -124,6 +124,7 @@ where
             data-arriving-page=""
             data-page-state=move || page_state.get().attribute()
             aria-busy=busy
+            inert=move || (page_state.get() == PageState::Held).then_some("")
         >
             {page.content}
             {page.spinner}

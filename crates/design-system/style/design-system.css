@@ -216,19 +216,13 @@ dialog[open]::backdrop {
 }
 
 ::view-transition-old(root),
-::view-transition-new(root),
-::view-transition-new(page) {
+::view-transition-new(root) {
   animation: none;
 }
 
-::view-transition-old(page) {
-  animation: page-leave 150ms ease-out both;
-}
-
-@keyframes page-leave {
-  to {
-    opacity: 0;
-  }
+::view-transition-old(page),
+::view-transition-new(page) {
+  animation-duration: 120ms;
 }
 
 [data-arriving-page] {
@@ -239,13 +233,13 @@ dialog[open]::backdrop {
   opacity: 0;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  [data-page-state="hidden"] > :not([data-waiting-spinner]) {
-    transition: opacity 150ms ease-out;
-  }
+[data-page-state="held"] > :not([data-waiting-spinner]) {
+  opacity: 0.4;
+}
 
+@media (prefers-reduced-motion: no-preference) {
   [data-page-state="arrived"] > :not([data-waiting-spinner]) {
-    animation: page-arrive 150ms ease-out;
+    animation: page-arrive 120ms ease-out;
   }
 }
 

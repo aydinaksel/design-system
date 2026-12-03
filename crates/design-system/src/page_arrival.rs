@@ -59,12 +59,16 @@ impl PageArrival {
         true
     }
 
-    fn hidden(self) -> bool {
-        !self.arrived.get() || any_waiting(self.holds)
+    fn first_loading(self) -> bool {
+        !self.arrived.get()
+    }
+
+    fn held(self) -> bool {
+        self.arrived.get() && any_waiting(self.holds)
     }
 
     fn waiting(self) -> bool {
-        self.hidden() && (any_waiting(self.first_loads) || any_waiting(self.holds))
+        (self.first_loading() && any_waiting(self.first_loads)) || self.held()
     }
 
     fn arrive_once_loaded(self) {
@@ -82,19 +86,11 @@ pub(crate) struct PageWaits {
     pub(crate) hold: Signal<bool>,
 }
 
-impl PageWaits {
-    pub(crate) fn nothing_to_load() -> Self {
-        Self {
-            first_load: Signal::stored(false),
-            hold: Signal::stored(false),
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PageState {
     Shown,
     Hidden,
+    Held,
     Arrived,
 }
 
@@ -103,6 +99,7 @@ impl PageState {
         match self {
             Self::Shown => "shown",
             Self::Hidden => "hidden",
+            Self::Held => "held",
             Self::Arrived => "arrived",
         }
     }
@@ -117,7 +114,7 @@ pub(crate) struct ArrivalView {
 impl ArrivalView {
     pub(crate) fn busy(&self) -> impl Fn() -> String + Send + Sync + 'static {
         let state = self.state;
-        move || (state.get() == PageState::Hidden).to_string()
+        move || matches!(state.get(), PageState::Hidden | PageState::Held).to_string()
     }
 }
 
@@ -135,9 +132,11 @@ pub(crate) fn arriving_page(
     }
     add_wait(page.holds, waits.hold);
     let state = Memo::new(move |previous: Option<&PageState>| {
-        if page.hidden() {
+        if page.first_loading() {
             PageState::Hidden
-        } else if previous.is_some_and(|previous| *previous != PageState::Shown) {
+        } else if page.held() {
+            PageState::Held
+        } else if matches!(previous, Some(PageState::Hidden | PageState::Arrived)) {
             PageState::Arrived
         } else {
             PageState::Shown
@@ -161,18 +160,9 @@ pub(crate) fn arriving_page(
 
 #[component]
 pub fn ArrivingPage(#[prop(optional, into)] class: String, children: Children) -> impl IntoView {
-    let page = arriving_page(PageWaits::nothing_to_load(), children);
-    let state = page.state;
-    let busy = page.busy();
     view! {
-        <main
-            class=class
-            data-arriving-page=""
-            data-page-state=move || state.get().attribute()
-            aria-busy=busy
-        >
-            {page.content}
-            {page.spinner}
+        <main class=class data-arriving-page="">
+            {children()}
         </main>
     }
 }

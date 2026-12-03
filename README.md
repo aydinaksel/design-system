@@ -109,20 +109,19 @@ Every wait has one owner, and only the owner shows that it is waiting. All of
 them use one spinner, which fades in only after 500ms and stays at least 300ms
 once shown, so a fast load shows nothing and a slow one never flickers.
 
-Arriving at a page is owned by the page. The page's root is the owner:
-`ListPage`, `Loaded`, or `ArrivingPage` in place of a page's own `<main>`. The
-page stays hidden until everything it needs first has loaded, its own data and
-each table's first rows, then fades in whole. A slow arrival shows one spinner
-in the middle of the page. Tables and `Loaded` inside an arriving page show
-nothing of their own meanwhile. Leaving a page fades it out: give the element
-that holds the routes the `page-transition` class and pass `transition=true`
-to `Routes`.
+A page shows its frame and title at once. A table shows shimmer rows until its
+first rows arrive, and a `FieldSection` given `loading` shows shimmer in place
+of its values. `Loaded` keeps its own area hidden until its data arrives, with
+one spinner in its middle when that is slow, and a table inside it waits with
+it. Moving between pages crossfades: give the element that holds the routes
+the `page-transition` class and pass `transition=true` to `Routes`.
 
 `Loaded` takes the loaded data and a `view` that receives it as a signal:
 
 - Loading the same record again, as after a save, keeps the page on screen
   and updates its values in place.
-- Opening another record fades the old one out until the new one arrives.
+- Opening another record dims the old one at once and stops it taking input
+  until the new one arrives.
   Pass `identity`, the record the page asks for, and `identity_of`, which
   names the record a load returned.
 
@@ -151,12 +150,9 @@ serves the gallery at <http://localhost:3005> and rebuilds on every change.
 `nix develop` provides the toolchain. `just check` runs rustfmt, leptosfmt,
 Clippy for the server and the WebAssembly targets, and the tests.
 
-`just behaviour` serves the gallery and runs the scripted page checks in
-Chromium; `/behaviour-checks` lists what each one does. `just browser-tests`
-mounts single components in headless Firefox and Chromium with
-`wasm-bindgen-test`. A check about one component belongs there, written in Rust;
-a check about a page, its navigation or its loading belongs in the behaviour
-checks.
+`just behaviour` runs the page checks against the gallery in Chromium;
+`/behaviour-checks` lists them. `just browser-tests` runs the component tests in
+headless Firefox and Chromium.
 
 ## Waiting on Browsers
 

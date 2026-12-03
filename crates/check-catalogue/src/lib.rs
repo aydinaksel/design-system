@@ -283,10 +283,10 @@ catalogue! {
         "/detail-page", Desktop,
         "Measures the Comments row, clicks Edit Comments, and expects the row to keep its height with the text box open."
     },
-    ArrivingPageFadesInWhole {
-        "Arriving at a page fades it in whole, with at most one spinner",
+    ArrivingPageShowsItsTitleAtOnce {
+        "Arriving at a page shows its title at once",
         "/menus", Desktop,
-        "Follows the Quick Filters link and samples every frame: at most one spinner, never a cover over the rows, and no heading before the table has rows."
+        "Follows the Quick Filters link and samples every frame: the title must be fully shown while the table still has no rows, with at most one spinner and never a cover over the rows."
     },
     QuickTablePageSwapsWithoutASpinner {
         "A quick page of rows swaps with no spinner, dimmed once",
@@ -313,10 +313,10 @@ catalogue! {
         "/page-loading?order=1002", Desktop,
         "Clicks Change a Quantity and counts what lights up: the line's quantity and total and the order total, nothing else."
     },
-    OpeningAnotherOrderFadesToTheSpinner {
-        "Opening another order fades to the spinner",
+    OpeningAnotherOrderDimsTheOldOne {
+        "Opening another order dims the old one at once",
         "/page-loading?order=1001", Desktop,
-        "Makes loads take 2s and opens another order. The old order must go while the spinner shows, then the new order must replace the spinner."
+        "Makes loads take 2s and opens another order. The old order must dim at once and stop taking clicks, the spinner must show, then the new order must replace it."
     },
     AMissingOrderShowsItsError {
         "A missing order shows its error, not a spinner",

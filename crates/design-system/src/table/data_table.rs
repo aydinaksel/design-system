@@ -219,6 +219,8 @@ fn click_asks_for_row_selection(event: &leptos::ev::MouseEvent) -> bool {
     !modified && !dragged_over_text && click_lands_outside_controls(event)
 }
 
+const SWAPPED_IN_CLASS: &str =
+    "transition-opacity duration-[120ms] starting:opacity-0 motion-reduce:transition-none";
 const EXPECTED_ROWS_WITHOUT_A_PAGE_SIZE: usize = 8;
 const SHIMMER_CELL_WIDTHS: [&str; 4] = ["w-3/5", "w-2/5", "w-1/2", "w-1/3"];
 const CELL_PADDING_WIDTH: &str = "2rem";
@@ -302,6 +304,7 @@ impl TableLoading {
     fn of<Row: Send + Sync + 'static>(
         rows: Signal<Option<Result<Vec<Row>, String>>>,
         refreshing: Signal<bool>,
+        first_load: FirstLoad,
     ) -> Self {
         let unloaded = Signal::derive(move || rows.try_with(Option::is_none).unwrap_or(false));
         let waiting = Signal::derive(move || is_pending(refreshing) || unloaded.get());
@@ -314,7 +317,9 @@ impl TableLoading {
         let page_shows_first_load =
             PageArrival::join(Signal::derive(move || waiting.get() && !loaded_once.get()));
         let spinner = WaitingSpinner::follow(Signal::derive(move || {
-            waiting.get() && (loaded_once.get() || !page_shows_first_load)
+            waiting.get()
+                && (loaded_once.get()
+                    || (!page_shows_first_load && matches!(first_load, FirstLoad::Blank)))
         }));
         let has_rows = Signal::derive(move || {
             rows.try_with(|rows| matches!(rows, Some(Ok(_))))
@@ -369,6 +374,14 @@ impl FirstLoad {
         } else {
             Self::Blank
         }
+    }
+}
+
+fn swapped_in_class(shown: bool, fills: bool) -> String {
+    match (shown, fills) {
+        (false, _) => "hidden".to_owned(),
+        (true, true) => format!("{FITTED_COLUMN_CLASS} {SWAPPED_IN_CLASS}"),
+        (true, false) => SWAPPED_IN_CLASS.to_owned(),
     }
 }
 
@@ -482,7 +495,8 @@ where
     let navigate = row_href
         .as_ref()
         .map(|_| -> Navigate { Arc::new(use_navigate()) });
-    let loading = TableLoading::of(rows, refreshing.into());
+    let first_load = FirstLoad::for_layout(&layout, calendar.is_some());
+    let loading = TableLoading::of(rows, refreshing.into(), first_load);
     let state = TableState {
         rows,
         columns,
@@ -502,7 +516,7 @@ where
         rows_body: NodeRef::new(),
         fill_height,
         expected_rows: expected_rows(server),
-        first_load: FirstLoad::for_layout(&layout, calendar.is_some()),
+        first_load,
     };
     let fallback_state = state.clone();
     let contents = move || {
@@ -1592,17 +1606,17 @@ where
     } else {
         ("", "flex items-start gap-6", "min-w-0 flex-1")
     };
-    let body_class = move || match (body_state.get() == BodyState::Rows, fills) {
-        (false, _) => "hidden",
-        (true, true) => FITTED_COLUMN_CLASS,
-        (true, false) => "",
-    };
+    let placeholder_shown = body_state.clone();
+    let placeholder_class =
+        move || swapped_in_class(placeholder_shown.get() != BodyState::Rows, fills);
+    let body_class = move || swapped_in_class(body_state.get() == BodyState::Rows, fills);
     view! {
         <div class=outer_class>
             <div class=row_class>
-                {sidebar}
-                <div class=column_class>
-                    {placeholder} <div class=body_class>{body}</div> {pager}
+                {sidebar} <div class=column_class>
+                    <div class=placeholder_class>{placeholder}</div>
+                    <div class=body_class>{body}</div>
+                    {pager}
                 </div>
             </div>
         </div>
