@@ -116,6 +116,7 @@ pub use empty_state::EmptyState;
 pub use field_actions::FieldAction;
 pub use field_values::{
     address_actions, address_value, missing_value, multiline_value, partner_value, text_value,
+    ADDRESS_VALUE_LINES, NOTES_VALUE_LINES,
 };
 pub use fields::{
     FieldEditor, FieldGrid, FieldRow, FieldRowLayout, FieldSection, HeadingLevel, SaveRejection,

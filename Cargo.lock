@@ -314,6 +314,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "check-catalogue"
+version = "0.1.0"
+
+[[package]]
 name = "chromiumoxide"
 version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -420,6 +424,7 @@ name = "component-gallery"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "check-catalogue",
  "chrono",
  "console_error_panic_hook",
  "design-system",
@@ -2690,6 +2695,7 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 name = "stress"
 version = "0.1.0"
 dependencies = [
+ "check-catalogue",
  "chromiumoxide",
  "futures",
  "rand 0.10.4",

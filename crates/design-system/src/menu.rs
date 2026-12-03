@@ -357,7 +357,22 @@ pub fn RowActions(
     #[prop(default = "Delete")] delete_label: &'static str,
     #[prop(optional, into)] delete_question: Option<String>,
     #[prop(optional)] entries: Vec<MenuEntry>,
+    #[prop(optional)] centered: bool,
 ) -> impl IntoView {
+    let layout_class = if centered {
+        "flex gap-0.5 justify-center items-center -my-1.5"
+    } else {
+        "flex gap-0.5 justify-end items-center -my-1.5"
+    };
+    let button_count = [
+        on_edit.is_some(),
+        on_more.is_some(),
+        on_delete.is_some(),
+        !entries.is_empty(),
+    ]
+    .into_iter()
+    .filter(|present| *present)
+    .count();
     let compact_ghost = icon_button_class(ButtonTone::Ghost, ButtonSize::Compact);
     let edit_class = compact_ghost.clone();
     let more_class = compact_ghost.clone();
@@ -424,7 +439,8 @@ pub fn RowActions(
     });
     view! {
         <div
-            class="flex gap-0.5 justify-end items-center -my-1.5"
+            class=layout_class
+            data-row-action-buttons=button_count
             on:click=|event: MouseEvent| event.stop_propagation()
         >
             {edit_button}

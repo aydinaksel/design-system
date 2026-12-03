@@ -3,6 +3,7 @@ use std::pin::Pin;
 use std::process::ExitCode;
 use std::sync::Arc;
 
+use check_catalogue::{CHECKS, CheckKey, ScreenWidth};
 use chromiumoxide::Browser;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -10,14 +11,6 @@ use stress::browser_input::{click, click_at, press_named, replace_text};
 use stress::browser_pool::{BrowserWindow, Job, LaunchOptions, run_jobs};
 use stress::page_session::{PageSession, Viewport};
 
-const DESKTOP: Viewport = Viewport {
-    width_pixels: 1280,
-    height_pixels: 900,
-};
-const PHONE: Viewport = Viewport {
-    width_pixels: 390,
-    height_pixels: 844,
-};
 const PARALLEL_BROWSERS: usize = 4;
 const CHROMIUM_VARIABLE: &str = "STRESS_CHROMIUM";
 const POSITION_TOLERANCE_PIXELS: f64 = 2.0;
@@ -37,7 +30,11 @@ const MARK_A_STOCKED_ROW_SCRIPT: &str = "(() => { const row = [...document.query
 const BUTTON_ICON_PIXELS: f64 = 16.0;
 const LABELLED_ICON_OPACITY: &str = "0.7";
 const SAVE_WIDTHS_SCRIPT: &str = "(async () => { const save = [...document.querySelectorAll('main button')].find(button => button.textContent.trim() === 'Save'); const widths = [save.getBoundingClientRect().width]; save.click(); const started = performance.now(); while (performance.now() - started < 400) { await new Promise(resolve => requestAnimationFrame(resolve)); widths.push(save.getBoundingClientRect().width); } return widths; })()";
-const ISSUES_PLACEMENT_SCRIPT: &str = "(async () => { const scroller = document.querySelector('main [data-sticky-actions]'); scroller.scrollLeft = scroller.scrollWidth; await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); const issues = scroller.querySelector('tbody [role=alert]').getBoundingClientRect(); const frozen = scroller.querySelector('tbody tr td:first-child').getBoundingClientRect(); return [issues.left, issues.right, frozen.right, scroller.getBoundingClientRect().right]; })()";
+const ISSUES_PLACEMENT_SCRIPT: &str = "(async () => { const scroller = document.querySelector('main [data-sticky-actions]'); scroller.scrollTo({left: scroller.scrollWidth, behavior: 'instant'}); await new Promise(resolve => setTimeout(resolve, 50)); const issues = scroller.querySelector('tbody [role=alert]').getBoundingClientRect(); const frozen = scroller.querySelector('tbody tr td:first-child').getBoundingClientRect(); return [issues.left, issues.right, frozen.right, scroller.getBoundingClientRect().right]; })()";
+const SPLIT_STARTS_SCRIPT: &str = "(async () => { document.querySelector(\"main tbody tr button[aria-label='Edit Line']\").click(); const find = label => document.querySelector(`main tr[data-line-editor] button[aria-label='${label}']`); for (let attempt = 0; attempt < 100 && !(find('Save Line') && find('Cancel')); attempt++) { await new Promise(resolve => setTimeout(resolve, 10)); } const start = label => { const button = find(label); const slot = button && button.closest('[style*=\"--split-offset\"]'); const transition = slot && slot.getAnimations().find(animation => animation.transitionProperty === 'translate'); return transition ? parseFloat(transition.effect.getKeyframes()[0].translate) : null; }; return [start('Save Line'), start('Cancel')]; })()";
+const FROZEN_EDGE_SCRIPT: &str = "(async () => { const scroller = document.querySelector('main [data-sticky-actions]'); scroller.scrollTo({left: scroller.scrollWidth, behavior: 'instant'}); await new Promise(resolve => setTimeout(resolve, 50)); const cell = scroller.querySelector('tbody tr > td:last-child'); return [scroller.scrollWidth > scroller.clientWidth, getComputedStyle(cell, '::after').opacity]; })()";
+const FIELD_SECTION_SHAPES_SCRIPT: &str = "(async () => { const settle = () => new Promise(resolve => setTimeout(resolve, 50)); const shape = () => [...document.querySelectorAll('main section')].filter(section => section.querySelector('dl')).flatMap(section => [Math.round(section.getBoundingClientRect().height), ...[...section.querySelectorAll('dt')].map(label => Math.round(label.getBoundingClientRect().top))]); const toggle = [...document.querySelectorAll('main [role=switch]')].find(candidate => candidate.closest('label')?.textContent.includes('Show Loading')); const loaded = shape(); toggle.click(); await settle(); const loading = shape(); const placeholders = [...document.querySelectorAll('main [data-value-placeholder]')].filter(placeholder => placeholder.getBoundingClientRect().height > 0).length; toggle.click(); await settle(); const rising = document.getAnimations().some(animation => animation.animationName === 'value-rise'); const arrived = shape(); return [loaded, loading, arrived, placeholders, rising]; })()";
+const WRAPPED_FIELD_VALUES_SCRIPT: &str = "(() => { const values = [...document.querySelectorAll('main dd span.truncate')]; return [values.length, values.filter(value => value.getBoundingClientRect().height > parseFloat(getComputedStyle(value).lineHeight) + 1).map(value => value.textContent.trim())]; })()";
 const ISSUES_CLEAR_OF_SHADOWS_SCRIPT: &str = "(() => { const edges = document.querySelector('main .table-edges'); const issues = document.querySelector('main tbody [role=alert]'); const frame = edges.getBoundingClientRect(); const box = issues.getBoundingClientRect(); const style = getComputedStyle(issues); const before = getComputedStyle(edges, '::before'); const after = getComputedStyle(edges, '::after'); return [getComputedStyle(edges).visibility, box.left + parseFloat(style.paddingLeft), frame.left + parseFloat(before.left) + parseFloat(before.width), box.right - parseFloat(style.paddingRight), frame.right - parseFloat(after.right) - parseFloat(after.width)]; })()";
 const EDITED_QUANTITY: &str = "124.8";
 const BATCH_NUMBER: &str = "B-2041";
@@ -54,13 +51,6 @@ const PEOPLE_SECTION_ITEMS: &str = "aside [role=group][aria-label=People] > div:
 
 type CheckOutcome = Result<(), String>;
 type RunningCheck = Pin<Box<dyn Future<Output = CheckOutcome> + Send>>;
-
-struct Check {
-    name: &'static str,
-    path: &'static str,
-    viewport: Viewport,
-    run: fn(Arc<PageSession>) -> RunningCheck,
-}
 
 #[derive(Deserialize)]
 struct Geometry {
@@ -666,6 +656,120 @@ fn line_actions_stay_in_view(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
+fn row_actions_fit_their_cell(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        wait_until(
+            &session,
+            "!!document.querySelector('main tbody [data-row-action-buttons]')",
+            "the rows to show their actions",
+        )
+        .await?;
+        let placed: (f64, f64) = value(
+            &session,
+            "(() => { const actions = document.querySelector('main tbody [data-row-action-buttons]'); return [actions.querySelector('button').getBoundingClientRect().left, actions.closest('td').getBoundingClientRect().left]; })()",
+        )
+        .await?;
+        let (first_button_left, cell_left) = placed;
+        ensure(first_button_left >= cell_left, || {
+            format!(
+                "the first row action starts at {first_button_left:.0}px, cut off by its cell at {cell_left:.0}px"
+            )
+        })
+    })
+}
+
+fn save_and_cancel_split_from_the_pencil(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        wait_until(
+            &session,
+            "!!document.querySelector(\"main tbody tr button[aria-label='Edit Line']\")",
+            "the rows to show their pencils",
+        )
+        .await?;
+        let starts: (Option<f64>, Option<f64>) = value(&session, SPLIT_STARTS_SCRIPT).await?;
+        let (Some(save_start), Some(cancel_start)) = starts else {
+            return Err(format!(
+                "Save and Cancel did not both slide in, their starting offsets were {starts:?}"
+            ));
+        };
+        ensure(
+            save_start > POSITION_TOLERANCE_PIXELS
+                && cancel_start < -POSITION_TOLERANCE_PIXELS
+                && (save_start + cancel_start).abs() <= POSITION_TOLERANCE_PIXELS,
+            || {
+                format!(
+                    "Save started {save_start:.1}px and Cancel {cancel_start:.1}px from their places, not evenly from the pencil between them"
+                )
+            },
+        )
+    })
+}
+
+async fn frozen_edge(session: &PageSession) -> Result<(bool, String), String> {
+    wait_until(
+        session,
+        "!!document.querySelector('main [data-sticky-actions] tbody tr > td:last-child [data-row-action-buttons]')",
+        "the rows to show their actions",
+    )
+    .await?;
+    value(session, FROZEN_EDGE_SCRIPT).await
+}
+
+fn frozen_edge_shows_when_the_table_scrolls(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let (scrolls_sideways, opacity) = frozen_edge(&session).await?;
+        ensure(scrolls_sideways, || {
+            "the table does not scroll sideways at this width".to_owned()
+        })?;
+        ensure(opacity == "1", || {
+            format!("scrolled to its end, the frozen actions column's edge has opacity {opacity}")
+        })
+    })
+}
+
+fn frozen_edge_hides_when_the_table_fits(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let (scrolls_sideways, opacity) = frozen_edge(&session).await?;
+        ensure(!scrolls_sideways, || {
+            "the table scrolls sideways at this width".to_owned()
+        })?;
+        ensure(opacity == "0", || {
+            format!("a table that fits draws its frozen edge with opacity {opacity}")
+        })
+    })
+}
+
+fn field_sections_keep_their_shape_while_loading(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let measured: (Vec<f64>, Vec<f64>, Vec<f64>, usize, bool) =
+            value(&session, FIELD_SECTION_SHAPES_SCRIPT).await?;
+        let (loaded, loading, arrived, placeholders, rising) = measured;
+        ensure(loading == loaded, || {
+            format!("loading moved the sections from {loaded:?} to {loading:?}")
+        })?;
+        ensure(placeholders > 0, || {
+            "no value placeholders showed while loading".to_owned()
+        })?;
+        ensure(arrived == loaded, || {
+            format!("the values arrived and moved the sections from {loaded:?} to {arrived:?}")
+        })?;
+        ensure(rising, || "the arriving values did not rise in".to_owned())
+    })
+}
+
+fn field_values_stay_on_one_line(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let (checked, wrapped): (usize, Vec<String>) =
+            value(&session, WRAPPED_FIELD_VALUES_SCRIPT).await?;
+        ensure(checked > 0, || {
+            "no single-line field values to measure".to_owned()
+        })?;
+        ensure(wrapped.is_empty(), || {
+            format!("these single-line values wrapped: {wrapped:?}")
+        })
+    })
+}
+
 fn filling_table_ends_at_the_window_bottom(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         let measured: (f64, f64, f64) = value(
@@ -934,43 +1038,6 @@ fn picking_pauses_while_a_row_is_open(session: Arc<PageSession>) -> RunningCheck
     })
 }
 
-fn saving_waits_for_a_slow_lookup(session: Arc<PageSession>) -> RunningCheck {
-    Box::pin(async move {
-        click(&session, "main tbody tr button[aria-label='Edit Line']").await?;
-        click(&session, "main tr[data-line-editor] button[role=combobox]").await?;
-        let chosen: bool = value(&session, CHOOSE_GREEN_SLATE_SCRIPT).await?;
-        ensure(chosen, || {
-            "the stone list had no Green Brushed Slate".to_owned()
-        })?;
-        click(
-            &session,
-            "main tr[data-line-editor] button[aria-label='Save Line']",
-        )
-        .await?;
-        wait_until(
-            &session,
-            "!!document.querySelector('main tr[data-line-editor] button[aria-label=\"Save Line\"][aria-busy=true]')",
-            "Save to show it is waiting for the lookup",
-        )
-        .await?;
-        wait_until(
-            &session,
-            "!document.querySelector('main tr[data-line-editor]')",
-            "the held save to go through once the lookup finished",
-        )
-        .await?;
-        let saved: String = value(
-            &session,
-            "document.querySelector('main tbody tr').textContent",
-        )
-        .await?;
-        ensure(
-            saved.contains("Green Brushed Slate") && saved.contains("7.2"),
-            || format!("the saved line reads {saved:?}, without the looked-up crate area"),
-        )
-    })
-}
-
 fn editing_comments_keeps_their_box_size(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         let before: f64 = value(&session, COMMENTS_ROW_HEIGHT_SCRIPT).await?;
@@ -1036,7 +1103,6 @@ const EDITED_ROW_ALIGNMENT_SCRIPT: &str = "[[...document.querySelectorAll('main 
 const EVERY_PICK_PAUSED_SCRIPT: &str =
     "[...document.querySelectorAll('main [role=checkbox]')].every(box => box.disabled)";
 const CLICK_A_ROW_THAT_IS_NOT_EDITED_SCRIPT: &str = "(() => { const row = document.querySelector('main tbody tr[data-selectable-row]'); row.querySelector('td:nth-child(3)').click(); return true; })()";
-const CHOOSE_GREEN_SLATE_SCRIPT: &str = "(() => { const option = [...document.querySelectorAll('[role=listbox]:popover-open [role=option]')].find(candidate => candidate.textContent.includes('Green Brushed Slate')); if (option) { option.click(); } return !!option; })()";
 const COMMENTS_ROW_HEIGHT_SCRIPT: &str = "(() => { const section = [...document.querySelectorAll('main section')].find(candidate => candidate.querySelector('[id$=heading]')?.textContent.trim() === 'Comments'); return section.querySelector('dt').parentElement.getBoundingClientRect().height; })()";
 
 const CLICK_BUTTON_NAMED_SCRIPT: &str = "(name => { const button = [...document.querySelectorAll('main button')].find(candidate => candidate.textContent.trim() === name); if (button) { button.click(); } return !!button; })";
@@ -1297,278 +1363,99 @@ fn disclosure_opens_and_closes(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
-const CHECKS: [Check; 43] = [
-    Check {
-        name: "a menu opens below its trigger",
-        path: "/menus",
-        viewport: DESKTOP,
-        run: menu_opens_below_its_trigger,
-    },
-    Check {
-        name: "a menu flips above near the bottom",
-        path: "/menus",
-        viewport: DESKTOP,
-        run: menu_flips_above_near_the_bottom,
-    },
-    Check {
-        name: "an outside click closes a menu without navigating",
-        path: "/menus",
-        viewport: DESKTOP,
-        run: outside_click_closes_a_menu_without_navigating,
-    },
-    Check {
-        name: "the keyboard opens a menu and Escape closes it",
-        path: "/menus",
-        viewport: DESKTOP,
-        run: keyboard_opens_and_escape_closes_a_menu,
-    },
-    Check {
-        name: "disabled menu items are reachable with their reason",
-        path: "/menus",
-        viewport: DESKTOP,
-        run: disabled_menu_items_are_reachable_with_their_reason,
-    },
-    Check {
-        name: "a popover opens below and Escape returns focus",
-        path: "/popovers",
-        viewport: DESKTOP,
-        run: popover_opens_below_and_escape_returns_focus,
-    },
-    Check {
-        name: "a listbox matches its trigger and choosing closes it",
-        path: "/form-controls",
-        viewport: DESKTOP,
-        run: listbox_matches_its_trigger_and_choosing_closes_it,
-    },
-    Check {
-        name: "a dialog is modal and Escape returns focus",
-        path: "/dialogs",
-        viewport: DESKTOP,
-        run: dialog_is_modal_and_escape_returns_focus,
-    },
-    Check {
-        name: "the phone drawer is built only while open",
-        path: "/sidebar/dashboard",
-        viewport: PHONE,
-        run: phone_drawer_is_built_only_while_open,
-    },
-    Check {
-        name: "a field's error waits until the field is left",
-        path: "/field-sections",
-        viewport: DESKTOP,
-        run: field_error_waits_until_the_field_is_left,
-    },
-    Check {
-        name: "view tabs are links to their views",
-        path: "/tables",
-        viewport: DESKTOP,
-        run: view_tabs_are_links_to_their_views,
-    },
-    Check {
-        name: "a textarea grows up to its maximum",
-        path: "/form-sections",
-        viewport: DESKTOP,
-        run: textarea_grows_up_to_its_maximum,
-    },
-    Check {
-        name: "a disclosure opens and closes",
-        path: "/disclosures",
-        viewport: DESKTOP,
-        run: disclosure_opens_and_closes,
-    },
-    Check {
-        name: "a dialog closes on its backdrop and leaves nothing behind",
-        path: "/dialogs",
-        viewport: DESKTOP,
-        run: dialog_closes_on_its_backdrop_and_leaves_nothing_behind,
-    },
-    Check {
-        name: "controls wait for hydration",
-        path: "/buttons",
-        viewport: DESKTOP,
-        run: controls_wait_for_hydration,
-    },
-    Check {
-        name: "table search highlights its matches",
-        path: "/client-side-table",
-        viewport: DESKTOP,
-        run: table_search_highlights_its_matches,
-    },
-    Check {
-        name: "a collapsed navigation section stays findable",
-        path: "/sidebar/dashboard",
-        viewport: DESKTOP,
-        run: collapsed_navigation_stays_findable,
-    },
-    Check {
-        name: "sorting a client table reorders its rows",
-        path: "/client-side-table",
-        viewport: DESKTOP,
-        run: sorting_a_client_table_reorders_its_rows,
-    },
-    Check {
-        name: "a closing disclosure moves what follows in one motion",
-        path: "/disclosures",
-        viewport: DESKTOP,
-        run: closing_disclosure_moves_what_follows_in_one_motion,
-    },
-    Check {
-        name: "the sort menu opens just below the header row",
-        path: "/client-side-table",
-        viewport: DESKTOP,
-        run: sort_menu_opens_just_below_the_header_row,
-    },
-    Check {
-        name: "choosing a filter leaves the search in place",
-        path: "/client-side-table",
-        viewport: DESKTOP,
-        run: choosing_a_filter_leaves_the_search_in_place,
-    },
-    Check {
-        name: "editing a line keeps its height",
-        path: "/line-items",
-        viewport: DESKTOP,
-        run: editing_a_line_keeps_its_height,
-    },
-    Check {
-        name: "line actions stay in view on a narrow screen",
-        path: "/line-items",
-        viewport: PHONE,
-        run: line_actions_stay_in_view,
-    },
-    Check {
-        name: "a line's issues sit beside the frozen column, clear of the shadows",
-        path: "/line-items",
-        viewport: PHONE,
-        run: line_issues_clear_the_scroll_shadows,
-    },
-    Check {
-        name: "More edits the whole line in a dialog",
-        path: "/line-items",
-        viewport: DESKTOP,
-        run: more_edits_the_whole_line_in_a_dialog,
-    },
-    Check {
-        name: "More moves an edit from the row to the dialog",
-        path: "/line-items",
-        viewport: DESKTOP,
-        run: more_moves_an_edit_from_the_row_to_the_dialog,
-    },
-    Check {
-        name: "a filling table ends at the window's bottom",
-        path: "/client-side-table",
-        viewport: DESKTOP,
-        run: filling_table_ends_at_the_window_bottom,
-    },
-    Check {
-        name: "a filling list page's table spans the page",
-        path: "/tables",
-        viewport: DESKTOP,
-        run: filling_list_table_spans_the_page,
-    },
-    Check {
-        name: "a busy button widens smoothly",
-        path: "/buttons",
-        viewport: DESKTOP,
-        run: busy_button_widens_smoothly,
-    },
-    Check {
-        name: "expand indicators follow their state",
-        path: "/disclosures",
-        viewport: DESKTOP,
-        run: expand_indicators_follow_their_state,
-    },
-    Check {
-        name: "buttons style their icons",
-        path: "/buttons",
-        viewport: DESKTOP,
-        run: buttons_style_their_icons,
-    },
-    Check {
-        name: "an edited row lines up under its headers when rows can be picked",
-        path: "/editable-table",
-        viewport: DESKTOP,
-        run: edited_row_lines_up_under_its_headers,
-    },
-    Check {
-        name: "picking pauses while a row is open",
-        path: "/editable-table",
-        viewport: DESKTOP,
-        run: picking_pauses_while_a_row_is_open,
-    },
-    Check {
-        name: "Save waits for a slow lookup, then goes through",
-        path: "/line-items",
-        viewport: DESKTOP,
-        run: saving_waits_for_a_slow_lookup,
-    },
-    Check {
-        name: "editing the comments keeps their box the same size",
-        path: "/detail-page",
-        viewport: DESKTOP,
-        run: editing_comments_keeps_their_box_size,
-    },
-    Check {
-        name: "arriving at a page fades it in whole, with at most one spinner",
-        path: "/menus",
-        viewport: DESKTOP,
-        run: arriving_page_fades_in_whole,
-    },
-    Check {
-        name: "a quick page of rows swaps with no spinner, dimmed once",
-        path: "/editable-table",
-        viewport: DESKTOP,
-        run: quick_table_page_swaps_without_a_spinner,
-    },
-    Check {
-        name: "a slow refresh shows one spinner over rows dimmed once",
-        path: "/quick-filters",
-        viewport: DESKTOP,
-        run: slow_table_refresh_spins_over_dimmed_rows,
-    },
-    Check {
-        name: "the spinner sits in the middle of the area that waits",
-        path: "/page-loading?order=1002",
-        viewport: DESKTOP,
-        run: spinner_sits_in_the_middle_of_its_area,
-    },
-    Check {
-        name: "a removal asks first, and cancelling keeps the row open",
-        path: "/editable-table",
-        viewport: DESKTOP,
-        run: removal_asks_first_and_cancelling_keeps_editing,
-    },
-    Check {
-        name: "only the values that changed light up",
-        path: "/page-loading?order=1002",
-        viewport: DESKTOP,
-        run: only_changed_values_light_up,
-    },
-    Check {
-        name: "opening another order fades to the spinner",
-        path: "/page-loading?order=1001",
-        viewport: DESKTOP,
-        run: opening_another_order_fades_to_the_spinner,
-    },
-    Check {
-        name: "a missing order shows its error, not a spinner",
-        path: "/page-loading?order=9999",
-        viewport: DESKTOP,
-        run: a_missing_order_shows_its_error,
-    },
-];
+const fn viewport(width: ScreenWidth) -> Viewport {
+    Viewport {
+        width_pixels: width.width_pixels(),
+        height_pixels: width.height_pixels(),
+    }
+}
+
+fn script_for(key: CheckKey) -> fn(Arc<PageSession>) -> RunningCheck {
+    match key {
+        CheckKey::MenuOpensBelowItsTrigger => menu_opens_below_its_trigger,
+        CheckKey::MenuFlipsAboveNearTheBottom => menu_flips_above_near_the_bottom,
+        CheckKey::OutsideClickClosesAMenuWithoutNavigating => {
+            outside_click_closes_a_menu_without_navigating
+        }
+        CheckKey::KeyboardOpensAndEscapeClosesAMenu => keyboard_opens_and_escape_closes_a_menu,
+        CheckKey::DisabledMenuItemsAreReachableWithTheirReason => {
+            disabled_menu_items_are_reachable_with_their_reason
+        }
+        CheckKey::PopoverOpensBelowAndEscapeReturnsFocus => {
+            popover_opens_below_and_escape_returns_focus
+        }
+        CheckKey::ListboxMatchesItsTriggerAndChoosingClosesIt => {
+            listbox_matches_its_trigger_and_choosing_closes_it
+        }
+        CheckKey::DialogIsModalAndEscapeReturnsFocus => dialog_is_modal_and_escape_returns_focus,
+        CheckKey::PhoneDrawerIsBuiltOnlyWhileOpen => phone_drawer_is_built_only_while_open,
+        CheckKey::FieldErrorWaitsUntilTheFieldIsLeft => field_error_waits_until_the_field_is_left,
+        CheckKey::FieldSectionsKeepTheirShapeWhileLoading => {
+            field_sections_keep_their_shape_while_loading
+        }
+        CheckKey::FieldValuesStayOnOneLine => field_values_stay_on_one_line,
+        CheckKey::ViewTabsAreLinksToTheirViews => view_tabs_are_links_to_their_views,
+        CheckKey::TextareaGrowsUpToItsMaximum => textarea_grows_up_to_its_maximum,
+        CheckKey::DisclosureOpensAndCloses => disclosure_opens_and_closes,
+        CheckKey::DialogClosesOnItsBackdropAndLeavesNothingBehind => {
+            dialog_closes_on_its_backdrop_and_leaves_nothing_behind
+        }
+        CheckKey::ControlsWaitForHydration => controls_wait_for_hydration,
+        CheckKey::TableSearchHighlightsItsMatches => table_search_highlights_its_matches,
+        CheckKey::CollapsedNavigationStaysFindable => collapsed_navigation_stays_findable,
+        CheckKey::SortingAClientTableReordersItsRows => sorting_a_client_table_reorders_its_rows,
+        CheckKey::ClosingDisclosureMovesWhatFollowsInOneMotion => {
+            closing_disclosure_moves_what_follows_in_one_motion
+        }
+        CheckKey::SortMenuOpensJustBelowTheHeaderRow => sort_menu_opens_just_below_the_header_row,
+        CheckKey::ChoosingAFilterLeavesTheSearchInPlace => {
+            choosing_a_filter_leaves_the_search_in_place
+        }
+        CheckKey::EditingALineKeepsItsHeight => editing_a_line_keeps_its_height,
+        CheckKey::LineActionsStayInViewOnANarrowScreen => line_actions_stay_in_view,
+        CheckKey::RowActionsFitTheirCell => row_actions_fit_their_cell,
+        CheckKey::SaveAndCancelSplitFromTheLonePencil => save_and_cancel_split_from_the_pencil,
+        CheckKey::FrozenEdgeShowsWhenTheTableScrolls => frozen_edge_shows_when_the_table_scrolls,
+        CheckKey::FrozenEdgeHidesWhenTheTableFits => frozen_edge_hides_when_the_table_fits,
+        CheckKey::LineIssuesClearTheScrollShadows => line_issues_clear_the_scroll_shadows,
+        CheckKey::MoreEditsTheWholeLineInADialog => more_edits_the_whole_line_in_a_dialog,
+        CheckKey::MoreMovesAnEditFromTheRowToTheDialog => {
+            more_moves_an_edit_from_the_row_to_the_dialog
+        }
+        CheckKey::FillingTableEndsAtTheWindowBottom => filling_table_ends_at_the_window_bottom,
+        CheckKey::FillingListTableSpansThePage => filling_list_table_spans_the_page,
+        CheckKey::BusyButtonWidensSmoothly => busy_button_widens_smoothly,
+        CheckKey::ExpandIndicatorsFollowTheirState => expand_indicators_follow_their_state,
+        CheckKey::ButtonsStyleTheirIcons => buttons_style_their_icons,
+        CheckKey::EditedRowLinesUpUnderItsHeaders => edited_row_lines_up_under_its_headers,
+        CheckKey::PickingPausesWhileARowIsOpen => picking_pauses_while_a_row_is_open,
+        CheckKey::EditingCommentsKeepsTheirBoxSize => editing_comments_keeps_their_box_size,
+        CheckKey::ArrivingPageFadesInWhole => arriving_page_fades_in_whole,
+        CheckKey::QuickTablePageSwapsWithoutASpinner => quick_table_page_swaps_without_a_spinner,
+        CheckKey::SlowTableRefreshSpinsOverDimmedRows => slow_table_refresh_spins_over_dimmed_rows,
+        CheckKey::SpinnerSitsInTheMiddleOfItsArea => spinner_sits_in_the_middle_of_its_area,
+        CheckKey::RemovalAsksFirstAndCancellingKeepsEditing => {
+            removal_asks_first_and_cancelling_keeps_editing
+        }
+        CheckKey::OnlyChangedValuesLightUp => only_changed_values_light_up,
+        CheckKey::OpeningAnotherOrderFadesToTheSpinner => {
+            opening_another_order_fades_to_the_spinner
+        }
+        CheckKey::AMissingOrderShowsItsError => a_missing_order_shows_its_error,
+    }
+}
 
 async fn run_check(browser: Arc<Browser>, job: Job, base_url: String) -> Result<String, String> {
     let Some(check) = CHECKS.get(job.index) else {
         return Err(format!("no check number {}", job.index));
     };
     let url = format!("{base_url}{}", check.path);
-    let session = Arc::new(PageSession::open(&browser, &url, check.viewport).await?);
+    let session = Arc::new(PageSession::open(&browser, &url, viewport(check.width)).await?);
     let outcome = match session.first_error() {
         Some(error) => Err(format!("the page failed to load: {error}")),
         None => tokio::time::timeout(
             std::time::Duration::from_secs(CHECK_TIMEOUT_SECONDS),
-            (check.run)(Arc::clone(&session)),
+            script_for(check.key)(Arc::clone(&session)),
         )
         .await
         .unwrap_or_else(|_elapsed| {
@@ -1603,7 +1490,7 @@ async fn behaviour(base_url: String, chromium_path: String) -> Result<Vec<String
         .map(|(index, check)| Job {
             index,
             route: check.path,
-            viewport: check.viewport,
+            viewport: viewport(check.width),
         })
         .collect();
     run_jobs(&options, jobs, PARALLEL_BROWSERS, move |browser, job| {

@@ -27,7 +27,7 @@ const ACTIONABLE_TARGET_SCRIPT: &str =
     "(selector, index, timeoutMilliseconds) => new Promise(resolve => {
     const element = document.querySelectorAll(selector)[index];
     if (!element) return resolve(null);
-    element.scrollIntoView({block: 'center', inline: 'center'});
+    element.scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'});
     const started = performance.now();
     let previous = null;
     const check = () => {

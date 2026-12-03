@@ -6,6 +6,7 @@ members = [
     "crates/component-gallery",
     "crates/stress",
     "crates/class-check",
+    "crates/check-catalogue",
 ]
 
 [workspace.lints.rust]

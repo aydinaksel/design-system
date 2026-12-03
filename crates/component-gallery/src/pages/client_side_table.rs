@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use design_system::table::{Column, DataTable, RowAttribute, Search};
 use design_system::ArrivingPage;
-use design_system::{PageHeader, Tone};
+use design_system::{notify_success, PageHeader, RowActions, Tone};
 use leptos::prelude::*;
 
 use crate::fake_data::Stone;
@@ -48,7 +48,26 @@ fn stone_columns() -> Vec<Column<Stone>> {
         Column::badge("availability", "Availability", stone_availability)
             .sortable()
             .filterable(),
+        Column::actions(stone_actions),
     ]
+}
+
+fn stone_actions(stone: &Stone) -> AnyView {
+    let name = StoredValue::new(stone.name.clone());
+    let announce = move |verb: &'static str| {
+        Callback::new(move |()| notify_success(format!("{verb} {}", name.get_value())))
+    };
+    view! {
+        <RowActions
+            on_edit=announce("Editing")
+            edit_label="Edit Stone"
+            on_more=Some(announce("Pricing"))
+            more_label="Edit Prices"
+            on_delete=announce("Deleted")
+            delete_label="Delete Stone"
+        />
+    }
+    .into_any()
 }
 
 fn stone_availability(stone: &Stone) -> (&'static str, Tone) {

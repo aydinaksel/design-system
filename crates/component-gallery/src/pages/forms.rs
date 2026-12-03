@@ -1,16 +1,19 @@
 use std::collections::BTreeSet;
 
 use design_system::{
-    notify_success, Checkbox, CheckboxGroup, CheckboxLayout, CheckboxOption, ChoiceList,
-    ChoiceOption, Combobox, ComboboxGroup, ComboboxOption, ComboboxSearch, DatePicker, Field,
-    FieldEditor, FieldError, FieldGrid, FieldRow, FieldSave, FieldSection, Fieldset, FormRow,
-    FormSection, Input, InputKind, Listbox, ListboxOption, MultiSelectList, MultiSelectOption,
-    RadioGroup, RadioLayout, RadioOption, SearchInput, SearchSize, SectionEditing, Switch,
-    Textarea,
+    address_value, missing_value, notify_success, Checkbox, CheckboxGroup, CheckboxLayout,
+    CheckboxOption, ChoiceList, ChoiceOption, Combobox, ComboboxGroup, ComboboxOption,
+    ComboboxSearch, DatePicker, Field, FieldEditor, FieldError, FieldGrid, FieldRow,
+    FieldRowLayout, FieldSave, FieldSection, Fieldset, FormRow, FormSection, Input, InputKind,
+    Listbox, ListboxOption, MultiSelectList, MultiSelectOption, RadioGroup, RadioLayout,
+    RadioOption, SearchInput, SearchSize, SectionEditing, Switch, Textarea, ADDRESS_VALUE_LINES,
 };
 use leptos::prelude::*;
 
 use super::overlays::PRIORITIES;
+
+const WAREHOUSE_ADDRESS: &str =
+    "Unit 4, Riverside Park\n2210 Alondra Boulevard\nParamount, CA 90723\nUnited States";
 
 pub(crate) const COMBOBOX_CHOICES: [(&str, &str); 5] = [
     ("C00012", "Acme Stone Supply"),
@@ -261,6 +264,21 @@ fn item_name_error(text: &str) -> Option<String> {
         .then(|| "Enter the item name.".to_owned())
 }
 
+fn location_section(loading: RwSignal<bool>) -> AnyView {
+    view! {
+        <FieldSection title="Warehouse" loading=loading>
+            <FieldRow
+                label="Warehouse Address"
+                layout=FieldRowLayout::WholeSection
+                value_lines=ADDRESS_VALUE_LINES
+            >
+                {address_value(Some(WAREHOUSE_ADDRESS.to_owned()))}
+            </FieldRow>
+        </FieldSection>
+    }
+    .into_any()
+}
+
 pub(crate) fn field_sections() -> AnyView {
     let saved_finish = RwSignal::new(String::from("HON"));
     let saved_thickness = RwSignal::new(String::from("3"));
@@ -341,9 +359,7 @@ pub(crate) fn field_sections() -> AnyView {
                 >
                     {move || saved_item_name.get()}
                 </FieldRow>
-                <FieldRow label="Barcode">
-                    <span class="italic text-amber-600">"Not Set"</span>
-                </FieldRow>
+                <FieldRow label="Barcode">{missing_value()}</FieldRow>
             </FieldSection>
             <FieldSection title="Pricing" loading=loading>
                 <FieldRow label="Base Price">"$4.25"</FieldRow>
@@ -353,6 +369,7 @@ pub(crate) fn field_sections() -> AnyView {
                 <FieldRow label="Active">"Yes"</FieldRow>
                 <FieldRow label="Frozen">"No"</FieldRow>
             </FieldSection>
+            {location_section(loading)}
         </FieldGrid>
     }
     .into_any()

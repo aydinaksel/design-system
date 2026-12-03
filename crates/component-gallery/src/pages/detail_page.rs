@@ -5,7 +5,7 @@ use design_system::{
     selected_tab, text_value, total, DatePicker, DetailHeader, DetailPage, FieldEditor, FieldGrid,
     FieldRow, FieldRowLayout, FieldSave, FieldSection, FileKind, FileSection, Input, Listbox,
     ListboxOption, MenuEntry, MenuItem, SectionEditing, TabStrip, Textarea, Tone, TotalsBar,
-    UploadRules,
+    UploadRules, ADDRESS_VALUE_LINES, NOTES_VALUE_LINES,
 };
 use leptos::prelude::*;
 use leptos_router::hooks::use_query_map;
@@ -193,6 +193,7 @@ fn comments_section(saved: OrderFields, drafts: OrderFields) -> AnyView {
             <FieldRow
                 label="Comments"
                 layout=FieldRowLayout::Paragraph
+                value_lines=NOTES_VALUE_LINES
                 editor=FieldEditor::new(
                     drafts.comments,
                     saved.comments,
@@ -215,6 +216,7 @@ fn shipping_section(saved: OrderFields, drafts: OrderFields) -> AnyView {
             <FieldRow
                 label="Ship To"
                 layout=FieldRowLayout::Stacked
+                value_lines=ADDRESS_VALUE_LINES
                 actions=address_actions(Some(SHIP_TO))
             >
                 {address_value(Some(SHIP_TO.to_owned()))}

@@ -3,13 +3,24 @@ use leptos::prelude::*;
 use crate::field_actions::FieldAction;
 use crate::icons;
 
+pub const ADDRESS_VALUE_LINES: u8 = 4;
+pub const NOTES_VALUE_LINES: u8 = 3;
+
 fn present(value: Option<String>) -> Option<String> {
     value.filter(|text| !text.trim().is_empty())
 }
 
 #[must_use]
 pub fn missing_value() -> AnyView {
-    view! { <span class="text-gray-300">"\u{2014}"</span> }.into_any()
+    view! {
+        <span>
+            <span aria-hidden="true" class="text-gray-300">
+                "\u{2014}"
+            </span>
+            <span class="sr-only">"Not Set"</span>
+        </span>
+    }
+    .into_any()
 }
 
 #[must_use]

@@ -2,6 +2,7 @@ use design_system::icons::LucideGlyph;
 use leptos::prelude::*;
 
 use crate::pages::articles::ArticlesPage;
+use crate::pages::behaviour_checks::behaviour_checks_page;
 use crate::pages::charts::ChartsPage;
 use crate::pages::client_side_table::ClientSideTablePage;
 use crate::pages::editable_table::EditableTablePage;
@@ -323,7 +324,15 @@ const PAGES: [Entry; 4] = [
     },
 ];
 
-pub const GROUPS: [Group; 6] = [
+const TESTING: [Entry; 1] = [Entry {
+    href: "/behaviour-checks",
+    title: "Behaviour Checks",
+    summary: "What the browser checks test, page by page.",
+    glyph: LucideGlyph::ListChecks,
+    presentation: Presentation::Page(behaviour_checks_page),
+}];
+
+pub const GROUPS: [Group; 7] = [
     Group {
         key: "actions",
         title: "Actions",
@@ -353,6 +362,11 @@ pub const GROUPS: [Group; 6] = [
         key: "pages",
         title: "Pages",
         entries: &PAGES,
+    },
+    Group {
+        key: "testing",
+        title: "Testing",
+        entries: &TESTING,
     },
 ];
 

@@ -216,8 +216,8 @@ fn click_asks_for_row_selection(event: &leptos::ev::MouseEvent) -> bool {
 }
 
 const CELL_PADDING_WIDTH: &str = "2rem";
-const ACTION_BUTTON_WIDTH: &str = "2rem";
-const ACTION_BUTTON_GAP_WIDTH: &str = "0.125rem";
+pub(super) const ACTION_BUTTON_WIDTH: &str = "2rem";
+pub(super) const ACTION_BUTTON_GAP_WIDTH: &str = "0.125rem";
 const ACTIONS_CELL_PADDING_WIDTH: &str = "1rem";
 
 fn column_width<Row: Send + Sync>(column: &Column<Row>) -> String {
@@ -226,11 +226,13 @@ fn column_width<Row: Send + Sync>(column: &Column<Row>) -> String {
             "calc({}ch + {CELL_PADDING_WIDTH})",
             column.rendered_width_characters()
         ),
-        buttons => format!(
-            "max(calc({buttons} * {ACTION_BUTTON_WIDTH} + {} * {ACTION_BUTTON_GAP_WIDTH} + {ACTIONS_CELL_PADDING_WIDTH}), calc({}ch + {ACTIONS_CELL_PADDING_WIDTH}))",
-            buttons.saturating_sub(1),
-            column.rendered_width_characters()
-        ),
+        declared_buttons => {
+            let buttons = format!("max({declared_buttons}, var(--row-action-buttons, 0))");
+            format!(
+                "max(calc({buttons} * {ACTION_BUTTON_WIDTH} + ({buttons} - 1) * {ACTION_BUTTON_GAP_WIDTH} + {ACTIONS_CELL_PADDING_WIDTH}), calc({}ch + {ACTIONS_CELL_PADDING_WIDTH}))",
+                column.rendered_width_characters()
+            )
+        }
     }
 }
 

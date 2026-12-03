@@ -1,7 +1,7 @@
 use std::fmt::Display;
 
 use leptos::context::Provider;
-use leptos::ev::{BeforeUnloadEvent, KeyboardEvent, MouseEvent, SubmitEvent};
+use leptos::ev::{BeforeUnloadEvent, FocusEvent, KeyboardEvent, MouseEvent, SubmitEvent};
 use leptos::html::{Button, Div, Section};
 use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast;
@@ -23,17 +23,17 @@ use crate::editing::{
 };
 use crate::element_key::ElementKey;
 use crate::field_actions::{field_actions_view, FieldAction};
+use crate::focus_loss::while_mounted;
 use crate::icons;
-use crate::loading_state::LoadingState;
 use crate::tone::Tone;
-use crate::tooltip::{HelpTerm, Tooltip};
+use crate::tooltip::{HelpTerm, OverflowTooltip, Tooltip};
 use crate::typography::{heading_element, SECTION_HEADING_ROW_CLASS};
 
 type PendingNavigation = StoredValue<Option<SendWrapper<HtmlAnchorElement>>>;
 type AfterDiscard = StoredValue<Option<Callback<()>>>;
 
 pub(crate) const SECTION_WIDTH_CLASS: &str = "@container w-full max-w-xl";
-pub(crate) const LABEL_COLUMN_CLASS: &str = "pt-1.5 text-sm text-gray-500 @sm:w-48 @sm:shrink-0";
+pub(crate) const LABEL_COLUMN_CLASS: &str = "pt-1.5 text-sm text-gray-500 @sm:w-40 @sm:shrink-0";
 pub(crate) const ALIGNED_WITH_CONTROL_TEXT_CLASS: &str = "@sm:py-2";
 pub(crate) const ROW_CLASS: &str = "relative flex flex-col px-4 py-1.5 first:rounded-t-[calc(var(--radius-xl)-1px)] after:pointer-events-none after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-divider last:after:hidden @sm:flex-row @sm:items-center @sm:gap-4 motion-safe:transition-colors";
 
@@ -197,6 +197,7 @@ struct SectionContext {
     state: Signal<SectionState>,
     errors_revealed: Signal<bool>,
     rows: RwSignal<Vec<RowStatus>>,
+    loading: Signal<bool>,
 }
 
 #[derive(Clone, Copy)]
@@ -659,6 +660,7 @@ pub fn FieldSection(
         state: state.into(),
         errors_revealed: errors_revealed.into(),
         rows,
+        loading,
     };
 
     let editing = editing.filter(|editing| editing.allowed);
@@ -734,7 +736,7 @@ pub fn FieldSection(
         view! {
             <div class=SECTION_HEADING_ROW_CLASS>
                 {heading}
-                <div class="flex gap-2 items-center ml-auto" class:hidden=move || loading.get()>
+                <div class="flex gap-2 items-center ml-auto" class:invisible=move || loading.get()>
                     {actions}
                     {edit_controls}
                 </div>
@@ -744,9 +746,8 @@ pub fn FieldSection(
     let saving = move || state.get() == SectionState::Saving;
     let card_class = move || {
         format!(
-            "rounded-xl border border-edge bg-surface motion-safe:transition-shadow motion-safe:duration-300 {} {}",
+            "rounded-xl border border-edge bg-surface motion-safe:transition-shadow motion-safe:duration-300 {}",
             if attention.get() { "ring-2 ring-focus ring-offset-2" } else { "" },
-            if loading.get() { "hidden" } else { "" },
         )
     };
     let on_submit = move |event: SubmitEvent| {
@@ -770,7 +771,6 @@ pub fn FieldSection(
             on:keydown=on_keydown
         >
             {heading}
-            {move || { loading.get().then(|| view! { <LoadingState class="h-48" /> }) }}
             <form class=card_class novalidate on:submit=on_submit>
                 <div class="relative">
                     <dl
@@ -916,6 +916,7 @@ pub enum FieldRowLayout {
     Beside,
     Stacked,
     Paragraph,
+    WholeSection,
 }
 
 impl FieldRowLayout {
@@ -923,7 +924,7 @@ impl FieldRowLayout {
         match self {
             Self::Beside => ROW_CLASS,
             Self::Stacked => "relative flex flex-col px-4 py-1.5 first:rounded-t-[calc(var(--radius-xl)-1px)] after:pointer-events-none after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-divider last:after:hidden motion-safe:transition-colors",
-            Self::Paragraph => "relative flex flex-col px-4 py-1.5 first:rounded-t-[calc(var(--radius-xl)-1px)] motion-safe:transition-colors",
+            Self::Paragraph | Self::WholeSection => "relative flex flex-col px-4 py-1.5 first:rounded-t-[calc(var(--radius-xl)-1px)] motion-safe:transition-colors",
         }
     }
 
@@ -931,7 +932,7 @@ impl FieldRowLayout {
         match self {
             Self::Beside => format!("{LABEL_COLUMN_CLASS} {ALIGNED_WITH_CONTROL_TEXT_CLASS}"),
             Self::Stacked => "pt-1.5 text-sm text-gray-500".to_owned(),
-            Self::Paragraph => "sr-only".to_owned(),
+            Self::Paragraph | Self::WholeSection => "sr-only".to_owned(),
         }
     }
 
@@ -939,7 +940,7 @@ impl FieldRowLayout {
         match self {
             Self::Beside => "flex items-center gap-3 @sm:justify-end",
             Self::Stacked => "flex items-start gap-3",
-            Self::Paragraph => "flex items-start gap-3 py-1.5",
+            Self::Paragraph | Self::WholeSection => "flex items-start gap-3 py-1.5",
         }
     }
 
@@ -950,6 +951,7 @@ impl FieldRowLayout {
             ),
             Self::Stacked => "min-w-0 flex-1 -mx-1 rounded-md px-1 pb-1.5 pt-0.5 motion-safe:transition-opacity".to_owned(),
             Self::Paragraph => "min-w-0 flex-1 mr-10 rounded-lg border border-transparent px-3 py-[var(--control-padding-block,0.4375rem)] min-h-[calc(3lh+0.875rem+2px)] motion-safe:transition-opacity".to_owned(),
+            Self::WholeSection => "min-w-0 flex-1 -mx-1 rounded-md px-1 py-1 motion-safe:transition-opacity".to_owned(),
         }
     }
 
@@ -957,23 +959,68 @@ impl FieldRowLayout {
         match self {
             Self::Beside => "flex items-start gap-2 pb-1.5 pt-1 @sm:justify-end @sm:py-0",
             Self::Stacked => "flex items-start gap-2 pb-1.5 pt-1",
-            Self::Paragraph => "flex items-start gap-2 py-1.5",
+            Self::Paragraph | Self::WholeSection => "flex items-start gap-2 py-1.5",
         }
     }
 
     fn revert_class(self) -> &'static str {
         match self {
             Self::Beside => "order-last mt-0.5 @sm:order-none",
-            Self::Stacked | Self::Paragraph => "order-last",
+            Self::Stacked | Self::Paragraph | Self::WholeSection => "order-last",
         }
     }
 
     fn control_class(self) -> &'static str {
         match self {
             Self::Beside => "flex-1 min-w-0 max-w-sm text-left",
-            Self::Stacked | Self::Paragraph => "flex-1 min-w-0 text-left",
+            Self::Stacked | Self::Paragraph | Self::WholeSection => "flex-1 min-w-0 text-left",
         }
     }
+}
+
+const PLACEHOLDER_LINE_WIDTHS: [&str; 4] = ["w-32", "w-40", "w-36", "w-24"];
+
+fn value_placeholder(value_lines: u8) -> AnyView {
+    PLACEHOLDER_LINE_WIDTHS
+        .iter()
+        .cycle()
+        .take(usize::from(value_lines))
+        .map(|width| {
+            view! {
+                <span class="block h-lh">
+                    <span class=format!(
+                        "inline-block h-[0.6lh] align-middle rounded-sm bg-linear-to-r from-gray-100 via-gray-200 to-gray-100 bg-size-[200%_100%] motion-safe:animate-shimmer {width}",
+                    )></span>
+                </span>
+            }
+        })
+        .collect_view()
+        .into_any()
+}
+
+fn value_fit_class(layout: FieldRowLayout, value_lines: u8) -> &'static str {
+    if value_lines > 1 {
+        "block h-[calc(var(--value-lines)*1lh)] line-clamp-(--value-lines)"
+    } else if layout == FieldRowLayout::Paragraph {
+        "block"
+    } else {
+        "block truncate"
+    }
+}
+
+fn rises_after_loading(loading: Signal<bool>) -> RwSignal<bool> {
+    let rising = RwSignal::new(false);
+    Effect::new(move |was_loading: Option<bool>| {
+        let is_loading = loading.get();
+        if was_loading == Some(true)
+            && !is_loading
+            && !crate::layout_motion::prefers_reduced_motion()
+        {
+            rising.set(true);
+        }
+        is_loading
+    });
+    rising
 }
 
 #[expect(
@@ -987,6 +1034,7 @@ pub fn FieldRow(
     #[prop(optional)] editor: Option<FieldEditor>,
     #[prop(optional, into)] actions: Signal<Vec<FieldAction>>,
     #[prop(optional)] layout: FieldRowLayout,
+    #[prop(default = 1)] value_lines: u8,
     children: Children,
 ) -> impl IntoView {
     let row: NodeRef<Div> = NodeRef::new();
@@ -999,6 +1047,7 @@ pub fn FieldRow(
     );
     let errors_revealed =
         context.map_or_else(|| Signal::stored(false), |context| context.errors_revealed);
+    let loading = context.map_or_else(|| Signal::stored(false), |context| context.loading);
     let has_editor = editor.is_some();
     let section_open = move || state.get().is_open();
     let showing_editor = Signal::derive(move || has_editor && section_open());
@@ -1095,12 +1144,28 @@ pub fn FieldRow(
             }
         })
     };
+    let rising = rises_after_loading(loading);
     let value_container: NodeRef<Div> = NodeRef::new();
     crate::value_change::mark_text_changes(
         value_container,
-        Signal::derive(move || state.get() != SectionState::Viewing),
+        Signal::derive(move || {
+            state.get() != SectionState::Viewing || loading.get() || rising.get()
+        }),
     );
     let label_view = field_label(label, &ids, help);
+    let reserved_lines_style = (value_lines > 1).then(|| format!("--value-lines: {value_lines}"));
+    let value_tooltip = OverflowTooltip::new();
+    let value_class = move || {
+        format!(
+            "{} {}",
+            if loading.get() { "hidden" } else { "" },
+            if rising.get() {
+                "motion-safe:animate-value-rise"
+            } else {
+                ""
+            },
+        )
+    };
 
     view! {
         <div node_ref=row class=row_class>
@@ -1111,7 +1176,6 @@ pub fn FieldRow(
                         if showing_editor.get() { "hidden" } else { layout.shown_class() }
                     }>
                         <div
-                            node_ref=value_container
                             class=move || {
                                 format!(
                                     "{} {}",
@@ -1119,10 +1183,36 @@ pub fn FieldRow(
                                     if read_only_while_editing() { "opacity-60" } else { "" },
                                 )
                             }
+                            on:mouseover=move |event: MouseEvent| value_tooltip.pointer_over(&event)
+                            on:mouseleave=move |_| value_tooltip.hide()
+                            on:focusin=move |event: FocusEvent| value_tooltip.focused(&event)
+                            on:focusout=while_mounted(move |_| value_tooltip.hide())
                         >
-                            {children()}
+                            <span
+                                aria-hidden="true"
+                                data-value-placeholder=""
+                                class:hidden=move || !loading.get()
+                            >
+                                {value_placeholder(value_lines)}
+                            </span>
+                            <div
+                                node_ref=value_container
+                                class=value_class
+                                on:animationend=move |_| rising.set(false)
+                            >
+                                <span
+                                    node_ref=value_tooltip.anchor
+                                    class=value_fit_class(layout, value_lines)
+                                    style=reserved_lines_style
+                                >
+                                    {children()}
+                                </span>
+                            </div>
+                            {value_tooltip.bubble_showing_its_text()}
                         </div>
-                        {move || field_actions_view(actions.get())}
+                        <div class="contents" class:invisible=move || loading.get()>
+                            {move || field_actions_view(actions.get())}
+                        </div>
                     </div>
                     {editor_view()}
                 </Provider>

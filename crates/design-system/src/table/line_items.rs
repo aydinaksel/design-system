@@ -24,7 +24,10 @@ use crate::waiting_spinner::WaitingSpinner;
 
 use super::cell_value::Align;
 use super::column::Column;
-use super::data_table::{DataTable, RowAttribute, RowReplacement, Search, ShownColumns};
+use super::data_table::{
+    DataTable, RowAttribute, RowReplacement, Search, ShownColumns, ACTION_BUTTON_GAP_WIDTH,
+    ACTION_BUTTON_WIDTH,
+};
 
 const ACTIONS_KEY: &str = "actions";
 const ISSUES_TINT_CLASS: &str =
@@ -400,9 +403,58 @@ fn focus_first_control(row: &web_sys::HtmlTableRowElement) {
         .ok()
         .flatten()
         .and_then(|element| element.dyn_into::<web_sys::HtmlElement>().ok());
-    if let Some(control) = first {
-        control.focus().unwrap_or_default();
+    let Some(control) = first else {
+        return;
+    };
+    let focusing = web_sys::FocusOptions::new();
+    focusing.set_prevent_scroll(true);
+    control.focus_with_options(&focusing).unwrap_or_default();
+    let scrolling = web_sys::ScrollIntoViewOptions::new();
+    scrolling.set_block(web_sys::ScrollLogicalPosition::Nearest);
+    scrolling.set_inline(web_sys::ScrollLogicalPosition::Nearest);
+    let cell = control.closest("td").ok().flatten();
+    cell.as_ref()
+        .unwrap_or(&control)
+        .scroll_into_view_with_scroll_into_view_options(&scrolling);
+}
+
+#[derive(Clone, Copy)]
+struct ActionSlots {
+    row_buttons: u16,
+    editing_buttons: u16,
+}
+
+impl ActionSlots {
+    fn reserved(self) -> u16 {
+        self.row_buttons.max(self.editing_buttons)
     }
+
+    fn half_slots_from_row(self, row_index: u16, editing_index: u16) -> i32 {
+        let reserved = i32::from(self.reserved());
+        let row_start_half_slots = reserved.saturating_sub(i32::from(self.row_buttons));
+        let row_half_slots =
+            row_start_half_slots.saturating_add(i32::from(row_index).saturating_mul(2));
+        let editing_half_slots = reserved
+            .saturating_sub(i32::from(self.editing_buttons))
+            .saturating_add(i32::from(editing_index))
+            .saturating_mul(2);
+        row_half_slots.saturating_sub(editing_half_slots)
+    }
+}
+
+fn arriving_from_the_row(half_slots: i32, button: AnyView) -> AnyView {
+    let style = format!(
+        "--split-offset: calc({half_slots} * ({ACTION_BUTTON_WIDTH} + {ACTION_BUTTON_GAP_WIDTH}) / 2)"
+    );
+    view! {
+        <span
+            class="flex duration-200 ease-out transition-[translate,opacity] motion-reduce:transition-none starting:translate-x-(--split-offset) starting:opacity-0"
+            style=style
+        >
+            {button}
+        </span>
+    }
+    .into_any()
 }
 
 struct LineEditor<Row: Send + Sync + 'static, Draft: Send + Sync + 'static> {
@@ -423,6 +475,7 @@ struct LineEditor<Row: Send + Sync + 'static, Draft: Send + Sync + 'static> {
     save_held: RwSignal<bool>,
     form: FormCells<Draft>,
     on_save: Callback<(Option<String>, Draft, LineSave<Draft>)>,
+    deletable: bool,
     frozen_first_column: bool,
     selectable: bool,
     open_line_blocks_form: Signal<bool>,
@@ -455,6 +508,7 @@ impl<Row: Send + Sync + 'static, Draft: Send + Sync + 'static> Clone for LineEdi
             ask_before_saving: self.ask_before_saving.clone(),
             question: self.question,
             asking: self.asking,
+            deletable: self.deletable,
             frozen_first_column: self.frozen_first_column,
             selectable: self.selectable,
         }
@@ -597,10 +651,11 @@ where
         let canceller = self.clone();
         let save_class = icon_button_class(ButtonTone::Ghost, ACTION_SIZE);
         let cancel_class = save_class.clone();
+        let slots = self.action_slots();
         let more_button = self.details.is_some().then(|| {
             let mover = self.clone();
             let more_class = save_class.clone();
-            view! {
+            let button = view! {
                 <Tooltip label=MORE_LABEL>
                     <button
                         type="button"
@@ -612,7 +667,8 @@ where
                         {icons::icon(icons::LucideGlyph::Ellipsis, icons::IconSize::Standard)}
                     </button>
                 </Tooltip>
-            }
+            };
+            arriving_from_the_row(slots.half_slots_from_row(1, 1), button.into_any())
         });
         let blocked = move || saving.get();
         let loading = WaitingSpinner::follow(self.waiting());
@@ -627,32 +683,47 @@ where
                 )
             }
         };
+        let save_button = view! {
+            <Tooltip label=SAVE_LABEL>
+                <button
+                    type="button"
+                    class=save_class
+                    aria-label=SAVE_LABEL
+                    aria-busy=move || busy().to_string()
+                    disabled=blocked
+                    on:click=move |_| saver.save()
+                >
+                    {save_icon}
+                </button>
+            </Tooltip>
+        };
+        let cancel_button = view! {
+            <Tooltip label=CANCEL_LABEL>
+                <button
+                    type="button"
+                    class=cancel_class
+                    aria-label=CANCEL_LABEL
+                    on:mousedown=|event: MouseEvent| event.prevent_default()
+                    on:click=move |_| canceller.cancel()
+                >
+                    {icons::icon(icons::LucideGlyph::X, icons::IconSize::Standard)}
+                </button>
+            </Tooltip>
+        };
+        let last_editing_index = slots.editing_buttons.saturating_sub(1);
+        let cancel_replaces = if self.deletable {
+            slots.row_buttons.saturating_sub(1)
+        } else {
+            0
+        };
         view! {
             <div class="flex gap-0.5 justify-end items-center h-8">
-                <Tooltip label=SAVE_LABEL>
-                    <button
-                        type="button"
-                        class=save_class
-                        aria-label=SAVE_LABEL
-                        aria-busy=move || busy().to_string()
-                        disabled=blocked
-                        on:click=move |_| saver.save()
-                    >
-                        {save_icon}
-                    </button>
-                </Tooltip>
+                {arriving_from_the_row(slots.half_slots_from_row(0, 0), save_button.into_any())}
                 {more_button}
-                <Tooltip label=CANCEL_LABEL>
-                    <button
-                        type="button"
-                        class=cancel_class
-                        aria-label=CANCEL_LABEL
-                        on:mousedown=|event: MouseEvent| event.prevent_default()
-                        on:click=move |_| canceller.cancel()
-                    >
-                        {icons::icon(icons::LucideGlyph::X, icons::IconSize::Standard)}
-                    </button>
-                </Tooltip>
+                {arriving_from_the_row(
+                    slots.half_slots_from_row(cancel_replaces, last_editing_index),
+                    cancel_button.into_any(),
+                )}
             </div>
         }
         .into_any()
@@ -990,13 +1061,14 @@ where
         }
     }
 
-    fn action_button_count(&self, has_delete: bool) -> u16 {
+    fn action_slots(&self) -> ActionSlots {
         let more = u16::from(self.details.is_some());
-        let row_buttons = 1_u16
-            .saturating_add(more)
-            .saturating_add(u16::from(has_delete));
-        let editing_buttons = 2_u16.saturating_add(more);
-        row_buttons.max(editing_buttons)
+        ActionSlots {
+            row_buttons: 1_u16
+                .saturating_add(more)
+                .saturating_add(u16::from(self.deletable)),
+            editing_buttons: 2_u16.saturating_add(more),
+        }
     }
 
     fn actions_column(
@@ -1010,7 +1082,7 @@ where
         let editor = self.clone();
         let editing = self.editing;
         let has_details = self.details.is_some();
-        let buttons = self.action_button_count(on_delete.is_some());
+        let buttons = self.action_slots().reserved();
         Column::actions(move |row: &Row| {
             if !editable.get_untracked() {
                 return ().into_any();
@@ -1033,7 +1105,7 @@ where
             let on_edit = start_in(EditPlace::Row);
             let on_more = has_details.then(|| start_in(EditPlace::Dialog));
             let Some(on_delete) = on_delete else {
-                return view! { <RowActions on_edit=on_edit edit_label="Edit Line" on_more=on_more /> }
+                return view! { <RowActions on_edit=on_edit edit_label="Edit Line" on_more=on_more centered=true /> }
                     .into_any();
             };
             let on_delete = Callback::new(move |()| {
@@ -1050,6 +1122,7 @@ where
                     on_delete=on_delete
                     delete_label="Delete Line"
                     delete_question=DELETE_QUESTION
+                    centered=true
                 />
             }
             .into_any()
@@ -1143,6 +1216,7 @@ where
         save_held: RwSignal::new(false),
         form,
         on_save,
+        deletable: on_delete.is_some(),
         frozen_first_column: sticky_first_column,
         selectable,
         open_line_blocks_form,
@@ -1427,4 +1501,41 @@ fn visible_issues<Draft: Send + Sync + 'static>(
             })
             .collect()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ActionSlots;
+
+    const LONE_EDIT: ActionSlots = ActionSlots {
+        row_buttons: 1,
+        editing_buttons: 2,
+    };
+    const EDIT_AND_MORE: ActionSlots = ActionSlots {
+        row_buttons: 2,
+        editing_buttons: 3,
+    };
+    const EDIT_AND_DELETE: ActionSlots = ActionSlots {
+        row_buttons: 2,
+        editing_buttons: 2,
+    };
+
+    #[test]
+    fn save_and_cancel_split_from_a_lone_centred_pencil() {
+        assert_eq!(LONE_EDIT.half_slots_from_row(0, 0), 1);
+        assert_eq!(LONE_EDIT.half_slots_from_row(0, 1), -1);
+    }
+
+    #[test]
+    fn more_slides_half_a_slot_while_cancel_crosses_it() {
+        assert_eq!(EDIT_AND_MORE.half_slots_from_row(0, 0), 1);
+        assert_eq!(EDIT_AND_MORE.half_slots_from_row(1, 1), 1);
+        assert_eq!(EDIT_AND_MORE.half_slots_from_row(0, 2), -3);
+    }
+
+    #[test]
+    fn buttons_that_fill_the_row_stay_in_place() {
+        assert_eq!(EDIT_AND_DELETE.half_slots_from_row(0, 0), 0);
+        assert_eq!(EDIT_AND_DELETE.half_slots_from_row(1, 1), 0);
+    }
 }

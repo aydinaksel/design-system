@@ -8,7 +8,7 @@ use crate::page_session::PageSession;
 
 const SHIFT_MODIFIER: i64 = 8;
 const NO_MODIFIERS: i64 = 0;
-const CENTRE_SCRIPT: &str = "(selector) => { const element = document.querySelector(selector); if (!element) return null; element.scrollIntoView({block: 'center', inline: 'center'}); const box = element.getBoundingClientRect(); return {x: box.left + box.width / 2, y: box.top + box.height / 2}; }";
+const CENTRE_SCRIPT: &str = "(selector) => { const element = document.querySelector(selector); if (!element) return null; element.scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'}); const box = element.getBoundingClientRect(); return {x: box.left + box.width / 2, y: box.top + box.height / 2}; }";
 const SELECT_ALL_SCRIPT: &str = "(selector) => { const element = document.querySelector(selector); if (!element) return false; element.focus(); if (typeof element.select === 'function') element.select(); return true; }";
 
 #[derive(Clone, Copy, Debug)]

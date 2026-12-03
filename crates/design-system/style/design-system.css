@@ -296,12 +296,35 @@ dialog[open]::backdrop {
 
 @layer components {
   .table-frame {
+    --table-edge-width: 2rem;
     timeline-scope: --table-inline-scroll;
+  }
+
+  .table-frame:has([data-row-action-buttons="2"]) {
+    --row-action-buttons: 2;
+  }
+
+  .table-frame:has([data-row-action-buttons="3"]) {
+    --row-action-buttons: 3;
+  }
+
+  .table-frame:has([data-row-action-buttons="4"]) {
+    --row-action-buttons: 4;
   }
 
   .table-scroller {
     display: grid;
     scroll-timeline: --table-inline-scroll inline;
+    scroll-padding-block-start: var(--spacing-table-header);
+    scroll-padding-inline:
+      calc(var(--sticky-column-width, 0px) + var(--table-edge-width))
+      calc(var(--sticky-actions-width, 0px) + var(--table-edge-width));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .table-scroller {
+      scroll-behavior: smooth;
+    }
   }
 
   .table-edges {
@@ -318,7 +341,7 @@ dialog[open]::backdrop {
     content: "";
     position: absolute;
     inset-block: 0;
-    width: 2rem;
+    width: var(--table-edge-width);
     opacity: 0;
   }
 
@@ -458,6 +481,42 @@ dialog[open]::backdrop {
   [data-sticky-actions] tfoot tr > :last-child {
     background-color: var(--color-gray-50);
     box-shadow: inset 0 1px 0 0 var(--color-edge);
+  }
+
+  [data-sticky-first-column]:not([data-selectable-rows]) tr > :first-child:not([colspan])::after,
+  [data-sticky-first-column][data-selectable-rows] tr > :nth-child(2):not([colspan])::after,
+  [data-sticky-actions] tr > :last-child:not([colspan])::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    width: 1px;
+    background-color: var(--color-divider);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  [data-sticky-first-column] tr > :is(:first-child, :nth-child(2))::after {
+    inset-inline-end: 0;
+  }
+
+  [data-sticky-actions] tr > :last-child::after {
+    inset-inline-start: 0;
+  }
+
+  @supports (animation-timeline: scroll()) and (timeline-scope: --table-inline-scroll) {
+    [data-sticky-first-column]:not([data-selectable-rows]) tr > :first-child:not([colspan])::after,
+    [data-sticky-first-column][data-selectable-rows] tr > :nth-child(2):not([colspan])::after,
+    [data-sticky-actions] tr > :last-child:not([colspan])::after {
+      animation: frozen-edge-shown linear both;
+      animation-timeline: --table-inline-scroll;
+    }
+  }
+
+  @keyframes frozen-edge-shown {
+    from,
+    to {
+      opacity: 1;
+    }
   }
 }
 

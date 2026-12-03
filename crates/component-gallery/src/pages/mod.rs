@@ -1,6 +1,7 @@
 pub mod actions;
 pub mod activity;
 pub mod articles;
+pub mod behaviour_checks;
 pub mod business_charts;
 pub mod charts;
 pub mod client_side_table;

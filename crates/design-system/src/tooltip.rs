@@ -182,6 +182,7 @@ fn bubble_view(
 
 fn overflows(element: &web_sys::Element) -> bool {
     element.scroll_width() > element.client_width()
+        || element.scroll_height() > element.client_height()
 }
 
 #[derive(Clone, Copy)]
@@ -232,6 +233,21 @@ impl OverflowTooltip {
 
     pub(crate) fn hide(self) {
         self.control.hide();
+    }
+
+    pub(crate) fn bubble_showing_its_text(self) -> AnyView {
+        let anchor = self.anchor;
+        let text = Signal::derive(move || {
+            anchor
+                .get_untracked()
+                .and_then(|element| element.text_content())
+                .unwrap_or_default()
+        });
+        self.control.bubble(
+            text,
+            move || anchor.get_untracked().map(Into::into),
+            TooltipPosition::default(),
+        )
     }
 
     pub(crate) fn bubble(self, text: &str) -> AnyView {
