@@ -158,6 +158,11 @@ catalogue! {
         "/field-sections", Desktop,
         "Measures the Identity section, clicks its Edit button, and expects the same size and position with Save and Cancel where Edit was."
     },
+    SaveSlidesOutFromBehindCancel {
+        "Save slides out from behind Cancel when a section opens",
+        "/field-sections", Desktop,
+        "Clicks Edit Identity and reads the animations the browser starts: Save must start to the right, behind Cancel, and slide left as it fades in, and Cancel must fade in where Edit was."
+    },
     ViewTabsAreLinksToTheirViews {
         "View tabs are links to their views",
         "/tables", Desktop,

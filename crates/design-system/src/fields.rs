@@ -559,6 +559,15 @@ fn discard_dialog(
     .into_any()
 }
 
+fn fading_in(button: AnyView) -> AnyView {
+    view! {
+        <span class="flex transition-opacity duration-200 ease-out motion-reduce:transition-none starting:opacity-0">
+            {button}
+        </span>
+    }
+    .into_any()
+}
+
 fn section_controls(
     session: EditSession,
     entry: ActiveEditor,
@@ -568,42 +577,51 @@ fn section_controls(
     let saving = move || session.state.get() == SectionState::Saving;
     let editing_buttons = move || {
         view! {
-            <button
-                type="submit"
-                form=form_id.clone()
-                class=button_class(ButtonTone::Primary, ButtonSize::Dense)
-                aria-disabled=move || saving().to_string()
-            >
-                "Save"
-            </button>
-            <button
-                type="button"
-                class=button_class(ButtonTone::Subtle, ButtonSize::Dense)
-                aria-disabled=move || saving().to_string()
-                on:click=move |_| {
-                    if !saving() {
-                        session.discard();
-                    }
+            <span class="flex duration-200 ease-out transition-[translate,opacity] motion-reduce:transition-none starting:translate-x-[calc(100%+0.5rem)] starting:opacity-0">
+                <button
+                    type="submit"
+                    form=form_id.clone()
+                    class=button_class(ButtonTone::Primary, ButtonSize::Dense)
+                    aria-disabled=move || saving().to_string()
+                >
+                    "Save"
+                </button>
+            </span>
+            {fading_in(
+                view! {
+                    <button
+                        type="button"
+                        class=button_class(ButtonTone::Subtle, ButtonSize::Dense)
+                        aria-disabled=move || saving().to_string()
+                        on:click=move |_| {
+                            if !saving() {
+                                session.discard();
+                            }
+                        }
+                    >
+                        "Cancel"
+                    </button>
                 }
-            >
-                "Cancel"
-            </button>
+                    .into_any(),
+            )}
         }
         .into_any()
     };
     let edit_button = move || {
-        view! {
-            <button
-                node_ref=session.edit_button
-                type="button"
-                class=button_class(ButtonTone::Subtle, ButtonSize::Dense)
-                aria-label=label.clone()
-                on:click=move |_| session.start(entry)
-            >
-                "Edit"
-            </button>
-        }
-        .into_any()
+        fading_in(
+            view! {
+                <button
+                    node_ref=session.edit_button
+                    type="button"
+                    class=button_class(ButtonTone::Subtle, ButtonSize::Dense)
+                    aria-label=label.clone()
+                    on:click=move |_| session.start(entry)
+                >
+                    "Edit"
+                </button>
+            }
+            .into_any(),
+        )
     };
     (move || {
         if session.state.get().is_open() {

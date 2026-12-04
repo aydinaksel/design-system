@@ -46,6 +46,7 @@ const TITLE_TOP_SCRIPT: &str =
     "Math.round(document.querySelector('main h1').getBoundingClientRect().top)";
 const TABLE_FRAME_WHILE_LOADING_SCRIPT: &str = "(link => new Promise(resolve => { const frame = () => document.querySelector('main .table-frame'); const box = element => { const bounds = element.getBoundingClientRect(); return [Math.round(bounds.left), Math.round(bounds.top), Math.round(bounds.width), Math.round(bounds.height)]; }; const loaded = () => [...document.querySelectorAll('main tbody tr')].some(row => !row.closest('[aria-busy=true]')); document.querySelector(`nav a[href=\"${link}\"]`).click(); const started = performance.now(); let first = null; const look = () => { if (!first && frame() && !loaded()) first = box(frame()); if (first && loaded()) { setTimeout(() => resolve([first, box(frame())]), 400); return; } if (performance.now() - started < 8000) setTimeout(look, 10); else resolve([first || [], []]); }; look(); }))";
 const IDENTITY_SECTION_BOX_SCRIPT: &str = "(() => { const identity =[...document.querySelectorAll('main section')].find(candidate => candidate.querySelector('h2, h3')?.textContent.trim() === 'Identity'); const bounds = identity.getBoundingClientRect(); const shown = name => [...identity.querySelectorAll('button')].filter(button => button.textContent.trim() === name && button.getBoundingClientRect().height > 0).map(button => button.textContent.trim()); return [Math.round(bounds.top), Math.round(bounds.height), [...shown('Edit'), ...shown('Save'), ...shown('Cancel')]]; })()";
+const HEADER_BUTTON_ARRIVALS_SCRIPT: &str = "(async () => { document.querySelector('button[aria-label=\"Edit Identity\"]').click(); const named = name => [...document.querySelectorAll('main section button')].find(button => button.textContent.trim() === name); for (let attempt = 0; attempt < 100 && !(named('Save') && named('Cancel')); attempt++) { await new Promise(resolve => setTimeout(resolve, 10)); } const transition = (name, property) => named(name)?.parentElement.getAnimations().find(animation => animation.transitionProperty === property); const firstLeft = named('Save').getBoundingClientRect().left; const fades = [!!transition('Save', 'opacity'), !!transition('Cancel', 'opacity')]; await new Promise(resolve => setTimeout(resolve, 400)); return [firstLeft, named('Save').getBoundingClientRect().left, ...fades]; })()";
 const ISSUES_CLEAR_OF_SHADOWS_SCRIPT: &str = "(() => { const edges = document.querySelector('main .table-edges'); const issues = document.querySelector('main tbody [role=alert]'); const frame = edges.getBoundingClientRect(); const box = issues.getBoundingClientRect(); const style = getComputedStyle(issues); const before = getComputedStyle(edges, '::before'); const after = getComputedStyle(edges, '::after'); return [getComputedStyle(edges).visibility, box.left + parseFloat(style.paddingLeft), frame.left + parseFloat(before.left) + parseFloat(before.width), box.right - parseFloat(style.paddingRight), frame.right - parseFloat(after.right) - parseFloat(after.width)]; })()";
 const EDITED_QUANTITY: &str = "124.8";
 const BATCH_NUMBER: &str = "B-2041";
@@ -879,6 +880,22 @@ fn editing_a_section_keeps_its_size(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
+fn save_slides_out_from_behind_cancel(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let (first_left, settled_left, save_fades, cancel_fades): (f64, f64, bool, bool) =
+            value(&session, HEADER_BUTTON_ARRIVALS_SCRIPT).await?;
+        ensure(
+            first_left > settled_left + POSITION_TOLERANCE_PIXELS && save_fades,
+            || {
+                format!(
+                    "Save did not slide in from the right while fading in (it appeared at {first_left:.0}px and settled at {settled_left:.0}px)"
+                )
+            },
+        )?;
+        ensure(cancel_fades, || "Cancel did not fade in".to_owned())
+    })
+}
+
 fn filling_table_ends_at_the_window_bottom(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         let measured: (f64, f64, f64) = value(
@@ -1513,6 +1530,7 @@ fn script_for(key: CheckKey) -> fn(Arc<PageSession>) -> RunningCheck {
             client_table_keeps_its_place_while_loading
         }
         CheckKey::EditingASectionKeepsItsSize => editing_a_section_keeps_its_size,
+        CheckKey::SaveSlidesOutFromBehindCancel => save_slides_out_from_behind_cancel,
         CheckKey::ViewTabsAreLinksToTheirViews => view_tabs_are_links_to_their_views,
         CheckKey::TextareaGrowsUpToItsMaximum => textarea_grows_up_to_its_maximum,
         CheckKey::DisclosureOpensAndCloses => disclosure_opens_and_closes,
