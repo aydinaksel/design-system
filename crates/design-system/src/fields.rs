@@ -1,7 +1,9 @@
 use std::fmt::Display;
 
 use leptos::context::Provider;
-use leptos::ev::{BeforeUnloadEvent, FocusEvent, KeyboardEvent, MouseEvent, SubmitEvent};
+use leptos::ev::{
+    AnimationEvent, BeforeUnloadEvent, FocusEvent, KeyboardEvent, MouseEvent, SubmitEvent,
+};
 use leptos::html::{Button, Div, Section};
 use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast;
@@ -565,55 +567,50 @@ fn discard_dialog(
     .into_any()
 }
 
-fn edit_button(session: EditSession, entry: ActiveEditor, label: String) -> AnyView {
+fn section_controls(
+    session: EditSession,
+    entry: ActiveEditor,
+    label: String,
+    form_id: String,
+) -> AnyView {
+    let open = move || session.state.get().is_open();
+    let saving = move || session.state.get() == SectionState::Saving;
     view! {
+        <span class="text-xs text-gray-500" class:hidden=move || !open()>
+            {move || unsaved_summary(session.changed_count())}
+        </span>
+        <button
+            type="submit"
+            form=form_id
+            class=button_class(ButtonTone::Primary, ButtonSize::Dense)
+            class:hidden=move || !open()
+            aria-disabled=move || saving().to_string()
+        >
+            "Save"
+        </button>
+        <button
+            type="button"
+            class=button_class(ButtonTone::Subtle, ButtonSize::Dense)
+            class:hidden=move || !open()
+            aria-disabled=move || saving().to_string()
+            on:click=move |_| {
+                if !saving() {
+                    session.discard();
+                }
+            }
+        >
+            "Cancel"
+        </button>
         <button
             node_ref=session.edit_button
             type="button"
             class=button_class(ButtonTone::Subtle, ButtonSize::Dense)
-            disabled=move || session.state.get().is_open()
+            class:hidden=open
             aria-label=label
             on:click=move |_| session.start(entry)
         >
             "Edit"
         </button>
-    }
-    .into_any()
-}
-
-fn editing_footer(session: EditSession) -> AnyView {
-    let saving = move || session.state.get() == SectionState::Saving;
-    let class = move || {
-        format!(
-            "flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-b-[calc(var(--radius-xl)-1px)] border-t border-edge bg-gray-50 px-4 py-2 {}",
-            if session.state.get().is_open() { "" } else { "hidden" },
-        )
-    };
-    view! {
-        <div class=class>
-            <p class="text-sm text-gray-500">{move || unsaved_summary(session.changed_count())}</p>
-            <div class="flex gap-2">
-                <button
-                    type="button"
-                    class=button_class(ButtonTone::Secondary, ButtonSize::Compact)
-                    aria-disabled=move || saving().to_string()
-                    on:click=move |_| {
-                        if !saving() {
-                            session.discard();
-                        }
-                    }
-                >
-                    "Cancel"
-                </button>
-                <button
-                    type="submit"
-                    class=button_class(ButtonTone::Primary, ButtonSize::Compact)
-                    aria-disabled=move || saving().to_string()
-                >
-                    "Save"
-                </button>
-            </div>
-        </div>
     }
     .into_any()
 }
@@ -636,7 +633,11 @@ fn status_view(state: RwSignal<SectionState>, announcement: String) -> impl Into
 
 #[expect(
     clippy::too_many_lines,
-    reason = "one widget: the header, the rows, the footer and the saving overlay share the edit state"
+    reason = "one widget: the header, the rows and the saving overlay share the edit state"
+)]
+#[expect(
+    clippy::must_use_candidate,
+    reason = "the component macro drops attributes on the function it emits"
 )]
 #[component]
 pub fn FieldSection(
@@ -648,6 +649,7 @@ pub fn FieldSection(
     children: Children,
 ) -> impl IntoView {
     let section_number = ElementKey::next();
+    let form_id = format!("field-section-{section_number}-form");
     let heading_id = title
         .as_ref()
         .map(|_| format!("field-section-{section_number}-heading"));
@@ -723,9 +725,8 @@ pub fn FieldSection(
         let label = title
             .as_ref()
             .map_or_else(|| "Edit".to_owned(), |title| format!("Edit {title}"));
-        edit_button(session, entry, label)
+        section_controls(session, entry, label, form_id.clone())
     });
-    let footer = session.map(editing_footer);
     let dialog = session
         .map(|session| discard_dialog(session, title.clone(), pending_navigation, after_discard));
 
@@ -772,7 +773,7 @@ pub fn FieldSection(
             on:keydown=on_keydown
         >
             {heading}
-            <form class=card_class novalidate on:submit=on_submit>
+            <form id=form_id class=card_class novalidate on:submit=on_submit>
                 <div class="relative">
                     <dl
                         aria-busy=move || saving().to_string()
@@ -803,7 +804,6 @@ pub fn FieldSection(
                         {status_view(state, announcement)}
                     </div>
                 </div>
-                {footer}
             </form>
             {move || {
                 error
@@ -979,6 +979,7 @@ impl FieldRowLayout {
     }
 }
 
+const ARRIVAL_ANIMATION_NAME: &str = "value-text";
 const PLACEHOLDER_LINE_WIDTHS: [&str; 4] = ["w-32", "w-40", "w-36", "w-24"];
 
 fn value_placeholder(value_lines: u8) -> AnyView {
@@ -1151,17 +1152,7 @@ pub fn FieldRow(
     let label_view = field_label(label, &ids, help);
     let reserved_lines_style = (value_lines > 1).then(|| format!("--value-lines: {value_lines}"));
     let value_tooltip = OverflowTooltip::new();
-    let value_class = move || {
-        format!(
-            "{} {}",
-            if loading.get() { "hidden" } else { "" },
-            if rising.get() {
-                "motion-safe:animate-value-rise"
-            } else {
-                ""
-            },
-        )
-    };
+    let value_class = move || if loading.get() { "hidden" } else { "" };
 
     view! {
         <div node_ref=row class=row_class>
@@ -1194,7 +1185,12 @@ pub fn FieldRow(
                             <div
                                 node_ref=value_container
                                 class=value_class
-                                on:animationend=move |_| rising.set(false)
+                                data-value-changed=move || rising.get().then_some("")
+                                on:animationend=move |event: AnimationEvent| {
+                                    if event.animation_name() == ARRIVAL_ANIMATION_NAME {
+                                        rising.set(false);
+                                    }
+                                }
                             >
                                 <span
                                     node_ref=value_tooltip.anchor

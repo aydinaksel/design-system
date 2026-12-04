@@ -220,8 +220,9 @@ fn click_asks_for_row_selection(event: &leptos::ev::MouseEvent) -> bool {
 }
 
 const SWAPPED_IN_CLASS: &str =
-    "transition-opacity duration-[120ms] starting:opacity-0 motion-reduce:transition-none";
+    "transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none";
 const EXPECTED_ROWS_WITHOUT_A_PAGE_SIZE: usize = 8;
+const ROWS_THAT_FILL_A_WINDOW: usize = 40;
 const SHIMMER_CELL_WIDTHS: [&str; 4] = ["w-3/5", "w-2/5", "w-1/2", "w-1/3"];
 const CELL_PADDING_WIDTH: &str = "2rem";
 pub(super) const ACTION_BUTTON_WIDTH: &str = "2rem";
@@ -391,6 +392,28 @@ fn expected_rows(server: Option<ServerRows>) -> usize {
     })
 }
 
+fn beside_the_sidebar(sidebar: Option<AnyView>, body: AnyView, fill_height: bool) -> AnyView {
+    let (row_class, column_class) = if fill_height {
+        (
+            "flex items-start gap-6 sm:min-h-0 sm:flex-1 sm:items-stretch",
+            "min-w-0 flex-1 sm:flex sm:min-h-0 sm:flex-col",
+        )
+    } else {
+        ("flex items-start gap-6", "min-w-0 flex-1")
+    };
+    view! { <div class=row_class>{sidebar} <div class=column_class>{body}</div></div> }.into_any()
+}
+
+fn pager_row(summary: AnyView, steps: Option<AnyView>) -> AnyView {
+    view! {
+        <div class="flex gap-4 justify-between items-center mt-4 min-h-8">
+            <div class="flex gap-4 items-center">{summary}</div>
+            {steps}
+        </div>
+    }
+    .into_any()
+}
+
 fn sized_by_its_rows(body: AnyView, fill_height: bool) -> AnyView {
     if fill_height {
         return body;
@@ -525,7 +548,6 @@ where
                 state
                 empty_message
                 row_key
-                sidebar
                 total_rows
                 loading
                 trailing_rows
@@ -540,7 +562,11 @@ where
         set_pending: pending_setter_outside_server_rendering(set_refreshing),
         children: TypedChildren::to_children(contents),
     });
-    let body = sized_by_its_rows(body.into_any(), fill_height);
+    let body = beside_the_sidebar(
+        sidebar,
+        sized_by_its_rows(body.into_any(), fill_height),
+        fill_height,
+    );
     view! { <div class=fill_height.then_some(FILL_COLUMN_CLASS)>{toolbar_row} {body}</div> }
         .into_any()
 }
@@ -1111,8 +1137,14 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         let row_count = row_count.map(
             |summary| view! { <span class="text-sm tabular-nums text-gray-500">{summary}</span> },
         );
-        view! { <div class="flex gap-4 items-center mt-4">{row_count} {selection_summary}</div> }
-            .into_any()
+        pager_row(
+            view! {
+                {row_count}
+                {selection_summary}
+            }
+            .into_any(),
+            None,
+        )
     }
 
     fn server_pager(&self, query: UrlTableQuery, total_rows: Signal<Option<u64>>) -> AnyView {
@@ -1135,19 +1167,20 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         };
         let previous_page = move || query.update(TableQuery::return_to_previous_page);
         let next_page = move || query.update(TableQuery::advance_to_next_page);
-        view! {
-            <div class="flex gap-4 justify-between items-center mt-4">
-                <div class="flex gap-4 items-center">
-                    <span class="text-sm tabular-nums text-gray-500">{range}</span>
-                    {self.selection_summary(true)}
-                </div>
-                <div class="flex gap-2 items-center">
-                    {page_step_button(PageStep::Previous, on_first_page, previous_page)}
-                    {page_step_button(PageStep::Next, on_last_page, next_page)}
-                </div>
+        let steps = view! {
+            <div class="flex gap-2 items-center">
+                {page_step_button(PageStep::Previous, on_first_page, previous_page)}
+                {page_step_button(PageStep::Next, on_last_page, next_page)}
             </div>
-        }
-        .into_any()
+        };
+        pager_row(
+            view! {
+                <span class="text-sm tabular-nums text-gray-500">{range}</span>
+                {self.selection_summary(true)}
+            }
+            .into_any(),
+            Some(steps.into_any()),
+        )
     }
 
     fn pager(&self, total_rows: Signal<Option<u64>>) -> AnyView {
@@ -1434,6 +1467,10 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         }
     }
 
+    fn shows_pager(&self) -> bool {
+        self.server_query.is_some() || !self.hides_row_count || self.selection.is_some()
+    }
+
     fn shimmer_body(&self) -> AnyView {
         let selection_header = self
             .selection
@@ -1444,9 +1481,15 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
             .into_iter()
             .map(|(index, column)| self.plain_header_cell(index, column))
             .collect_view();
-        let rows = (0..self.expected_rows)
-            .map(|_| self.shimmer_row())
-            .collect_view();
+        let shimmer_rows = if self.fill_height {
+            self.expected_rows.max(ROWS_THAT_FILL_A_WINDOW)
+        } else {
+            self.expected_rows
+        };
+        let rows = (0..shimmer_rows).map(|_| self.shimmer_row()).collect_view();
+        let pager = self
+            .shows_pager()
+            .then(|| pager_row(shimmer_bar("w-32"), None));
         view! {
             <div class=self.frame_class() style=self.frame_style() aria-busy="true">
                 <div
@@ -1464,6 +1507,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                     </table>
                 </div>
             </div>
+            {pager}
         }
         .into_any()
     }
@@ -1544,7 +1588,6 @@ fn TableContents<Row>(
     state: TableState<Row>,
     empty_message: Signal<String>,
     row_key: Option<RowAttribute<Row>>,
-    sidebar: Option<AnyView>,
     total_rows: Signal<Option<u64>>,
     loading: TableLoading,
     layout: Layout<Row>,
@@ -1597,29 +1640,14 @@ where
         (None, Layout::Table) => state.table_body(row_key, loading, trailing_rows),
     };
     let fills = state.fill_height;
-    let (outer_class, row_class, column_class) = if fills {
-        (
-            FILL_COLUMN_CLASS,
-            "flex items-start gap-6 sm:min-h-0 sm:flex-1 sm:items-stretch",
-            "min-w-0 flex-1 sm:flex sm:min-h-0 sm:flex-col",
-        )
-    } else {
-        ("", "flex items-start gap-6", "min-w-0 flex-1")
-    };
     let placeholder_shown = body_state.clone();
     let placeholder_class =
         move || swapped_in_class(placeholder_shown.get() != BodyState::Rows, fills);
     let body_class = move || swapped_in_class(body_state.get() == BodyState::Rows, fills);
     view! {
-        <div class=outer_class>
-            <div class=row_class>
-                {sidebar} <div class=column_class>
-                    <div class=placeholder_class>{placeholder}</div>
-                    <div class=body_class>{body}</div>
-                    {pager}
-                </div>
-            </div>
-        </div>
+        <div class=placeholder_class>{placeholder}</div>
+        <div class=body_class>{body}</div>
+        {pager}
     }
     .into_any()
 }

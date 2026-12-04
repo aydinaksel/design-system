@@ -143,6 +143,21 @@ catalogue! {
         "/tables", Desktop,
         "Measures the title on Tables, which has an actions menu, then follows the sidebar to three pages without one. Every title must start at the same height."
     },
+    ListTableKeepsItsPlaceWhileLoading {
+        "A list page's table keeps its place and size while it first loads",
+        "/menus", Desktop,
+        "Follows the Tables link and measures the table's frame as soon as it shows, while its rows are still shimmer, then again once they arrive. Its position and size must not change, filter rail included."
+    },
+    ClientTableKeepsItsPlaceWhileLoading {
+        "A client table keeps its place and size while it first loads",
+        "/menus", Desktop,
+        "Follows the Client-Side Table link and measures the table's frame as soon as it shows, then again once its rows arrive. A table that fills the window must fill it from the start."
+    },
+    EditingASectionKeepsItsSize {
+        "Editing a field section keeps its size",
+        "/field-sections", Desktop,
+        "Measures the Identity section, clicks its Edit button, and expects the same size and position with Save and Cancel where Edit was."
+    },
     ViewTabsAreLinksToTheirViews {
         "View tabs are links to their views",
         "/tables", Desktop,

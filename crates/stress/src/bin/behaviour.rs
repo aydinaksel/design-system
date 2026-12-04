@@ -44,6 +44,8 @@ const TITLED_PAGES: [(&str, &str); 3] = [
 ];
 const TITLE_TOP_SCRIPT: &str =
     "Math.round(document.querySelector('main h1').getBoundingClientRect().top)";
+const TABLE_FRAME_WHILE_LOADING_SCRIPT: &str = "(link => new Promise(resolve => { const frame = () => document.querySelector('main .table-frame'); const box = element => { const bounds = element.getBoundingClientRect(); return [Math.round(bounds.left), Math.round(bounds.top), Math.round(bounds.width), Math.round(bounds.height)]; }; const loaded = () => [...document.querySelectorAll('main tbody tr')].some(row => !row.closest('[aria-busy=true]')); document.querySelector(`nav a[href=\"${link}\"]`).click(); const started = performance.now(); let first = null; const look = () => { if (!first && frame() && !loaded()) first = box(frame()); if (first && loaded()) { setTimeout(() => resolve([first, box(frame())]), 400); return; } if (performance.now() - started < 8000) setTimeout(look, 10); else resolve([first || [], []]); }; look(); }))";
+const IDENTITY_SECTION_BOX_SCRIPT: &str = "(() => { const section = document.querySelector('button[aria-label=\"Edit Identity\"]').closest('section'); const bounds = section.getBoundingClientRect(); const save = [...section.querySelectorAll('button')].find(button => button.textContent.trim() === 'Save'); return [Math.round(bounds.top), Math.round(bounds.height), !!save && save.getBoundingClientRect().height > 0]; })()";
 const ISSUES_CLEAR_OF_SHADOWS_SCRIPT: &str = "(() => { const edges = document.querySelector('main .table-edges'); const issues = document.querySelector('main tbody [role=alert]'); const frame = edges.getBoundingClientRect(); const box = issues.getBoundingClientRect(); const style = getComputedStyle(issues); const before = getComputedStyle(edges, '::before'); const after = getComputedStyle(edges, '::after'); return [getComputedStyle(edges).visibility, box.left + parseFloat(style.paddingLeft), frame.left + parseFloat(before.left) + parseFloat(before.width), box.right - parseFloat(style.paddingRight), frame.right - parseFloat(after.right) - parseFloat(after.width)]; })()";
 const EDITED_QUANTITY: &str = "124.8";
 const BATCH_NUMBER: &str = "B-2041";
@@ -821,6 +823,59 @@ fn page_titles_line_up(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
+async fn table_frame_stays_put(session: &PageSession, link: &str) -> CheckOutcome {
+    let arguments = serde_json::to_string(link).map_err(|error| error.to_string())?;
+    let (loading, loaded): (Vec<f64>, Vec<f64>) = value(
+        session,
+        &format!("{TABLE_FRAME_WHILE_LOADING_SCRIPT}({arguments})"),
+    )
+    .await?;
+    ensure(!loading.is_empty(), || {
+        "the table never showed while its rows were loading".to_owned()
+    })?;
+    ensure(
+        loading.len() == loaded.len()
+            && loading
+                .iter()
+                .zip(&loaded)
+                .all(|(before, after)| (before - after).abs() <= POSITION_TOLERANCE_PIXELS),
+        || {
+            format!(
+                "the table moved from {loading:?} while loading to {loaded:?} once loaded (left, top, width, height)"
+            )
+        },
+    )
+}
+
+fn list_table_keeps_its_place_while_loading(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move { table_frame_stays_put(&session, "/tables").await })
+}
+
+fn client_table_keeps_its_place_while_loading(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move { table_frame_stays_put(&session, "/client-side-table").await })
+}
+
+fn editing_a_section_keeps_its_size(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let (top, height, _): (f64, f64, bool) =
+            value(&session, IDENTITY_SECTION_BOX_SCRIPT).await?;
+        click(&session, "button[aria-label='Edit Identity']").await?;
+        wait_until(
+            &session,
+            "!!document.querySelector('main section input')",
+            "the Identity section to open for editing",
+        )
+        .await?;
+        let (editing_top, editing_height, save_shown): (f64, f64, bool) =
+            value(&session, IDENTITY_SECTION_BOX_SCRIPT).await?;
+        ensure(save_shown, || {
+            "Save did not show in the section's header".to_owned()
+        })?;
+        ensure_close(editing_top, top, "the editing section's top")?;
+        ensure_close(editing_height, height, "the editing section's height")
+    })
+}
+
 fn filling_table_ends_at_the_window_bottom(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         let measured: (f64, f64, f64) = value(
@@ -1450,6 +1505,11 @@ fn script_for(key: CheckKey) -> fn(Arc<PageSession>) -> RunningCheck {
         CheckKey::TableHeightFollowsItsRows => table_height_follows_its_rows,
         CheckKey::ScrollShadowsFollowTheScroll => scroll_shadows_follow_the_scroll,
         CheckKey::PageTitlesLineUp => page_titles_line_up,
+        CheckKey::ListTableKeepsItsPlaceWhileLoading => list_table_keeps_its_place_while_loading,
+        CheckKey::ClientTableKeepsItsPlaceWhileLoading => {
+            client_table_keeps_its_place_while_loading
+        }
+        CheckKey::EditingASectionKeepsItsSize => editing_a_section_keeps_its_size,
         CheckKey::ViewTabsAreLinksToTheirViews => view_tabs_are_links_to_their_views,
         CheckKey::TextareaGrowsUpToItsMaximum => textarea_grows_up_to_its_maximum,
         CheckKey::DisclosureOpensAndCloses => disclosure_opens_and_closes,

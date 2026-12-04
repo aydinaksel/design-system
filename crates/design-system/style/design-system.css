@@ -222,7 +222,7 @@ dialog[open]::backdrop {
 
 ::view-transition-old(page),
 ::view-transition-new(page) {
-  animation-duration: 120ms;
+  animation-duration: 200ms;
 }
 
 [data-arriving-page] {
@@ -239,7 +239,7 @@ dialog[open]::backdrop {
 
 @media (prefers-reduced-motion: no-preference) {
   [data-page-state="arrived"] > :not([data-waiting-spinner]) {
-    animation: page-arrive 120ms ease-out;
+    animation: page-arrive 200ms ease-out;
   }
 }
 

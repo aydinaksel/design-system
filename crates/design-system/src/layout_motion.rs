@@ -89,8 +89,8 @@ mod height_watch {
 
     use super::{commit_styles_before_transition, prefers_reduced_motion, set_style};
 
-    const HEIGHT_TRANSITION: &str = "height 220ms cubic-bezier(0.2, 0, 0, 1)";
-    const HEIGHT_TRANSITION_MILLISECONDS: u64 = 240;
+    const HEIGHT_TRANSITION: &str = "height 300ms cubic-bezier(0.2, 0, 0, 1)";
+    const HEIGHT_TRANSITION_MILLISECONDS: u64 = 320;
     const UNCHANGED_PIXELS: f64 = 0.5;
 
     #[derive(Clone, Copy)]
