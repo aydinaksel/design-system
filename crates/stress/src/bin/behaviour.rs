@@ -45,7 +45,7 @@ const TITLED_PAGES: [(&str, &str); 3] = [
 const TITLE_TOP_SCRIPT: &str =
     "Math.round(document.querySelector('main h1').getBoundingClientRect().top)";
 const TABLE_FRAME_WHILE_LOADING_SCRIPT: &str = "(link => new Promise(resolve => { const frame = () => document.querySelector('main .table-frame'); const box = element => { const bounds = element.getBoundingClientRect(); return [Math.round(bounds.left), Math.round(bounds.top), Math.round(bounds.width), Math.round(bounds.height)]; }; const loaded = () => [...document.querySelectorAll('main tbody tr')].some(row => !row.closest('[aria-busy=true]')); document.querySelector(`nav a[href=\"${link}\"]`).click(); const started = performance.now(); let first = null; const look = () => { if (!first && frame() && !loaded()) first = box(frame()); if (first && loaded()) { setTimeout(() => resolve([first, box(frame())]), 400); return; } if (performance.now() - started < 8000) setTimeout(look, 10); else resolve([first || [], []]); }; look(); }))";
-const IDENTITY_SECTION_BOX_SCRIPT: &str = "(() => { const section = document.querySelector('button[aria-label=\"Edit Identity\"]').closest('section'); const bounds = section.getBoundingClientRect(); const save = [...section.querySelectorAll('button')].find(button => button.textContent.trim() === 'Save'); return [Math.round(bounds.top), Math.round(bounds.height), !!save && save.getBoundingClientRect().height > 0]; })()";
+const IDENTITY_SECTION_BOX_SCRIPT: &str = "(() => { const identity =[...document.querySelectorAll('main section')].find(candidate => candidate.querySelector('h2, h3')?.textContent.trim() === 'Identity'); const bounds = identity.getBoundingClientRect(); const shown = name => [...identity.querySelectorAll('button')].filter(button => button.textContent.trim() === name && button.getBoundingClientRect().height > 0).map(button => button.textContent.trim()); return [Math.round(bounds.top), Math.round(bounds.height), [...shown('Edit'), ...shown('Save'), ...shown('Cancel')]]; })()";
 const ISSUES_CLEAR_OF_SHADOWS_SCRIPT: &str = "(() => { const edges = document.querySelector('main .table-edges'); const issues = document.querySelector('main tbody [role=alert]'); const frame = edges.getBoundingClientRect(); const box = issues.getBoundingClientRect(); const style = getComputedStyle(issues); const before = getComputedStyle(edges, '::before'); const after = getComputedStyle(edges, '::after'); return [getComputedStyle(edges).visibility, box.left + parseFloat(style.paddingLeft), frame.left + parseFloat(before.left) + parseFloat(before.width), box.right - parseFloat(style.paddingRight), frame.right - parseFloat(after.right) - parseFloat(after.width)]; })()";
 const EDITED_QUANTITY: &str = "124.8";
 const BATCH_NUMBER: &str = "B-2041";
@@ -857,8 +857,11 @@ fn client_table_keeps_its_place_while_loading(session: Arc<PageSession>) -> Runn
 
 fn editing_a_section_keeps_its_size(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
-        let (top, height, _): (f64, f64, bool) =
+        let (top, height, viewing_buttons): (f64, f64, Vec<String>) =
             value(&session, IDENTITY_SECTION_BOX_SCRIPT).await?;
+        ensure(viewing_buttons == ["Edit"], || {
+            format!("before editing, the header showed {viewing_buttons:?}")
+        })?;
         click(&session, "button[aria-label='Edit Identity']").await?;
         wait_until(
             &session,
@@ -866,10 +869,10 @@ fn editing_a_section_keeps_its_size(session: Arc<PageSession>) -> RunningCheck {
             "the Identity section to open for editing",
         )
         .await?;
-        let (editing_top, editing_height, save_shown): (f64, f64, bool) =
+        let (editing_top, editing_height, editing_buttons): (f64, f64, Vec<String>) =
             value(&session, IDENTITY_SECTION_BOX_SCRIPT).await?;
-        ensure(save_shown, || {
-            "Save did not show in the section's header".to_owned()
+        ensure(editing_buttons == ["Save", "Cancel"], || {
+            format!("while editing, the header showed {editing_buttons:?}")
         })?;
         ensure_close(editing_top, top, "the editing section's top")?;
         ensure_close(editing_height, height, "the editing section's height")

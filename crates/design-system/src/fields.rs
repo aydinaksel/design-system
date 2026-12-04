@@ -240,14 +240,6 @@ fn saved_announcement(title: Option<&str>) -> String {
     )
 }
 
-fn unsaved_summary(count: usize) -> String {
-    match count {
-        0 => "No Changes".to_owned(),
-        1 => "1 Unsaved Change".to_owned(),
-        _ => format!("{count} Unsaved Changes"),
-    }
-}
-
 fn discard_warning(count: usize, title: Option<&str>) -> String {
     let changes = if count == 1 {
         "unsaved change".to_owned()
@@ -573,45 +565,53 @@ fn section_controls(
     label: String,
     form_id: String,
 ) -> AnyView {
-    let open = move || session.state.get().is_open();
     let saving = move || session.state.get() == SectionState::Saving;
-    view! {
-        <span class="text-xs text-gray-500" class:hidden=move || !open()>
-            {move || unsaved_summary(session.changed_count())}
-        </span>
-        <button
-            type="submit"
-            form=form_id
-            class=button_class(ButtonTone::Primary, ButtonSize::Dense)
-            class:hidden=move || !open()
-            aria-disabled=move || saving().to_string()
-        >
-            "Save"
-        </button>
-        <button
-            type="button"
-            class=button_class(ButtonTone::Subtle, ButtonSize::Dense)
-            class:hidden=move || !open()
-            aria-disabled=move || saving().to_string()
-            on:click=move |_| {
-                if !saving() {
-                    session.discard();
+    let editing_buttons = move || {
+        view! {
+            <button
+                type="submit"
+                form=form_id.clone()
+                class=button_class(ButtonTone::Primary, ButtonSize::Dense)
+                aria-disabled=move || saving().to_string()
+            >
+                "Save"
+            </button>
+            <button
+                type="button"
+                class=button_class(ButtonTone::Subtle, ButtonSize::Dense)
+                aria-disabled=move || saving().to_string()
+                on:click=move |_| {
+                    if !saving() {
+                        session.discard();
+                    }
                 }
-            }
-        >
-            "Cancel"
-        </button>
-        <button
-            node_ref=session.edit_button
-            type="button"
-            class=button_class(ButtonTone::Subtle, ButtonSize::Dense)
-            class:hidden=open
-            aria-label=label
-            on:click=move |_| session.start(entry)
-        >
-            "Edit"
-        </button>
-    }
+            >
+                "Cancel"
+            </button>
+        }
+        .into_any()
+    };
+    let edit_button = move || {
+        view! {
+            <button
+                node_ref=session.edit_button
+                type="button"
+                class=button_class(ButtonTone::Subtle, ButtonSize::Dense)
+                aria-label=label.clone()
+                on:click=move |_| session.start(entry)
+            >
+                "Edit"
+            </button>
+        }
+        .into_any()
+    };
+    (move || {
+        if session.state.get().is_open() {
+            editing_buttons()
+        } else {
+            edit_button()
+        }
+    })
     .into_any()
 }
 
@@ -1229,13 +1229,6 @@ mod tests {
     #[test]
     fn announces_a_save_without_a_title() {
         assert_eq!(saved_announcement(None), "Changes saved.");
-    }
-
-    #[test]
-    fn counts_unsaved_changes() {
-        assert_eq!(unsaved_summary(0), "No Changes");
-        assert_eq!(unsaved_summary(1), "1 Unsaved Change");
-        assert_eq!(unsaved_summary(3), "3 Unsaved Changes");
     }
 
     #[test]
