@@ -163,6 +163,16 @@ catalogue! {
         "/field-sections", Desktop,
         "Clicks Edit Identity and reads the animations the browser starts: Save must start to the right, behind Cancel, and slide left as it fades in, and Cancel must fade in where Edit was."
     },
+    SavedValuesTintAndRise {
+        "Saved values tint and rise like any changed value",
+        "/field-sections", Desktop,
+        "Edits Item Name in the Identity section and saves. Once the save lands, the new value must tint and rise, with no background flash on its row."
+    },
+    EnterSavesASection {
+        "Enter in a text field saves its section",
+        "/field-sections", Desktop,
+        "Edits Item Name in the Identity section and presses Enter. The section must save and close, showing the new name and its Edit button again."
+    },
     ViewTabsAreLinksToTheirViews {
         "View tabs are links to their views",
         "/tables", Desktop,

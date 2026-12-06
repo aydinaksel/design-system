@@ -137,6 +137,19 @@ pub(crate) fn pressed_on_a_select(event: &KeyboardEvent) -> bool {
         })
 }
 
+pub(crate) fn pressed_in_a_single_line_field(event: &KeyboardEvent) -> bool {
+    event
+        .target()
+        .and_then(|target| target.dyn_into::<Element>().ok())
+        .is_some_and(|element| {
+            element.tag_name().eq_ignore_ascii_case("input")
+                && !matches!(
+                    element.get_attribute("type").as_deref(),
+                    Some("checkbox" | "radio" | "button" | "submit" | "reset" | "file")
+                )
+        })
+}
+
 pub(crate) fn submit_without_reloading(event: &SubmitEvent, save: impl FnOnce()) {
     event.prevent_default();
     save();

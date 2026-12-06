@@ -47,6 +47,8 @@ const TITLE_TOP_SCRIPT: &str =
 const TABLE_FRAME_WHILE_LOADING_SCRIPT: &str = "(link => new Promise(resolve => { const frame = () => document.querySelector('main .table-frame'); const box = element => { const bounds = element.getBoundingClientRect(); return [Math.round(bounds.left), Math.round(bounds.top), Math.round(bounds.width), Math.round(bounds.height)]; }; const loaded = () => [...document.querySelectorAll('main tbody tr')].some(row => !row.closest('[aria-busy=true]')); document.querySelector(`nav a[href=\"${link}\"]`).click(); const started = performance.now(); let first = null; const look = () => { if (!first && frame() && !loaded()) first = box(frame()); if (first && loaded()) { setTimeout(() => resolve([first, box(frame())]), 400); return; } if (performance.now() - started < 8000) setTimeout(look, 10); else resolve([first || [], []]); }; look(); }))";
 const IDENTITY_SECTION_BOX_SCRIPT: &str = "(() => { const identity =[...document.querySelectorAll('main section')].find(candidate => candidate.querySelector('h2, h3')?.textContent.trim() === 'Identity'); const bounds = identity.getBoundingClientRect(); const shown = name => [...identity.querySelectorAll('button')].filter(button => button.textContent.trim() === name && button.getBoundingClientRect().height > 0).map(button => button.textContent.trim()); return [Math.round(bounds.top), Math.round(bounds.height), [...shown('Edit'), ...shown('Save'), ...shown('Cancel')]]; })()";
 const HEADER_BUTTON_ARRIVALS_SCRIPT: &str = "(async () => { document.querySelector('button[aria-label=\"Edit Identity\"]').click(); const named = name => [...document.querySelectorAll('main section button')].find(button => button.textContent.trim() === name); for (let attempt = 0; attempt < 100 && !(named('Save') && named('Cancel')); attempt++) { await new Promise(resolve => setTimeout(resolve, 10)); } const transition = (name, property) => named(name)?.parentElement.getAnimations().find(animation => animation.transitionProperty === property); const firstLeft = named('Save').getBoundingClientRect().left; const fades = [!!transition('Save', 'opacity'), !!transition('Cancel', 'opacity')]; await new Promise(resolve => setTimeout(resolve, 400)); return [firstLeft, named('Save').getBoundingClientRect().left, ...fades]; })()";
+const SAVED_VALUE_ANIMATIONS_SCRIPT: &str = "[...document.querySelectorAll('main section [data-value-changed]')].flatMap(value => value.getAnimations().map(animation => animation.animationName))";
+const SAVED_ITEM_NAME: &str = "Travertine Versailles Set";
 const ISSUES_CLEAR_OF_SHADOWS_SCRIPT: &str = "(() => { const edges = document.querySelector('main .table-edges'); const issues = document.querySelector('main tbody [role=alert]'); const frame = edges.getBoundingClientRect(); const box = issues.getBoundingClientRect(); const style = getComputedStyle(issues); const before = getComputedStyle(edges, '::before'); const after = getComputedStyle(edges, '::after'); return [getComputedStyle(edges).visibility, box.left + parseFloat(style.paddingLeft), frame.left + parseFloat(before.left) + parseFloat(before.width), box.right - parseFloat(style.paddingRight), frame.right - parseFloat(after.right) - parseFloat(after.width)]; })()";
 const EDITED_QUANTITY: &str = "124.8";
 const BATCH_NUMBER: &str = "B-2041";
@@ -896,6 +898,60 @@ fn save_slides_out_from_behind_cancel(session: Arc<PageSession>) -> RunningCheck
     })
 }
 
+fn saved_values_tint_and_rise(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        click(&session, "button[aria-label='Edit Identity']").await?;
+        let marked: bool = value(
+            &session,
+            "(() => { const row = [...document.querySelectorAll('main dl > div')].find(candidate => candidate.querySelector('dt')?.textContent.includes('Item Name')); const input = row?.querySelector('input'); input?.setAttribute('data-check-field', ''); return !!input; })()",
+        )
+        .await?;
+        ensure(marked, || "Item Name has no input while editing".to_owned())?;
+        replace_text(&session, "[data-check-field]", SAVED_ITEM_NAME).await?;
+        click_button_named(&session, "Save").await?;
+        wait_until(
+            &session,
+            "!!document.querySelector('main section [data-value-changed]')",
+            "the saved value to tint and rise",
+        )
+        .await?;
+        let animations: Vec<String> = value(&session, SAVED_VALUE_ANIMATIONS_SCRIPT).await?;
+        ensure(
+            animations.iter().any(|name| name == "value-text")
+                && animations.iter().any(|name| name == "value-rise"),
+            || format!("the saved value ran {animations:?}, not the tint and rise"),
+        )?;
+        let flashing: bool = value(
+            &session,
+            "document.getAnimations().some(animation => animation.animationName === 'field-saved')",
+        )
+        .await?;
+        ensure(!flashing, || {
+            "a saved row still flashed its background".to_owned()
+        })
+    })
+}
+
+fn enter_saves_a_section(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        click(&session, "button[aria-label='Edit Identity']").await?;
+        let marked: bool = value(
+            &session,
+            "(() => { const row = [...document.querySelectorAll('main dl > div')].find(candidate => candidate.querySelector('dt')?.textContent.includes('Item Name')); const input = row?.querySelector('input'); input?.setAttribute('data-check-field', ''); return !!input; })()",
+        )
+        .await?;
+        ensure(marked, || "Item Name has no input while editing".to_owned())?;
+        replace_text(&session, "[data-check-field]", SAVED_ITEM_NAME).await?;
+        press_named(&session, "Enter").await?;
+        wait_until(
+            &session,
+            &format!("!!document.querySelector('button[aria-label=\"Edit Identity\"]') && !document.querySelector('main section input') && document.querySelector('main').textContent.includes({SAVED_ITEM_NAME:?})"),
+            "Enter to save and close the section",
+        )
+        .await
+    })
+}
+
 fn filling_table_ends_at_the_window_bottom(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         let measured: (f64, f64, f64) = value(
@@ -1531,6 +1587,8 @@ fn script_for(key: CheckKey) -> fn(Arc<PageSession>) -> RunningCheck {
         }
         CheckKey::EditingASectionKeepsItsSize => editing_a_section_keeps_its_size,
         CheckKey::SaveSlidesOutFromBehindCancel => save_slides_out_from_behind_cancel,
+        CheckKey::SavedValuesTintAndRise => saved_values_tint_and_rise,
+        CheckKey::EnterSavesASection => enter_saves_a_section,
         CheckKey::ViewTabsAreLinksToTheirViews => view_tabs_are_links_to_their_views,
         CheckKey::TextareaGrowsUpToItsMaximum => textarea_grows_up_to_its_maximum,
         CheckKey::DisclosureOpensAndCloses => disclosure_opens_and_closes,

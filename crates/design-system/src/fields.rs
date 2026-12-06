@@ -19,9 +19,9 @@ use crate::button::{button_class, icon_button_class, ButtonSize, ButtonTone};
 use crate::confirm_dialog::ConfirmDialog;
 use crate::controls::FieldElementIds;
 use crate::editing::{
-    focus_first, focus_is_within_or_lost, pressed_on_a_select, submit_without_reloading, timer,
-    FieldSave, PendingSave, SaveOutcome, ATTENTION_MILLISECONDS, FIRST_CONTROL_SELECTOR,
-    FIRST_INVALID_CONTROL_SELECTOR, SAVED_HIGHLIGHT_MILLISECONDS,
+    focus_first, focus_is_within_or_lost, pressed_in_a_single_line_field, pressed_on_a_select,
+    submit_without_reloading, timer, FieldSave, PendingSave, SaveOutcome, ATTENTION_MILLISECONDS,
+    FIRST_CONTROL_SELECTOR, FIRST_INVALID_CONTROL_SELECTOR, SAVED_HIGHLIGHT_MILLISECONDS,
 };
 use crate::element_key::ElementKey;
 use crate::field_actions::{field_actions_view, FieldAction};
@@ -473,7 +473,7 @@ impl EditSession {
             return;
         }
         match event.key().as_str() {
-            "Enter" if pressed_on_a_select(event) => {
+            "Enter" if pressed_on_a_select(event) || pressed_in_a_single_line_field(event) => {
                 event.prevent_default();
                 self.save();
             }
@@ -568,21 +568,20 @@ fn fading_in(button: AnyView) -> AnyView {
     .into_any()
 }
 
-fn section_controls(
-    session: EditSession,
-    entry: ActiveEditor,
-    label: String,
-    form_id: String,
-) -> AnyView {
+fn section_controls(session: EditSession, entry: ActiveEditor, label: String) -> AnyView {
     let saving = move || session.state.get() == SectionState::Saving;
     let editing_buttons = move || {
         view! {
             <span class="flex duration-200 ease-out transition-[translate,opacity] motion-reduce:transition-none starting:translate-x-[calc(100%+0.5rem)] starting:opacity-0">
                 <button
-                    type="submit"
-                    form=form_id.clone()
+                    type="button"
                     class=button_class(ButtonTone::Primary, ButtonSize::Dense)
                     aria-disabled=move || saving().to_string()
+                    on:click=move |_| {
+                        if !saving() {
+                            session.save();
+                        }
+                    }
                 >
                     "Save"
                 </button>
@@ -667,7 +666,6 @@ pub fn FieldSection(
     children: Children,
 ) -> impl IntoView {
     let section_number = ElementKey::next();
-    let form_id = format!("field-section-{section_number}-form");
     let heading_id = title
         .as_ref()
         .map(|_| format!("field-section-{section_number}-heading"));
@@ -743,7 +741,7 @@ pub fn FieldSection(
         let label = title
             .as_ref()
             .map_or_else(|| "Edit".to_owned(), |title| format!("Edit {title}"));
-        section_controls(session, entry, label, form_id.clone())
+        section_controls(session, entry, label)
     });
     let dialog = session
         .map(|session| discard_dialog(session, title.clone(), pending_navigation, after_discard));
@@ -791,7 +789,7 @@ pub fn FieldSection(
             on:keydown=on_keydown
         >
             {heading}
-            <form id=form_id class=card_class novalidate on:submit=on_submit>
+            <form class=card_class novalidate on:submit=on_submit>
                 <div class="relative">
                     <dl
                         aria-busy=move || saving().to_string()
@@ -1110,16 +1108,18 @@ pub fn FieldRow(
             changed_when_saved.set(changed.get_untracked());
         }
     });
-    let highlighted = move || state.get() == SectionState::Saved && changed_when_saved.get();
+    let rising = rises_after_loading(loading);
+    Effect::new(move |_| {
+        if state.get() == SectionState::Saved
+            && changed_when_saved.get_untracked()
+            && !crate::layout_motion::prefers_reduced_motion()
+        {
+            rising.set(true);
+        }
+    });
     let unsaved = Signal::derive(move || showing_editor.get() && changed.get());
     let row_class = move || {
-        let highlight = if unsaved.get() {
-            "bg-amber-50"
-        } else if highlighted() {
-            "motion-safe:animate-field-saved"
-        } else {
-            ""
-        };
+        let highlight = if unsaved.get() { "bg-amber-50" } else { "" };
         let bottom_corners = if section_open() {
             ""
         } else {
@@ -1159,7 +1159,6 @@ pub fn FieldRow(
             }
         })
     };
-    let rising = rises_after_loading(loading);
     let value_container: NodeRef<Div> = NodeRef::new();
     crate::value_change::mark_text_changes(
         value_container,

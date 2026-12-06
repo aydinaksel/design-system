@@ -36,19 +36,9 @@
   --color-heat-5: var(--color-blue-700);
 
   --animate-fade-in: fade-in 180ms ease-out;
-  --animate-field-saved: field-saved 1600ms ease-out;
   --animate-value-rise: value-rise 180ms ease-out;
   --animate-value-text: value-text 1600ms ease-out;
   --animate-shimmer: shimmer 1.6s linear infinite;
-
-  @keyframes field-saved {
-    from {
-      background-color: var(--color-accent-50);
-    }
-    to {
-      background-color: transparent;
-    }
-  }
 
   @keyframes value-rise {
     from {
