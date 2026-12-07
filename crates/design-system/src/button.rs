@@ -44,6 +44,7 @@ pub enum ButtonSize {
     Standard,
     Compact,
     Dense,
+    Field,
 }
 
 impl ButtonSize {
@@ -58,12 +59,15 @@ impl ButtonSize {
             ButtonSize::Dense => {
                 "gap-1 px-2.5 py-1 text-xs [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:opacity-70"
             }
+            ButtonSize::Field => {
+                "h-(--control-height,2.25rem) gap-1.5 px-3 text-sm [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:opacity-70"
+            }
         }
     }
 
     const fn busy_slot_class(self) -> &'static str {
         match self {
-            ButtonSize::Standard | ButtonSize::Compact => "grid grid-cols-[0fr] -me-1.5 opacity-0 transition-[grid-template-columns,margin,opacity] duration-200 ease-out motion-reduce:transition-none data-busy:grid-cols-[1fr] data-busy:me-0 data-busy:opacity-100",
+            ButtonSize::Standard | ButtonSize::Compact | ButtonSize::Field => "grid grid-cols-[0fr] -me-1.5 opacity-0 transition-[grid-template-columns,margin,opacity] duration-200 ease-out motion-reduce:transition-none data-busy:grid-cols-[1fr] data-busy:me-0 data-busy:opacity-100",
             ButtonSize::Dense => "grid grid-cols-[0fr] -me-1 opacity-0 transition-[grid-template-columns,margin,opacity] duration-200 ease-out motion-reduce:transition-none data-busy:grid-cols-[1fr] data-busy:me-0 data-busy:opacity-100",
         }
     }
@@ -73,6 +77,9 @@ impl ButtonSize {
             ButtonSize::Standard => "size-9 shrink-0 text-sm [&_svg]:size-4 [&_svg]:shrink-0",
             ButtonSize::Compact => "size-8 shrink-0 text-sm [&_svg]:size-4 [&_svg]:shrink-0",
             ButtonSize::Dense => "size-[1.625rem] shrink-0 text-xs [&_svg]:size-4 [&_svg]:shrink-0",
+            ButtonSize::Field => {
+                "size-(--control-height,2.25rem) shrink-0 text-sm [&_svg]:size-4 [&_svg]:shrink-0"
+            }
         }
     }
 }

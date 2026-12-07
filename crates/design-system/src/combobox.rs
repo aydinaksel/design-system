@@ -698,7 +698,7 @@ pub fn Combobox(
                                         type="button"
                                         class=icon_button_class(
                                             ButtonTone::Ghost,
-                                            ButtonSize::Compact,
+                                            ButtonSize::Field,
                                         )
                                         aria-label=clear_label
                                         on:click=move |_| clear_selection()

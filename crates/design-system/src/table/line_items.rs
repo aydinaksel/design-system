@@ -1019,7 +1019,7 @@ where
         view! {
             <tr
                 node_ref=row
-                class="bg-accent-50/40 [--control-padding-block:0.3125rem]"
+                class="bg-accent-50/40 [--control-padding-block:0.3125rem] [--control-height:2rem]"
                 data-line-editor=""
                 on:keydown=on_keydown
             >

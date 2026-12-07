@@ -60,7 +60,7 @@ pub fn DatePicker(
     let trigger_class = Signal::derive(move || {
         let base = format!(
             "{} min-w-40",
-            button_class(ButtonTone::Secondary, ButtonSize::Standard)
+            button_class(ButtonTone::Secondary, ButtonSize::Field)
         );
         if invalid.get() {
             format!("{base} border-red-400")
@@ -85,7 +85,7 @@ pub fn DatePicker(
                     class=move || {
                         format!(
                             "{} {}",
-                            icon_button_class(ButtonTone::Ghost, ButtonSize::Standard),
+                            icon_button_class(ButtonTone::Ghost, ButtonSize::Field),
                             if selected_date.get().is_some() { "" } else { "invisible" },
                         )
                     }

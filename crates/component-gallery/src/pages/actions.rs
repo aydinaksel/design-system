@@ -16,10 +16,11 @@ const BUTTON_TONES: [(ButtonTone, &str); 6] = [
 
 const BUSY_DEMONSTRATION_MILLISECONDS: u64 = 1500;
 
-const BUTTON_SIZES: [(ButtonSize, &str); 3] = [
+const BUTTON_SIZES: [(ButtonSize, &str); 4] = [
     (ButtonSize::Standard, "Standard"),
     (ButtonSize::Compact, "Compact"),
     (ButtonSize::Dense, "Dense"),
+    (ButtonSize::Field, "Field"),
 ];
 
 pub(crate) fn buttons() -> AnyView {
