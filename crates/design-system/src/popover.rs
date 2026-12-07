@@ -244,6 +244,7 @@ pub fn PopoverTrigger(
             type="button"
             class=class
             style=state.map(|state| state.popover.trigger_style())
+            data-popover-anchor=state.map(|state| state.popover.anchor_key())
             aria-haspopup="dialog"
             aria-expanded=move || open().to_string()
             aria-controls=move || state.filter(|_| open()).map(PopoverState::panel_id)

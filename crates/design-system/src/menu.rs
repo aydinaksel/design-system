@@ -573,6 +573,7 @@ pub(crate) fn menu(
                 type="button"
                 node_ref=state.trigger
                 style=state.popover.trigger_style()
+                data-popover-anchor=state.popover.anchor_key()
                 aria-haspopup="menu"
                 aria-label=accessible_label
                 on:mouseenter=move |_| trigger_tooltip.show_after_delay()

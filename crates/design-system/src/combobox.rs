@@ -654,6 +654,7 @@ pub fn Combobox(
                     type="text"
                     node_ref=input
                     style=panel.trigger_style()
+                    data-popover-anchor=panel.anchor_key()
                     id=field_control_id()
                     aria-describedby=field_description_id()
                     aria-label=label

@@ -1,10 +1,14 @@
 use leptos::html::Div;
 use leptos::prelude::*;
+use leptos::web_sys::HtmlDivElement;
 
 use crate::element_key::ElementKey;
 
 const OPEN_SELECTOR: &str = ":popover-open";
-pub(crate) const PANEL_MOTION_CLASS: &str = "opacity-0 open:opacity-100 starting:open:opacity-0 -translate-y-1 open:translate-y-0 starting:open:-translate-y-1 transition-[opacity,translate,display,overlay] transition-discrete duration-150 ease-out motion-reduce:transition-none";
+const ANCHOR_ATTRIBUTE: &str = "data-popover-anchor";
+const FOLDED_ATTRIBUTE: &str = "data-folded";
+const OPENS_ABOVE_ATTRIBUTE: &str = "data-opens-above";
+pub(crate) const PANEL_MOTION_CLASS: &str = "origin-top data-opens-above:origin-bottom [--fold-angle:-25deg] data-opens-above:[--fold-angle:25deg] opacity-0 [transform:perspective(600px)_rotateX(var(--fold-angle))] open:opacity-100 open:[transform:perspective(600px)_rotateX(0deg)] open:data-folded:opacity-0 open:data-folded:[transform:perspective(600px)_rotateX(var(--fold-angle))] open:data-folded:transition-none transition-[opacity,transform,display,overlay] transition-discrete duration-[120ms] ease-in open:duration-300 open:ease-out motion-reduce:transition-none";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PanelAlignment {
@@ -64,6 +68,10 @@ impl NativePopover {
         format!("--popover-anchor-{}", self.key)
     }
 
+    pub(crate) fn anchor_key(self) -> String {
+        self.key.to_string()
+    }
+
     pub(crate) fn trigger_style(self) -> String {
         format!("anchor-name: {}", self.anchor_name())
     }
@@ -83,11 +91,33 @@ impl NativePopover {
             };
             let showing = panel.matches(OPEN_SELECTOR).unwrap_or(false);
             if open && !showing {
-                panel.show_popover().unwrap_or_default();
+                self.unfold(&panel);
             } else if !open && showing {
                 panel.hide_popover().unwrap_or_default();
             }
         });
+    }
+
+    fn opens_above_its_trigger(self, panel: &HtmlDivElement) -> bool {
+        let trigger = document()
+            .query_selector(&format!("[{ANCHOR_ATTRIBUTE}=\"{}\"]", self.key))
+            .ok()
+            .flatten();
+        trigger.is_some_and(|trigger| {
+            panel.get_bounding_client_rect().top() < trigger.get_bounding_client_rect().top()
+        })
+    }
+
+    fn unfold(self, panel: &HtmlDivElement) {
+        panel
+            .set_attribute(FOLDED_ATTRIBUTE, "")
+            .unwrap_or_default();
+        panel.show_popover().unwrap_or_default();
+        panel
+            .toggle_attribute_with_force(OPENS_ABOVE_ATTRIBUTE, self.opens_above_its_trigger(panel))
+            .unwrap_or_default();
+        panel.offset_width();
+        panel.remove_attribute(FOLDED_ATTRIBUTE).unwrap_or_default();
     }
 
     pub(crate) fn closed_by_the_browser(self) -> bool {

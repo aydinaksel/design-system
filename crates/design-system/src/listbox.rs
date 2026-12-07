@@ -207,6 +207,7 @@ pub fn Listbox(
                 type="button"
                 node_ref=trigger
                 style=panel.trigger_style()
+                data-popover-anchor=panel.anchor_key()
                 id=field_control_id()
                 aria-label=label
                 aria-describedby=field_description_id()
