@@ -6,7 +6,10 @@ use design_system::table::{
     RowEditing, RowEditingSetup, RowSelection, ServerTable, TableQuery,
 };
 use design_system::ContentPage;
-use design_system::{ConfirmationQuestion, Input, InputKind, Listbox, ListboxOption};
+use design_system::{
+    Combobox, ComboboxDisplay, ComboboxOption, ConfirmationQuestion, DatePicker, Input, InputKind,
+    Listbox, ListboxOption,
+};
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -14,12 +17,19 @@ use super::ROWS_PER_PAGE;
 use crate::fake_data::Stone;
 
 const FINISH_KEY: &str = "finish";
+const WAREHOUSE_KEY: &str = "warehouse";
+const ARRIVAL_KEY: &str = "arrival";
 const ON_HAND_KEY: &str = "on_hand";
 const FINISH_CHOICES: [&str; 4] = ["Polished", "Honed", "Tumbled", "Brushed"];
+const WAREHOUSE_CHOICES: [&str; 3] = ["Paramount, CA", "Houston, TX", "Savannah, GA"];
+const ARRIVAL_FORMAT: &str = "%Y-%m-%d";
+const ARRIVAL_EDITING_WIDTH_CHARACTERS: u16 = 23;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct StoneEdit {
     finish: String,
+    warehouse: String,
+    arrival: String,
     on_hand: String,
 }
 
@@ -27,6 +37,8 @@ impl StoneEdit {
     fn of(stone: &Stone) -> Self {
         Self {
             finish: stone.finish.clone(),
+            warehouse: stone.warehouse.clone(),
+            arrival: stone.arrival.clone(),
             on_hand: stone.on_hand.to_string(),
         }
     }
@@ -45,6 +57,20 @@ impl StoneEdit {
             issues.push(LineIssue {
                 field: FINISH_KEY,
                 message: "Choose a finish.".to_owned(),
+                fixes: Vec::new(),
+            });
+        }
+        if !WAREHOUSE_CHOICES.contains(&self.warehouse.as_str()) {
+            issues.push(LineIssue {
+                field: WAREHOUSE_KEY,
+                message: "Choose a warehouse.".to_owned(),
+                fixes: Vec::new(),
+            });
+        }
+        if chrono::NaiveDate::parse_from_str(&self.arrival, ARRIVAL_FORMAT).is_err() {
+            issues.push(LineIssue {
+                field: ARRIVAL_KEY,
+                message: "Choose an arrival date.".to_owned(),
                 fixes: Vec::new(),
             });
         }
@@ -83,6 +109,8 @@ mod saved_edits {
             return;
         };
         stone.finish.clone_from(&edit.finish);
+        stone.warehouse.clone_from(&edit.warehouse);
+        stone.arrival.clone_from(&edit.arrival);
         stone.on_hand = edit.on_hand().unwrap_or(stone.on_hand);
     }
 }
@@ -136,10 +164,25 @@ fn finish_options() -> Vec<ListboxOption> {
         .collect()
 }
 
+fn warehouse_options() -> Vec<ComboboxOption> {
+    WAREHOUSE_CHOICES
+        .iter()
+        .map(|warehouse| ComboboxOption::new(*warehouse, *warehouse))
+        .collect()
+}
+
 fn edit_cells(form: &LineForm<StoneEdit>) -> Vec<LineCell> {
     let finish = form.bind(
         |edit| edit.finish.clone(),
         |edit, chosen| edit.finish = chosen,
+    );
+    let warehouse = form.bind(
+        |edit| edit.warehouse.clone(),
+        |edit, chosen| edit.warehouse = chosen,
+    );
+    let arrival = form.bind(
+        |edit| edit.arrival.clone(),
+        |edit, chosen| edit.arrival = chosen,
     );
     let on_hand = form.bind(
         |edit| edit.on_hand.clone(),
@@ -148,6 +191,23 @@ fn edit_cells(form: &LineForm<StoneEdit>) -> Vec<LineCell> {
     vec![
         form.cell(FINISH_KEY, move || {
             view! { <Listbox options=finish_options() selected=finish /> }
+        }),
+        form.cell(WAREHOUSE_KEY, move || {
+            let warehouse_label = RwSignal::new(warehouse.get_untracked());
+            view! {
+                <Combobox
+                    selected_value=warehouse
+                    selected_label=warehouse_label
+                    source=warehouse_options()
+                    placeholder="Search Warehouses"
+                    empty_message="No warehouse matches."
+                    clear_label="Clear Warehouse"
+                    display=ComboboxDisplay::Label
+                />
+            }
+        }),
+        form.cell(ARRIVAL_KEY, move || {
+            view! { <DatePicker value=arrival clearable=true clear_label="Clear Arrival" /> }
         }),
         form.cell(ON_HAND_KEY, move || {
             view! { <Input value=on_hand kind=InputKind::Decimal /> }
@@ -164,9 +224,13 @@ fn stone_columns() -> Vec<Column<Stone>> {
         })
         .filterable(),
         Column::text(FINISH_KEY, "Finish", |stone: &Stone| stone.finish.clone()),
-        Column::text("warehouse", "Warehouse", |stone: &Stone| {
+        Column::text(WAREHOUSE_KEY, "Warehouse", |stone: &Stone| {
             stone.warehouse.clone()
         }),
+        Column::text(ARRIVAL_KEY, "Arrival", |stone: &Stone| {
+            stone.arrival.clone()
+        })
+        .editing_width_characters(ARRIVAL_EDITING_WIDTH_CHARACTERS),
         Column::quantity(ON_HAND_KEY, "On Hand", |stone: &Stone| Some(stone.on_hand)),
     ]
 }

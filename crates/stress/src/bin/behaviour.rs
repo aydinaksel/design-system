@@ -65,6 +65,7 @@ const OFFERED_FINISH_FRAMES_SCRIPT: &str = "(async () => { const offered = () =>
 const FOCUS_ON_THE_VALUES_SCRIPT: &str = "(() => { const panel = document.querySelector('[role=dialog]:popover-open'); const active = document.activeElement; return !!panel && panel !== active && panel.contains(active); })()";
 const SORT_ITEM_LOOK_SCRIPT: &str = "(() => { const item = [...document.querySelectorAll('[role=dialog]:popover-open button')].find(button => button.textContent.trim() === 'Sort Ascending'); return [getComputedStyle(item).fontWeight, item.closest('[title]')?.title ?? null]; })()";
 const NORMAL_FONT_WEIGHT: &str = "400";
+const EDITING_ROW_CONTROL_HEIGHTS_SCRIPT: &str = "(() => { const row = document.querySelector('main tr[data-line-editor]'); const name = control => control.getAttribute('aria-label') || control.textContent.trim() || control.tagName; const editingCells = [...row.children].filter(cell => ![...cell.querySelectorAll('button')].some(button => name(button) === 'Save Line')); const shown = control => control.getClientRects().length > 0 && getComputedStyle(control).visibility !== 'hidden'; const controls = editingCells.flatMap(cell => [...cell.querySelectorAll('.form-control, button')]).filter(shown); const height = control => control.getBoundingClientRect().height; return [height(row.querySelector('input.form-control')), controls.map(control => [name(control), height(control)])]; })()";
 const SEARCH_FIELD: &str = "input[aria-label='Search Stones']";
 const SEARCH_TERM: &str = "gr";
 const PEOPLE_SECTION_TOGGLE: &str = "aside [role=group][aria-label=People] button";
@@ -692,6 +693,27 @@ fn arriving_filter_values_take_the_focus(session: Arc<PageSession>) -> RunningCh
             "the focus to reach the values",
         )
         .await
+    })
+}
+
+fn editing_row_controls_share_one_height(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        click(&session, "main tbody tr button[aria-label='Edit Line']").await?;
+        wait_until(
+            &session,
+            "!!document.querySelector('main tr[data-line-editor] input.form-control')",
+            "the row to open for editing",
+        )
+        .await?;
+        let (field_height, controls): (f64, Vec<(String, f64)>) =
+            value(&session, EDITING_ROW_CONTROL_HEIGHTS_SCRIPT).await?;
+        let mismatched: Vec<&(String, f64)> = controls
+            .iter()
+            .filter(|(_, height)| (height - field_height).abs() > STILL_PIXELS)
+            .collect();
+        ensure(controls.len() > 1 && mismatched.is_empty(), || {
+            format!("the text field is {field_height}px tall, but {mismatched:?} are not")
+        })
     })
 }
 
@@ -1672,6 +1694,7 @@ fn script_for(key: CheckKey) -> fn(Arc<PageSession>) -> RunningCheck {
             another_filter_never_shows_the_last_ones_values
         }
         CheckKey::ArrivingFilterValuesTakeTheFocus => arriving_filter_values_take_the_focus,
+        CheckKey::EditingRowControlsShareOneHeight => editing_row_controls_share_one_height,
         CheckKey::EditingALineKeepsItsHeight => editing_a_line_keeps_its_height,
         CheckKey::LineActionsStayInViewOnANarrowScreen => line_actions_stay_in_view,
         CheckKey::RowActionsFitTheirCell => row_actions_fit_their_cell,

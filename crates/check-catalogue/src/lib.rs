@@ -243,6 +243,11 @@ catalogue! {
         "/quick-filters", Desktop,
         "Opens the Finish filter and waits for its values. The focus must move from the menu's panel onto the values, so the arrow keys move through them."
     },
+    EditingRowControlsShareOneHeight {
+        "Every control in an editing row is as tall as its text field",
+        "/editable-table", Desktop,
+        "Opens a row for editing and measures every control in its cells, the list, search, date and number fields alike, with the buttons beside them. Each must be as tall as the row's text field."
+    },
     EditingALineKeepsItsHeight {
         "Editing a line keeps its height",
         "/line-items", Desktop,
