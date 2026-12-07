@@ -8,7 +8,8 @@ use crate::dialog::show_modal_while_mounted;
 use crate::filter_chip::SELECTED_COUNT_CLASS;
 use crate::icons;
 use crate::multi_select_list::{
-    MultiSelectList, MultiSelectOption, OPTION_END_INSET_CLASS, SCROLLBAR_GUTTER_CLASS,
+    loading_options, MultiSelectList, MultiSelectOption, OPTION_END_INSET_CLASS,
+    SCROLLBAR_GUTTER_CLASS,
 };
 use crate::tooltip::Tooltip;
 
@@ -350,12 +351,7 @@ fn ServerFacetGroup(
             return ().into_any();
         }
         if !loaded.get() {
-            return view! {
-                <div class="flex justify-center pt-1 pb-3" role="status" aria-label="Loading">
-                    {icons::spinner(icons::IconSize::Standard.with(icons::IconTone::Muted))}
-                </div>
-            }
-            .into_any();
+            return view! { <div class="pb-1">{loading_options()}</div> }.into_any();
         }
         view! {
             <div class="pb-1">
