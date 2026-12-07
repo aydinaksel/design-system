@@ -15,7 +15,7 @@ use super::server_facet_panel::{FacetControls, ServerFacet};
 use super::url_query::UrlTableQuery;
 use crate::tabs::PageView;
 use table_query::TableQuery;
-use table_query::{FilterValue, LoadedFacetValues, LoadedFilterValues};
+use table_query::{FilterValue, LoadedFacetValues};
 
 type LoadedRows<Row> = Signal<Option<Result<Vec<Row>, String>>>;
 
@@ -39,36 +39,6 @@ where
                 .map_err(|error| error.to_string())
         })
     })
-}
-
-fn requested_filter_values(
-    load_filter_values: Option<FilterValuesLoader>,
-    table_query: UrlTableQuery,
-    filter_column_request: RwSignal<Option<String>>,
-) -> Signal<LoadedFilterValues> {
-    let Some(loader) = load_filter_values else {
-        return Signal::derive(|| None);
-    };
-    let requested = Resource::new(
-        move || {
-            let column_key = filter_column_request.get();
-            let mut query = table_query.with(TableQuery::filters_only);
-            if let Some(open_column) = column_key.as_deref() {
-                query.column_filters.remove(open_column);
-            }
-            (column_key, query)
-        },
-        move |(column_key, query)| {
-            let loader = loader.clone();
-            async move {
-                match column_key {
-                    Some(column_key) => Some(loader(column_key, query).await),
-                    None => None,
-                }
-            }
-        },
-    );
-    Signal::derive(move || requested.try_get().flatten().flatten())
 }
 
 #[expect(
@@ -145,16 +115,12 @@ where
     let row_href = row_href.unwrap_or_else(|| std::sync::Arc::new(|_| String::new()));
     let row_class = row_class.unwrap_or_else(|| std::sync::Arc::new(|_| String::new()));
 
-    let requested_column: RwSignal<Option<String>> = RwSignal::new(None);
-    let filtering_is_enabled = load_filter_values.is_some();
-    let filter_values = requested_filter_values(load_filter_values, table_query, requested_column);
     let server = ServerRows {
         query: table_query,
         rows_per_page,
         total_rows,
-        filtering: filtering_is_enabled.then_some(ServerFiltering {
-            requested_column,
-            values: filter_values,
+        filtering: load_filter_values.map(|load_values| ServerFiltering {
+            load_values: StoredValue::new(load_values),
         }),
         calendar_date_column_key: calendar_date_column,
     };

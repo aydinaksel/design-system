@@ -2,11 +2,11 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use leptos::prelude::*;
-use table_query::TableQuery;
+use table_query::{FilterValue, TableQuery};
 
 use crate::icons;
-use crate::multi_select_list::{MultiSelectList, MultiSelectOption};
-use crate::popover::{Popover, PopoverContent, PopoverTrigger};
+use crate::multi_select_list::{loading_options, MultiSelectList, MultiSelectOption};
+use crate::popover::{use_popover, Popover, PopoverContent, PopoverTrigger};
 
 use super::facet_row::MENU_WIDTH_CLASS;
 use super::facet_row::{clear_all_facets_button, facet_trigger_class, selected_count_badge};
@@ -75,12 +75,9 @@ impl ServerFacetRow {
         let query = self.query;
         let filtering = self.filtering;
         let selected_count = Signal::derive(move || selected_values(query, column.key).len());
-        let on_open = Callback::new(move |()| {
-            filtering.requested_column.set(Some(column.key.to_owned()));
-        });
         let menu = move || facet_menu(query, filtering, column);
         view! {
-            <Popover on_open=on_open>
+            <Popover>
                 <PopoverTrigger class=Signal::derive(move || {
                     facet_trigger_class(selected_count.get())
                 })>
@@ -96,63 +93,64 @@ impl ServerFacetRow {
     }
 }
 
-fn offered_values(
-    filtering: ServerFiltering,
-    column: FacetColumn,
-) -> Option<Result<Vec<MultiSelectOption>, String>> {
-    let is_requested = filtering
-        .requested_column
-        .with(|requested| requested.as_deref() == Some(column.key));
-    if !is_requested {
-        return None;
-    }
-    filtering.values.get().map(|loaded| {
-        loaded.map(|values| {
-            values
-                .into_iter()
-                .map(|value| MultiSelectOption {
-                    label: value.label().to_owned(),
-                    row_count: Some(value.row_count),
-                    value: value.value,
-                })
-                .collect()
-        })
+fn other_filters(query: UrlTableQuery, column_key: &str) -> TableQuery {
+    query.with(|query| {
+        let mut other_filters = query.filters_only();
+        other_filters.clear_column_filter(column_key);
+        other_filters
     })
 }
 
-fn facet_menu(query: UrlTableQuery, filtering: ServerFiltering, column: FacetColumn) -> AnyView {
-    let offered = Memo::new(move |_| offered_values(filtering, column));
-    let is_loaded = Memo::new(move |_| offered.with(|offered| matches!(offered, Some(Ok(_)))));
-    let options = Signal::derive(move || offered.get().and_then(Result::ok).unwrap_or_default());
+fn offered_options(values: Vec<FilterValue>) -> Vec<MultiSelectOption> {
+    values
+        .into_iter()
+        .map(|value| MultiSelectOption {
+            label: value.label().to_owned(),
+            row_count: Some(value.row_count),
+            value: value.value,
+        })
+        .collect()
+}
+
+fn value_list(query: UrlTableQuery, column: FacetColumn, values: Vec<FilterValue>) -> AnyView {
     let selected = Signal::derive(move || selected_values(query, column.key));
     let on_toggle = Callback::new(move |value: String| toggle_value(query, column.key, value));
     let on_clear = Callback::new(move |()| {
         query.update(|query| query.clear_column_filter(column.key));
     });
-    (move || {
-        if is_loaded.get() {
-            return view! {
-                <MultiSelectList
-                    options=options
-                    selected=selected
-                    on_toggle=on_toggle
-                    on_clear=on_clear
-                    label=column.header
-                />
-            }
-            .into_any();
-        }
-        match offered.get() {
-            Some(Err(message)) => {
-                view! { <p class="py-2 px-3 text-xs text-red-600">{message}</p> }.into_any()
-            }
-            _ => view! {
-                <p class="flex gap-2 items-center py-2 px-3 text-xs text-gray-400">
-                    {icons::spinner(icons::IconSize::Small)} "Loading Values\u{2026}"
-                </p>
-            }
-            .into_any(),
-        }
-    })
+    view! {
+        <MultiSelectList
+            options=Signal::stored(offered_options(values))
+            selected=selected
+            on_toggle=on_toggle
+            on_clear=on_clear
+            label=column.header
+        />
+    }
     .into_any()
+}
+
+fn facet_menu(query: UrlTableQuery, filtering: ServerFiltering, column: FacetColumn) -> AnyView {
+    let popover = use_popover();
+    let offered = LocalResource::new(move || {
+        let load_values = filtering.load_values.get_value();
+        let other_filters = other_filters(query, column.key);
+        async move { load_values(column.key.to_owned(), other_filters).await }
+    });
+    let loaded_menu = move || {
+        Suspend::new(async move {
+            match offered.await {
+                Ok(values) => {
+                    if let Some(popover) = popover {
+                        popover.focus_arrived_content();
+                    }
+                    value_list(query, column, values)
+                }
+                Err(message) => {
+                    view! { <p class="py-2 px-3 text-xs text-red-600">{message}</p> }.into_any()
+                }
+            }
+        })
+    };
+    view! { <Transition fallback=loading_options>{loaded_menu}</Transition> }.into_any()
 }

@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
-use leptos::prelude::{RwSignal, Signal};
-use table_query::LoadedFilterValues;
+use leptos::prelude::{Signal, StoredValue};
 
 use super::data_table::RowView;
+use super::server_table::FilterValuesLoader;
 use super::url_query::UrlTableQuery;
 
 #[derive(Default)]
@@ -52,8 +52,7 @@ impl<Row> ServerLayout<Row> {
 
 #[derive(Clone, Copy)]
 pub(crate) struct ServerFiltering {
-    pub(crate) requested_column: RwSignal<Option<String>>,
-    pub(crate) values: Signal<LoadedFilterValues>,
+    pub(crate) load_values: StoredValue<FilterValuesLoader>,
 }
 
 #[derive(Clone, Copy)]

@@ -140,6 +140,21 @@ impl PopoverState {
         });
     }
 
+    pub(crate) fn focus_arrived_content(self) {
+        let panel = self.popover.panel;
+        request_animation_frame(move || {
+            let Some(panel) = panel.try_get_untracked().flatten() else {
+                return;
+            };
+            let focus_is_on_the_panel = document()
+                .active_element()
+                .is_some_and(|active| active.is_same_node(Some(&panel)));
+            if focus_is_on_the_panel {
+                focus_initial(&panel);
+            }
+        });
+    }
+
     fn return_focus(self) {
         let trigger = self.trigger;
         request_animation_frame(move || {

@@ -228,6 +228,16 @@ catalogue! {
         "/client-side-table", Desktop,
         "Notes where the search field sits, picks a Material filter, and expects the search field in exactly the same place and size."
     },
+    AnotherFilterNeverShowsTheLastOnesValues {
+        "Another filter never shows the last one's values",
+        "/quick-filters", Desktop,
+        "Opens the Material filter until its values load, closes it, then opens Finish and watches every frame. Every value Finish offers while it loads must be one of its own."
+    },
+    ArrivingFilterValuesTakeTheFocus {
+        "Arriving filter values take the focus",
+        "/quick-filters", Desktop,
+        "Opens the Finish filter and waits for its values. The focus must move from the menu's panel onto the values, so the arrow keys move through them."
+    },
     EditingALineKeepsItsHeight {
         "Editing a line keeps its height",
         "/line-items", Desktop,

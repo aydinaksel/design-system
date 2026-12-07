@@ -58,6 +58,11 @@ const FILLED_PAGE_BOTTOM_GAP_PIXELS: f64 = 48.0;
 const STILL_PIXELS: f64 = 0.5;
 const CLOSE_FIRST_DISCLOSURE_SCRIPT: &str = "(async () => { const [first, next] = document.querySelectorAll('main details'); first.querySelector('summary').click(); const positions = []; const started = performance.now(); while (performance.now() - started < 700) { await new Promise(resolve => requestAnimationFrame(resolve)); positions.push(next.getBoundingClientRect().top); } return positions; })()";
 const WATCH_FOR_DEPARTING_DIALOG_SCRIPT: &str = "(() => { window.departingDialogSeen = false; new MutationObserver(records => { if (records.some(record => [...record.addedNodes].some(node => node.matches?.('dialog[inert]')))) window.departingDialogSeen = true; }).observe(document.body, { childList: true }); return true; })()";
+const MARK_FILTER_CHIPS_SCRIPT: &str = "(() => { const chips = ['Material', 'Finish'].map(name => [name, [...document.querySelectorAll('main button')].find(button => button.textContent.trim().startsWith(name))]); chips.forEach(([name, chip]) => chip?.setAttribute('data-check-chip', name)); return chips.every(([, chip]) => !!chip); })()";
+const OFFERED_VALUES_SHOWN: &str =
+    "document.querySelectorAll('[role=dialog]:popover-open [role=option]').length > 0";
+const OFFERED_FINISH_FRAMES_SCRIPT: &str = "(async () => { const offered = () => [...document.querySelectorAll('[role=dialog]:popover-open [role=option]')].map(option => option.textContent.trim()); document.querySelector('[data-check-chip=Finish]').click(); const frames = []; const started = performance.now(); let loadedAt = null; while (performance.now() - started < 4000) { await new Promise(resolve => requestAnimationFrame(resolve)); const current = offered(); frames.push(current); if (current.length > 0 && loadedAt === null) loadedAt = performance.now(); if (loadedAt !== null && performance.now() - loadedAt > 300) break; } return frames; })()";
+const FOCUS_ON_THE_VALUES_SCRIPT: &str = "(() => { const panel = document.querySelector('[role=dialog]:popover-open'); const active = document.activeElement; return !!panel && panel !== active && panel.contains(active); })()";
 const SEARCH_FIELD: &str = "input[aria-label='Search Stones']";
 const SEARCH_TERM: &str = "gr";
 const PEOPLE_SECTION_TOGGLE: &str = "aside [role=group][aria-label=People] button";
@@ -631,6 +636,46 @@ fn choosing_a_filter_leaves_the_search_in_place(session: Arc<PageSession>) -> Ru
         ensure(before == after, || {
             format!("the search moved from {before:?} to {after:?}")
         })
+    })
+}
+
+fn another_filter_never_shows_the_last_ones_values(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let marked: bool = value(&session, MARK_FILTER_CHIPS_SCRIPT).await?;
+        ensure(marked, || {
+            "the page has no Material or Finish filter".to_owned()
+        })?;
+        click(&session, "[data-check-chip=Material]").await?;
+        wait_until(&session, OFFERED_VALUES_SHOWN, "the Material values").await?;
+        press_named(&session, "Escape").await?;
+        let frames: Vec<Vec<String>> = value(&session, OFFERED_FINISH_FRAMES_SCRIPT).await?;
+        let Some(settled) = frames.last().filter(|settled| !settled.is_empty()) else {
+            return Err("the Finish values never loaded".to_owned());
+        };
+        let foreign = frames
+            .iter()
+            .flatten()
+            .find(|offered| !settled.contains(offered));
+        ensure(foreign.is_none(), || {
+            format!("Finish offered {foreign:?} before its own values loaded")
+        })
+    })
+}
+
+fn arriving_filter_values_take_the_focus(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let marked: bool = value(&session, MARK_FILTER_CHIPS_SCRIPT).await?;
+        ensure(marked, || {
+            "the page has no Material or Finish filter".to_owned()
+        })?;
+        click(&session, "[data-check-chip=Finish]").await?;
+        wait_until(&session, OFFERED_VALUES_SHOWN, "the Finish values").await?;
+        wait_until(
+            &session,
+            FOCUS_ON_THE_VALUES_SCRIPT,
+            "the focus to reach the values",
+        )
+        .await
     })
 }
 
@@ -1606,6 +1651,10 @@ fn script_for(key: CheckKey) -> fn(Arc<PageSession>) -> RunningCheck {
         CheckKey::ChoosingAFilterLeavesTheSearchInPlace => {
             choosing_a_filter_leaves_the_search_in_place
         }
+        CheckKey::AnotherFilterNeverShowsTheLastOnesValues => {
+            another_filter_never_shows_the_last_ones_values
+        }
+        CheckKey::ArrivingFilterValuesTakeTheFocus => arriving_filter_values_take_the_focus,
         CheckKey::EditingALineKeepsItsHeight => editing_a_line_keeps_its_height,
         CheckKey::LineActionsStayInViewOnANarrowScreen => line_actions_stay_in_view,
         CheckKey::RowActionsFitTheirCell => row_actions_fit_their_cell,
