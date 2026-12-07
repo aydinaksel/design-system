@@ -181,7 +181,6 @@ impl PopoverState {
 struct PopoverContext {
     state: PopoverState,
     align: PopoverAlign,
-    on_open: Option<Callback<()>>,
 }
 
 impl PopoverContext {
@@ -189,9 +188,6 @@ impl PopoverContext {
         if self.state.popover.open.get_untracked() {
             self.state.close();
             return;
-        }
-        if let Some(on_open) = self.on_open {
-            on_open.run(());
         }
         self.state.reopen();
     }
@@ -218,13 +214,11 @@ pub fn use_popover() -> Option<PopoverState> {
 pub fn Popover(
     #[prop(optional)] state: Option<PopoverState>,
     #[prop(optional)] align: PopoverAlign,
-    #[prop(optional, into)] on_open: Option<Callback<()>>,
     children: Children,
 ) -> impl IntoView {
     let context = PopoverContext {
         state: state.unwrap_or_default(),
         align,
-        on_open,
     };
     view! { <Provider value=context>{children()}</Provider> }.into_any()
 }
