@@ -2,7 +2,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use leptos::ev::{Event, FocusEvent, KeyboardEvent, MouseEvent};
+use leptos::ev::{Event, FocusEvent, KeyboardEvent};
 use leptos::html::Input;
 use leptos::prelude::*;
 
@@ -15,9 +15,9 @@ use crate::controls::{
 };
 use crate::element_key::ElementKey;
 use crate::icons;
-use crate::listbox::{LISTBOX_PANEL_ALIGNMENT, LISTBOX_PANEL_CLASS, LISTBOX_PANEL_GAP_PIXELS};
+use crate::listbox_panel::ListboxPanel;
 use crate::menu::{moved_position, Movement};
-use crate::native_popover::{LightDismiss, NativePopover, PANEL_MOTION_CLASS};
+use crate::native_popover::{LightDismiss, NativePopover};
 use crate::tooltip::Tooltip;
 
 const LIGHT_DISMISS: LightDismiss = LightDismiss::Off;
@@ -713,18 +713,12 @@ pub fn Combobox(
                         })
                 }}
             </div>
-            <div
-                id=listbox_id.get_value()
-                role="listbox"
-                node_ref=panel.panel
-                popover=LIGHT_DISMISS.popover_attribute()
-                data-popover-panel=LISTBOX_PANEL_ALIGNMENT.attribute()
-                data-matches-trigger-width=""
-                data-keeps-its-side=""
-                class=format!("{LISTBOX_PANEL_CLASS} {PANEL_MOTION_CLASS}")
-                style=panel.panel_style(LISTBOX_PANEL_GAP_PIXELS)
-                on:mousedown=|event: MouseEvent| event.prevent_default()
-                on:mouseleave=move |_| highlighted.set(None)
+            <ListboxPanel
+                popover=panel
+                light_dismiss=LIGHT_DISMISS
+                highlighted=highlighted
+                attr:id=listbox_id.get_value()
+                attr:data-keeps-its-side=""
             >
                 {move || {
                     if !panel_shown.get() {
@@ -752,7 +746,7 @@ pub fn Combobox(
                         Results::Loaded(groups) => group_views(groups).into_any(),
                     }
                 }}
-            </div>
+            </ListboxPanel>
         </div>
     }
     .into_any()

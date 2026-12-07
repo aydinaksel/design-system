@@ -1,4 +1,4 @@
-use leptos::ev::{KeyboardEvent, MouseEvent};
+use leptos::ev::KeyboardEvent;
 use leptos::html::Button;
 use leptos::prelude::*;
 
@@ -10,15 +10,13 @@ use crate::controls::{
 };
 use crate::element_key::ElementKey;
 use crate::icons;
+use crate::listbox_panel::ListboxPanel;
 use crate::menu::{
     is_typeahead_key, moved_position, typeahead_position, Movement,
     TYPEAHEAD_RESET_DELAY_MILLISECONDS,
 };
-use crate::native_popover::{LightDismiss, NativePopover, PanelAlignment, PANEL_MOTION_CLASS};
+use crate::native_popover::{LightDismiss, NativePopover};
 
-pub(crate) const LISTBOX_PANEL_CLASS: &str = "w-max max-h-60 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border border-edge bg-surface p-1 text-sm/6 shadow-lg focus:outline-none";
-pub(crate) const LISTBOX_PANEL_GAP_PIXELS: u32 = 4;
-pub(crate) const LISTBOX_PANEL_ALIGNMENT: PanelAlignment = PanelAlignment::Start;
 const LIGHT_DISMISS: LightDismiss = LightDismiss::ClosesAndBlocksThePage;
 const DEFAULT_PLACEHOLDER: &str = "Select\u{2026}";
 pub(crate) const fn option_class(highlighted: bool) -> &'static str {
@@ -247,23 +245,16 @@ pub fn Listbox(
                     )}
                 </span>
             </button>
-            <div
-                id=panel_id.get_value()
-                role="listbox"
-                node_ref=panel.panel
-                popover=LIGHT_DISMISS.popover_attribute()
-                data-blocks-page=LIGHT_DISMISS.blocks_page_attribute()
-                data-popover-panel=LISTBOX_PANEL_ALIGNMENT.attribute()
-                data-matches-trigger-width=""
-                class=format!("{LISTBOX_PANEL_CLASS} {PANEL_MOTION_CLASS}")
-                style=panel.panel_style(LISTBOX_PANEL_GAP_PIXELS)
+            <ListboxPanel
+                popover=panel
+                light_dismiss=LIGHT_DISMISS
+                highlighted=highlighted
+                attr:id=panel_id.get_value()
                 on:toggle=move |_| {
                     if panel.closed_by_the_browser() {
                         highlighted.set(None);
                     }
                 }
-                on:mousedown=|event: MouseEvent| event.prevent_default()
-                on:mouseleave=move |_| highlighted.set(None)
             >
                 {move || {
                     open.get()
@@ -300,7 +291,7 @@ pub fn Listbox(
                                 .collect::<Vec<_>>()
                         })
                 }}
-            </div>
+            </ListboxPanel>
         </div>
     }
     .into_any()

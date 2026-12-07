@@ -7,7 +7,7 @@ use leptos::web_sys::HtmlElement;
 
 use crate::editing::{focus_is_within_or_lost, FIRST_CONTROL_SELECTOR};
 use crate::element_key::ElementKey;
-use crate::native_popover::{LightDismiss, NativePopover, PanelAlignment, PANEL_MOTION_CLASS};
+use crate::native_popover::{AnchoredPanel, LightDismiss, NativePopover, PanelAlignment};
 
 const GAP_PIXELS: u32 = 6;
 const AUTOFOCUS_SELECTOR: &str = "[data-autofocus]";
@@ -297,30 +297,28 @@ pub fn PopoverContent(
             state.return_focus();
         }
     };
-    let light_dismiss = LightDismiss::ClosesAndBlocksThePage;
     view! {
-        <div
-            node_ref=popover.panel
-            id=state.panel_id()
-            role="dialog"
-            tabindex="-1"
-            popover=light_dismiss.popover_attribute()
-            data-blocks-page=light_dismiss.blocks_page_attribute()
-            data-popover-panel=context.alignment().attribute()
-            aria-labelledby=move || state.titled.get().then(|| state.title_id())
-            aria-describedby=move || state.described.get().then(|| state.description_id())
-            class=move || {
+        <AnchoredPanel
+            popover=popover
+            alignment=context.alignment()
+            light_dismiss=LightDismiss::ClosesAndBlocksThePage
+            gap_pixels=GAP_PIXELS
+            class=Signal::derive(move || {
                 format!(
-                    "max-w-[calc(100vw-1rem)] whitespace-normal font-normal rounded-xl border border-edge bg-surface text-left text-sm text-gray-900 shadow-lg focus:outline-none {PANEL_MOTION_CLASS} {padding_class} {}",
+                    "whitespace-normal font-normal text-left text-sm text-gray-900 {padding_class} {}",
                     class.get(),
                 )
-            }
-            style=popover.panel_style(GAP_PIXELS)
+            })
+            attr:id=state.panel_id()
+            attr:role="dialog"
+            attr:tabindex="-1"
+            attr:aria-labelledby=move || state.titled.get().then(|| state.title_id())
+            attr:aria-describedby=move || state.described.get().then(|| state.description_id())
             on:keydown=on_keydown
             on:toggle=on_toggle
         >
             {move || popover.open.get().then(|| children())}
-        </div>
+        </AnchoredPanel>
     }
     .into_any()
 }

@@ -44,6 +44,7 @@ pub mod link;
 pub mod link_card;
 pub mod list_page;
 pub mod listbox;
+mod listbox_panel;
 pub mod loaded;
 pub mod loading_state;
 pub mod markdown;

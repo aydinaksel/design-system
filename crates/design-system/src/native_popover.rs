@@ -8,7 +8,6 @@ const OPEN_SELECTOR: &str = ":popover-open";
 const ANCHOR_ATTRIBUTE: &str = "data-popover-anchor";
 const FOLDED_ATTRIBUTE: &str = "data-folded";
 const OPENS_ABOVE_ATTRIBUTE: &str = "data-opens-above";
-pub(crate) const PANEL_MOTION_CLASS: &str = "origin-top data-opens-above:origin-bottom [--fold-angle:-25deg] data-opens-above:[--fold-angle:25deg] opacity-0 [transform:perspective(600px)_rotateX(var(--fold-angle))] open:opacity-100 open:[transform:perspective(600px)_rotateX(0deg)] open:data-folded:opacity-0 open:data-folded:[transform:perspective(600px)_rotateX(var(--fold-angle))] open:data-folded:transition-none transition-[opacity,transform,display,overlay] transition-discrete duration-[120ms] ease-in open:duration-300 open:ease-out motion-reduce:transition-none";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PanelAlignment {
@@ -130,5 +129,33 @@ impl NativePopover {
             self.open.set(false);
         }
         closed
+    }
+}
+
+#[component]
+pub(crate) fn AnchoredPanel(
+    popover: NativePopover,
+    alignment: PanelAlignment,
+    light_dismiss: LightDismiss,
+    gap_pixels: u32,
+    #[prop(into)] class: Signal<String>,
+    children: Children,
+) -> impl IntoView {
+    view! {
+        <div
+            node_ref=popover.panel
+            popover=light_dismiss.popover_attribute()
+            data-blocks-page=light_dismiss.blocks_page_attribute()
+            data-popover-panel=alignment.attribute()
+            style=popover.panel_style(gap_pixels)
+            class=move || {
+                format!(
+                    "max-w-[calc(100vw-1rem)] rounded-xl border border-edge bg-surface shadow-lg focus:outline-none origin-top data-opens-above:origin-bottom [--fold-angle:-25deg] data-opens-above:[--fold-angle:25deg] opacity-0 [transform:perspective(600px)_rotateX(var(--fold-angle))] open:opacity-100 open:[transform:perspective(600px)_rotateX(0deg)] open:data-folded:opacity-0 open:data-folded:[transform:perspective(600px)_rotateX(var(--fold-angle))] open:data-folded:transition-none transition-[opacity,transform,display,overlay] transition-discrete duration-[120ms] ease-in open:duration-300 open:ease-out motion-reduce:transition-none {}",
+                    class.get(),
+                )
+            }
+        >
+            {children()}
+        </div>
     }
 }

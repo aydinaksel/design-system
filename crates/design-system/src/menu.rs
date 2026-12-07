@@ -14,7 +14,7 @@ use crate::confirm_dialog::ConfirmDialog;
 use crate::editing::focus_is_within_or_lost;
 use crate::element_key::ElementKey;
 use crate::icons;
-use crate::native_popover::{LightDismiss, NativePopover, PanelAlignment, PANEL_MOTION_CLASS};
+use crate::native_popover::{AnchoredPanel, LightDismiss, NativePopover, PanelAlignment};
 use crate::tooltip::{focus_is_visible, Tooltip, TooltipControl, TooltipPosition};
 
 const DEFAULT_DELETE_QUESTION: &str = "This cannot be undone.";
@@ -603,24 +603,21 @@ pub(crate) fn menu(
                     move || trigger.get_untracked().map(Into::into),
                     TooltipPosition::default(),
                 )}
-            <div
-                role="menu"
-                tabindex="-1"
-                node_ref=state.popover.panel
-                popover=LIGHT_DISMISS.popover_attribute()
-                data-blocks-page=LIGHT_DISMISS.blocks_page_attribute()
-                data-popover-panel=PanelAlignment::End.attribute()
-                class=format!(
-                    "w-max min-w-48 max-w-[calc(100vw-1rem)] rounded-xl border border-edge bg-surface p-1 text-sm/6 shadow-lg focus:outline-none {PANEL_MOTION_CLASS}",
-                )
-                style=state.popover.panel_style(PANEL_GAP_PIXELS)
+            <AnchoredPanel
+                popover=state.popover
+                alignment=PanelAlignment::End
+                light_dismiss=LIGHT_DISMISS
+                gap_pixels=PANEL_GAP_PIXELS
+                class="p-1 w-max min-w-48 text-sm/6"
+                attr:role="menu"
+                attr:tabindex="-1"
                 on:toggle=on_panel_toggle
                 on:keydown=on_panel_keydown
                 on:mousedown=|event: MouseEvent| event.prevent_default()
                 on:mouseleave=on_panel_mouseleave
             >
                 {entries}
-            </div>
+            </AnchoredPanel>
         </div>
     }
     .into_any()
