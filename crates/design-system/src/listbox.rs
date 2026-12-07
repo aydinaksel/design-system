@@ -10,6 +10,7 @@ use crate::controls::{
 };
 use crate::element_key::ElementKey;
 use crate::icons;
+use crate::layout_motion::SlidingHeight;
 use crate::listbox_panel::ListboxPanel;
 use crate::menu::{
     is_typeahead_key, moved_position, typeahead_position, Movement,
@@ -196,6 +197,33 @@ pub fn Listbox(
         }
     });
 
+    let option_view = move |index: usize, option: ListboxOption| {
+        let is_selected = option.value == selected.get_untracked();
+        let tick_class = if is_selected {
+            "h-4 w-4 shrink-0 text-accent-600"
+        } else {
+            "invisible h-4 w-4 shrink-0"
+        };
+        view! {
+            <div
+                id=option_id(index)
+                role="option"
+                aria-selected=is_selected.to_string()
+                class=move || option_class(highlighted.get() == Some(index))
+                on:mousemove=move |_| {
+                    if highlighted.get_untracked() != Some(index) {
+                        highlighted.set(Some(index));
+                    }
+                }
+                on:click=move |_| choose(Some(index))
+            >
+                {icons::icon(icons::LucideGlyph::Check, tick_class)}
+                <span class="truncate">{option.label}</span>
+            </div>
+        }
+        .into_any()
+    };
+
     let panel_id_for_button = panel_id.clone();
     let panel_id = StoredValue::new(panel_id);
 
@@ -256,41 +284,19 @@ pub fn Listbox(
                     }
                 }
             >
-                {move || {
-                    open.get()
-                        .then(|| {
-                            options
-                                .get()
-                                .into_iter()
-                                .enumerate()
-                                .map(|(index, option)| {
-                                    let is_selected = option.value == selected.get_untracked();
-                                    let tick_class = if is_selected {
-                                        "h-4 w-4 shrink-0 text-accent-600"
-                                    } else {
-                                        "invisible h-4 w-4 shrink-0"
-                                    };
-                                    view! {
-                                        <div
-                                            id=option_id(index)
-                                            role="option"
-                                            aria-selected=is_selected.to_string()
-                                            class=move || option_class(highlighted.get() == Some(index))
-                                            on:mousemove=move |_| {
-                                                if highlighted.get_untracked() != Some(index) {
-                                                    highlighted.set(Some(index));
-                                                }
-                                            }
-                                            on:click=move |_| choose(Some(index))
-                                        >
-                                            {icons::icon(icons::LucideGlyph::Check, tick_class)}
-                                            <span class="truncate">{option.label}</span>
-                                        </div>
-                                    }
-                                })
-                                .collect::<Vec<_>>()
-                        })
-                }}
+                <SlidingHeight>
+                    {move || {
+                        open.get()
+                            .then(|| {
+                                options
+                                    .get()
+                                    .into_iter()
+                                    .enumerate()
+                                    .map(|(index, option)| option_view(index, option))
+                                    .collect::<Vec<_>>()
+                            })
+                    }}
+                </SlidingHeight>
             </ListboxPanel>
         </div>
     }

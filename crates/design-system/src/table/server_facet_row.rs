@@ -5,6 +5,7 @@ use leptos::prelude::*;
 use table_query::{FilterValue, TableQuery};
 
 use crate::icons;
+use crate::layout_motion::SlidingHeight;
 use crate::multi_select_list::{loading_options, MultiSelectList, MultiSelectOption};
 use crate::popover::{use_popover, Popover, PopoverContent, PopoverTrigger};
 
@@ -152,5 +153,10 @@ fn facet_menu(query: UrlTableQuery, filtering: ServerFiltering, column: FacetCol
             }
         })
     };
-    view! { <Transition fallback=loading_options>{loaded_menu}</Transition> }.into_any()
+    view! {
+        <SlidingHeight>
+            <Transition fallback=loading_options>{loaded_menu}</Transition>
+        </SlidingHeight>
+    }
+    .into_any()
 }

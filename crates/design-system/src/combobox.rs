@@ -15,15 +15,28 @@ use crate::controls::{
 };
 use crate::element_key::ElementKey;
 use crate::icons;
+use crate::layout_motion::SlidingHeight;
 use crate::listbox_panel::ListboxPanel;
 use crate::menu::{moved_position, Movement};
 use crate::native_popover::{LightDismiss, NativePopover};
+use crate::shimmer::{loading_rows, shimmer_bar};
 use crate::tooltip::Tooltip;
 
 const LIGHT_DISMISS: LightDismiss = LightDismiss::Off;
 const DEBOUNCE_MILLISECONDS: f64 = 300.0;
 const MINIMUM_SEARCH_CHARS: usize = 2;
 const MESSAGE_CLASS: &str = "px-3 py-1.5 text-gray-500";
+
+fn loading_options() -> AnyView {
+    loading_rows(String::new(), |label_width| {
+        view! {
+            <div class="py-1.5 px-3">
+                <div class="h-lh">{shimmer_bar(label_width)}</div>
+            </div>
+        }
+        .into_any()
+    })
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ComboboxOption {
@@ -720,32 +733,27 @@ pub fn Combobox(
                 attr:id=listbox_id.get_value()
                 attr:data-keeps-its-side=""
             >
-                {move || {
-                    if !panel_shown.get() {
-                        return ().into_any();
-                    }
-                    match results.get() {
-                        Results::Idle => ().into_any(),
-                        Results::Searching => {
-                            view! {
-                                <div class=format!(
-                                    "flex items-center gap-2 {MESSAGE_CLASS}",
-                                )>
-                                    {icons::spinner(icons::IconSize::Standard)} "Searching\u{2026}"
-                                </div>
+                <SlidingHeight>
+                    {move || {
+                        if !panel_shown.get() {
+                            return ().into_any();
+                        }
+                        match results.get() {
+                            Results::Idle => ().into_any(),
+                            Results::Searching => loading_options(),
+                            Results::Loaded(
+                                groups,
+                            ) if lacks_options(&groups) && showing_suggestions.get() => {
+                                ().into_any()
                             }
-                                .into_any()
+                            Results::Loaded(groups) if lacks_options(&groups) => {
+                                view! { <div class=MESSAGE_CLASS>{empty_message.get_value()}</div> }
+                                    .into_any()
+                            }
+                            Results::Loaded(groups) => group_views(groups).into_any(),
                         }
-                        Results::Loaded(
-                            groups,
-                        ) if lacks_options(&groups) && showing_suggestions.get() => ().into_any(),
-                        Results::Loaded(groups) if lacks_options(&groups) => {
-                            view! { <div class=MESSAGE_CLASS>{empty_message.get_value()}</div> }
-                                .into_any()
-                        }
-                        Results::Loaded(groups) => group_views(groups).into_any(),
-                    }
-                }}
+                    }}
+                </SlidingHeight>
             </ListboxPanel>
         </div>
     }

@@ -243,6 +243,11 @@ catalogue! {
         "/quick-filters", Desktop,
         "Opens the Finish filter and waits for its values. The focus must move from the menu's panel onto the values, so the arrow keys move through them."
     },
+    FilterMenuSlidesToItsValues {
+        "A filter menu slides from its loading rows to its values",
+        "/quick-filters", Desktop,
+        "Opens the Material filter, which offers five values, while they load and reads the menu's own animations: its height must slide from the four loading rows to the five values instead of jumping."
+    },
     EditingRowControlsShareOneHeight {
         "Every control in an editing row is as tall as its text field",
         "/editable-table", Desktop,

@@ -72,6 +72,17 @@ pub fn animate_height_changes(container: NodeRef<leptos::html::Div>) {
     let _ = container;
 }
 
+#[expect(
+    clippy::must_use_candidate,
+    reason = "the component macro drops attributes on the function it emits"
+)]
+#[component]
+pub fn SlidingHeight(children: Children) -> impl IntoView {
+    let frame: NodeRef<leptos::html::Div> = NodeRef::new();
+    animate_height_changes(frame);
+    view! { <div node_ref=frame>{children()}</div> }
+}
+
 /// FLIP for height: <https://aerotwist.com/blog/flip-your-animations/>. A
 /// `ResizeObserver` reports the new height after layout and before paint,
 /// so pinning the old height there shows no frame at the new size first.
@@ -80,9 +91,10 @@ mod height_watch {
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
+    use js_sys::Array;
     use leptos::html::Div;
     use leptos::prelude::*;
-    use leptos::web_sys::{HtmlElement, ResizeObserver};
+    use leptos::web_sys::{HtmlElement, ResizeObserver, ResizeObserverEntry, ResizeObserverSize};
     use send_wrapper::SendWrapper;
     use wasm_bindgen::closure::Closure;
     use wasm_bindgen::JsCast;
@@ -100,23 +112,32 @@ mod height_watch {
     }
 
     impl Size {
-        fn of(element: &HtmlElement) -> Self {
-            let rectangle = element.get_bounding_client_rect();
-            Self {
-                width_pixels: rectangle.width(),
-                height_pixels: rectangle.height(),
-            }
+        fn reported_in(entries: &Array) -> Option<Self> {
+            let entry: ResizeObserverEntry = entries.get(0).dyn_into().ok()?;
+            let border_box: ResizeObserverSize = entry.border_box_size().get(0).dyn_into().ok()?;
+            Some(Self {
+                width_pixels: border_box.inline_size(),
+                height_pixels: border_box.block_size(),
+            })
         }
 
         fn only_height_changed_from(self, previous: Self) -> bool {
             (self.width_pixels - previous.width_pixels).abs() < UNCHANGED_PIXELS
                 && (self.height_pixels - previous.height_pixels).abs() >= UNCHANGED_PIXELS
         }
+
+        fn is_empty(self) -> bool {
+            self.height_pixels < UNCHANGED_PIXELS
+        }
+
+        fn slides_from(self, previous: Self) -> bool {
+            !self.is_empty() && !previous.is_empty() && self.only_height_changed_from(previous)
+        }
     }
 
     struct Watching {
         observer: ResizeObserver,
-        _on_resize: Closure<dyn FnMut()>,
+        _on_resize: Closure<dyn FnMut(Array)>,
     }
 
     fn release(element: &HtmlElement) {
@@ -148,16 +169,20 @@ mod height_watch {
     }
 
     fn start(element: &HtmlElement) -> Option<Watching> {
-        let last_size = Rc::new(Cell::new(Size::of(element)));
+        let last_size: Rc<Cell<Option<Size>>> = Rc::new(Cell::new(None));
         let animating = Rc::new(Cell::new(false));
         let watched = element.clone();
-        let on_resize = Closure::<dyn FnMut()>::new(move || {
+        let on_resize = Closure::<dyn FnMut(Array)>::new(move |entries: Array| {
             if animating.get() {
                 return;
             }
-            let size = Size::of(&watched);
-            let previous = last_size.replace(size);
-            if size.only_height_changed_from(previous) && !prefers_reduced_motion() {
+            let Some(size) = Size::reported_in(&entries) else {
+                return;
+            };
+            let Some(previous) = last_size.replace(Some(size)) else {
+                return;
+            };
+            if size.slides_from(previous) && !prefers_reduced_motion() {
                 animate_from(&watched, previous, size, &animating);
             }
         });

@@ -7,6 +7,7 @@ use crate::button::{button_class, ButtonSize, ButtonTone};
 use crate::dialog::show_modal_while_mounted;
 use crate::filter_chip::SELECTED_COUNT_CLASS;
 use crate::icons;
+use crate::layout_motion::SlidingHeight;
 use crate::multi_select_list::{
     loading_options, MultiSelectList, MultiSelectOption, OPTION_END_INSET_CLASS,
     SCROLLBAR_GUTTER_CLASS,
@@ -390,7 +391,7 @@ fn ServerFacetGroup(
                 <span class="flex-1 min-w-0 truncate">{facet.label}</span>
                 {move || count_badge(selected_count(query, column_key))}
             </summary>
-            {body}
+            <SlidingHeight>{body}</SlidingHeight>
         </details>
     }
     .into_any()

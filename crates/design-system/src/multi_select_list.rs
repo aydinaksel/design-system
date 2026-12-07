@@ -13,14 +13,12 @@ use crate::menu::{
     TYPEAHEAD_RESET_DELAY_MILLISECONDS,
 };
 use crate::search_input::{SearchInput, SearchSize};
-use crate::shimmer::shimmer_bar;
-use crate::waiting_spinner::LOADING_LABEL;
+use crate::shimmer::{loading_rows, shimmer_bar};
 
 const SEARCH_VISIBILITY_THRESHOLD: usize = 10;
 const DEFAULT_SEARCH_PLACEHOLDER: &str = "Search Values";
 pub(crate) const SCROLLBAR_GUTTER_CLASS: &str = "[scrollbar-gutter:stable] [scrollbar-width:thin]";
 pub(crate) const OPTION_END_INSET_CLASS: &str = "pr-4.5";
-const LOADING_OPTION_LABEL_WIDTHS: [&str; 4] = ["w-28", "w-20", "w-32", "w-24"];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MultiSelectOption {
@@ -96,10 +94,9 @@ fn option_row(
 }
 
 pub(crate) fn loading_options() -> AnyView {
-    let rows = LOADING_OPTION_LABEL_WIDTHS
-        .iter()
-        .copied()
-        .map(|label_width| {
+    loading_rows(
+        format!("p-1.5 text-sm {SCROLLBAR_GUTTER_CLASS}"),
+        |label_width| {
             view! {
                 <div class="flex gap-2 items-center py-1.5 px-3">
                     <span class="bg-gray-100 rounded size-4 shrink-0"></span>
@@ -107,18 +104,9 @@ pub(crate) fn loading_options() -> AnyView {
                     <span class="h-lh">{shimmer_bar("w-5")}</span>
                 </div>
             }
-        })
-        .collect_view();
-    view! {
-        <div
-            role="status"
-            aria-label=LOADING_LABEL
-            class=format!("p-1.5 text-sm {SCROLLBAR_GUTTER_CLASS}")
-        >
-            {rows}
-        </div>
-    }
-    .into_any()
+            .into_any()
+        },
+    )
 }
 
 fn clear_selection_item(on_clear: Callback<()>) -> AnyView {

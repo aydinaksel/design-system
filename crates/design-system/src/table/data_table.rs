@@ -13,7 +13,7 @@ use crate::catalog::CardGrid;
 use crate::checkbox::{check_button, CheckState};
 use crate::empty_state::EmptyState;
 use crate::icons;
-use crate::layout_motion::animate_height_changes;
+use crate::layout_motion::SlidingHeight;
 use crate::menu::menu_button;
 use crate::page_arrival::PageArrival;
 use crate::popover::{use_popover, Popover, PopoverAlign, PopoverContent, PopoverTrigger};
@@ -418,14 +418,7 @@ fn sized_by_its_rows(body: AnyView, fill_height: bool) -> AnyView {
     if fill_height {
         return body;
     }
-    let body_frame: NodeRef<Div> = NodeRef::new();
-    animate_height_changes(body_frame);
-    view! {
-        <div node_ref=body_frame data-sized-by-rows="">
-            {body}
-        </div>
-    }
-    .into_any()
+    view! { <SlidingHeight attr:data-sized-by-rows="">{body}</SlidingHeight> }.into_any()
 }
 
 fn unloaded_body(loading: TableLoading, fill_height: bool) -> AnyView {

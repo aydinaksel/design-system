@@ -35,6 +35,7 @@ const SPLIT_STARTS_SCRIPT: &str = "(async () => { document.querySelector(\"main 
 const FROZEN_EDGE_SCRIPT: &str = "(async () => { const scroller = document.querySelector('main [data-sticky-actions]'); scroller.scrollTo({left: scroller.scrollWidth, behavior: 'instant'}); await new Promise(resolve => setTimeout(resolve, 50)); const cell = scroller.querySelector('tbody tr > td:last-child'); return [scroller.scrollWidth > scroller.clientWidth, getComputedStyle(cell, '::after').opacity]; })()";
 const WRAPPED_FIELD_VALUES_SCRIPT: &str = "(() => { const values = [...document.querySelectorAll('main dd span.truncate')]; return [values.length, values.filter(value => value.getBoundingClientRect().height > parseFloat(getComputedStyle(value).lineHeight) + 1).map(value => value.textContent.trim())]; })()";
 const WATCH_FOR_HEIGHT_SLIDE_SCRIPT: &str = "(() => { window.heightSlid = false; const frame = document.querySelector('main [data-sized-by-rows]'); if (!frame) return false; const started = performance.now(); const look = () => { if (frame.getAnimations().some(animation => animation.transitionProperty === 'height')) { window.heightSlid = true; } else if (performance.now() - started < 6000) { setTimeout(look, 10); } }; look(); return true; })()";
+const WATCH_FOR_MENU_HEIGHT_SLIDE_SCRIPT: &str = "(() => { window.menuHeightSlid = false; const started = performance.now(); const look = () => { if (document.getAnimations().some(animation => animation.transitionProperty === 'height' && animation.effect?.target?.closest('[role=dialog]'))) { window.menuHeightSlid = true; } else if (performance.now() - started < 6000) { setTimeout(look, 10); } }; look(); return true; })()";
 const UNMATCHED_SEARCH: &str = "zzzz";
 const SHADOWS_AT_SCROLL_POSITIONS_SCRIPT: &str = "(async () => { const scroller = document.querySelector('main .table-scroller'); const edges = scroller.parentElement.querySelector('.table-edges'); const shown = pseudo => Number(getComputedStyle(edges, pseudo).opacity) > 0.5; const reading = async left => { scroller.scrollTo({left, behavior: 'instant'}); await new Promise(resolve => setTimeout(resolve, 300)); return [shown('::before'), shown('::after')]; }; const end = scroller.scrollWidth - scroller.clientWidth; return [await reading(0), await reading(end / 2), await reading(end)]; })()";
 const TITLED_PAGES: [(&str, &str); 3] = [
@@ -869,6 +870,27 @@ fn table_height_follows_its_rows(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
+fn filter_menu_slides_to_its_values(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        let marked: bool = value(&session, MARK_FILTER_CHIPS_SCRIPT).await?;
+        ensure(marked, || {
+            "the page has no Material or Finish filter".to_owned()
+        })?;
+        let watching: bool = value(&session, WATCH_FOR_MENU_HEIGHT_SLIDE_SCRIPT).await?;
+        ensure(watching, || {
+            "could not watch the menu's animations".to_owned()
+        })?;
+        click(&session, "[data-check-chip=Material]").await?;
+        wait_until(&session, OFFERED_VALUES_SHOWN, "the Material values").await?;
+        wait_until(
+            &session,
+            "window.menuHeightSlid === true",
+            "the menu's height to slide to its values",
+        )
+        .await
+    })
+}
+
 fn scroll_shadows_follow_the_scroll(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         wait_until(
@@ -1662,6 +1684,7 @@ fn script_for(key: CheckKey) -> fn(Arc<PageSession>) -> RunningCheck {
         CheckKey::FieldErrorWaitsUntilTheFieldIsLeft => field_error_waits_until_the_field_is_left,
         CheckKey::FieldValuesStayOnOneLine => field_values_stay_on_one_line,
         CheckKey::TableHeightFollowsItsRows => table_height_follows_its_rows,
+        CheckKey::FilterMenuSlidesToItsValues => filter_menu_slides_to_its_values,
         CheckKey::ScrollShadowsFollowTheScroll => scroll_shadows_follow_the_scroll,
         CheckKey::PageTitlesLineUp => page_titles_line_up,
         CheckKey::ListTableKeepsItsPlaceWhileLoading => list_table_keeps_its_place_while_loading,
