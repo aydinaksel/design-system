@@ -1267,6 +1267,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
             return self.plain_header_cell(index, column);
         }
         let label = self.header_label(index, column);
+        let header = column.header;
         let menu_state = self.clone();
         let menu = move || menu_state.sort_menu(index);
         let trigger_class = format!(
@@ -1275,13 +1276,13 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
             "text-label",
         );
         view! {
-            <th
-                class=format!("h-table-header truncate px-4 {}", column.align.text_class())
-                title=column.header
-            >
+            <th class=format!("h-table-header truncate px-4 {}", column.align.text_class())>
                 <Popover align=menu_alignment(column.align)>
                     <PopoverTrigger class=trigger_class>
-                        <span class="inline-flex items-center py-0.5 px-1.5 -mx-1.5 rounded-md group-aria-expanded/sort:bg-gray-100 group-hover/sort:bg-gray-100 group-focus-visible/sort:outline-2 group-focus-visible/sort:outline-offset-2 group-focus-visible/sort:outline-focus">
+                        <span
+                            title=header
+                            class="inline-flex items-center py-0.5 px-1.5 -mx-1.5 rounded-md group-aria-expanded/sort:bg-gray-100 group-hover/sort:bg-gray-100 group-focus-visible/sort:outline-2 group-focus-visible/sort:outline-offset-2 group-focus-visible/sort:outline-focus"
+                        >
                             {label}
                         </span>
                     </PopoverTrigger>

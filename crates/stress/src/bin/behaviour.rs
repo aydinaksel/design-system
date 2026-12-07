@@ -63,6 +63,8 @@ const OFFERED_VALUES_SHOWN: &str =
     "document.querySelectorAll('[role=dialog]:popover-open [role=option]').length > 0";
 const OFFERED_FINISH_FRAMES_SCRIPT: &str = "(async () => { const offered = () => [...document.querySelectorAll('[role=dialog]:popover-open [role=option]')].map(option => option.textContent.trim()); document.querySelector('[data-check-chip=Finish]').click(); const frames = []; const started = performance.now(); let loadedAt = null; while (performance.now() - started < 4000) { await new Promise(resolve => requestAnimationFrame(resolve)); const current = offered(); frames.push(current); if (current.length > 0 && loadedAt === null) loadedAt = performance.now(); if (loadedAt !== null && performance.now() - loadedAt > 300) break; } return frames; })()";
 const FOCUS_ON_THE_VALUES_SCRIPT: &str = "(() => { const panel = document.querySelector('[role=dialog]:popover-open'); const active = document.activeElement; return !!panel && panel !== active && panel.contains(active); })()";
+const SORT_ITEM_LOOK_SCRIPT: &str = "(() => { const item = [...document.querySelectorAll('[role=dialog]:popover-open button')].find(button => button.textContent.trim() === 'Sort Ascending'); return [getComputedStyle(item).fontWeight, item.closest('[title]')?.title ?? null]; })()";
+const NORMAL_FONT_WEIGHT: &str = "400";
 const SEARCH_FIELD: &str = "input[aria-label='Search Stones']";
 const SEARCH_TERM: &str = "gr";
 const PEOPLE_SECTION_TOGGLE: &str = "aside [role=group][aria-label=People] button";
@@ -600,6 +602,20 @@ fn sort_menu_opens_just_below_the_header_row(session: Arc<PageSession>) -> Runni
             header_bottom + POPOVER_GAP_PIXELS,
             "the sort menu's top",
         )
+    })
+}
+
+fn sort_menu_keeps_its_own_look(session: Arc<PageSession>) -> RunningCheck {
+    Box::pin(async move {
+        click(&session, "main thead th:first-child button").await?;
+        let (weight, tooltip): (String, Option<String>) =
+            value(&session, SORT_ITEM_LOOK_SCRIPT).await?;
+        ensure(weight == NORMAL_FONT_WEIGHT, || {
+            format!("Sort Ascending had font weight {weight}")
+        })?;
+        ensure(tooltip.is_none(), || {
+            format!("Sort Ascending showed the tooltip {tooltip:?}")
+        })
     })
 }
 
@@ -1648,6 +1664,7 @@ fn script_for(key: CheckKey) -> fn(Arc<PageSession>) -> RunningCheck {
             closing_disclosure_moves_what_follows_in_one_motion
         }
         CheckKey::SortMenuOpensJustBelowTheHeaderRow => sort_menu_opens_just_below_the_header_row,
+        CheckKey::SortMenuKeepsItsOwnLook => sort_menu_keeps_its_own_look,
         CheckKey::ChoosingAFilterLeavesTheSearchInPlace => {
             choosing_a_filter_leaves_the_search_in_place
         }

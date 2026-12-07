@@ -310,7 +310,7 @@ pub fn PopoverContent(
             aria-describedby=move || state.described.get().then(|| state.description_id())
             class=move || {
                 format!(
-                    "max-w-[calc(100vw-1rem)] whitespace-normal rounded-xl border border-edge bg-surface text-left text-sm text-gray-900 shadow-lg focus:outline-none {PANEL_MOTION_CLASS} {padding_class} {}",
+                    "max-w-[calc(100vw-1rem)] whitespace-normal font-normal rounded-xl border border-edge bg-surface text-left text-sm text-gray-900 shadow-lg focus:outline-none {PANEL_MOTION_CLASS} {padding_class} {}",
                     class.get(),
                 )
             }

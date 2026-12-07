@@ -223,6 +223,11 @@ catalogue! {
         "/client-side-table", Desktop,
         "Opens a column's sort menu and measures its top 6px under the table's header row."
     },
+    SortMenuKeepsItsOwnLook {
+        "A sort menu does not take its header's look",
+        "/client-side-table", Desktop,
+        "Opens a column's sort menu. Its items must be in normal weight, not the header's bold, and must not carry the header's tooltip."
+    },
     ChoosingAFilterLeavesTheSearchInPlace {
         "Choosing a filter leaves the search in place",
         "/client-side-table", Desktop,
