@@ -13,6 +13,7 @@ pub mod files;
 pub mod forms;
 pub mod index;
 pub mod line_items;
+pub mod menu_motion;
 pub mod new_document;
 pub mod overlays;
 pub mod page_loading;

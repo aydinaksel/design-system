@@ -11,8 +11,8 @@ use crate::pages::page_loading::PageLoadingPage;
 use crate::pages::quick_filters::QuickFiltersPage;
 use crate::pages::tables::TablesPage;
 use crate::pages::{
-    actions, activity, content, detail_page, forms, line_items, new_document, overlays,
-    period_filter, popovers, row_selection,
+    actions, activity, content, detail_page, forms, line_items, menu_motion, new_document,
+    overlays, period_filter, popovers, row_selection,
 };
 
 #[derive(Clone, Copy)]
@@ -106,7 +106,7 @@ const ACTIONS: [Entry; 4] = [
     },
 ];
 
-const OVERLAYS: [Entry; 3] = [
+const OVERLAYS: [Entry; 4] = [
     Entry {
         href: "/dialogs",
         title: "Dialogs",
@@ -127,6 +127,13 @@ const OVERLAYS: [Entry; 3] = [
         summary: "Short confirmations and failures after an action.",
         glyph: LucideGlyph::Bell,
         presentation: Presentation::Showcase(overlays::toasts),
+    },
+    Entry {
+        href: "/menu-motion",
+        title: "Menu Motion",
+        summary: "Ways a menu could open, close and change height, side by side.",
+        glyph: LucideGlyph::Sparkles,
+        presentation: Presentation::Page(menu_motion::menu_motion_page),
     },
 ];
 
