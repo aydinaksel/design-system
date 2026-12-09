@@ -128,6 +128,12 @@ impl FacetControls {
         }
     }
 
+    #[must_use]
+    pub fn hidden_until_opened(self) -> Self {
+        self.collapsed.set(true);
+        self
+    }
+
     fn groups(self) -> AnyView {
         facet_groups(self.facets, self.query, self.facet_values)
     }
