@@ -279,10 +279,6 @@ dialog[open]::backdrop {
 }
 
 @layer components {
-  .table-frame {
-    --table-edge-width: 2rem;
-  }
-
   .table-frame:has([data-row-action-buttons="2"]) {
     --row-action-buttons: 2;
   }
@@ -298,55 +294,42 @@ dialog[open]::backdrop {
   .table-scroller {
     display: grid;
     scroll-padding-block-start: var(--spacing-table-header);
-    scroll-padding-inline:
-      calc(var(--sticky-column-width, 0px) + var(--table-edge-width))
-      calc(var(--sticky-actions-width, 0px) + var(--table-edge-width));
+    scroll-padding-inline: var(--sticky-column-width, 0px) var(--sticky-actions-width, 0px);
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black var(--table-start-fade),
+      black calc(100% - var(--table-end-fade)),
+      transparent
+    );
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .table-scroller {
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll(self inline);
+    }
+
+    .table-scroller:not([data-sticky-first-column], [data-sticky-actions]) {
+      animation-name: table-start-fade, table-end-fade;
+      animation-range: 0px 2rem, calc(100% - 2rem) 100%;
+    }
+
+    .table-scroller[data-sticky-first-column]:not([data-sticky-actions]) {
+      animation-name: table-end-fade;
+      animation-range: calc(100% - 2rem) 100%;
+    }
+
+    .table-scroller[data-sticky-actions]:not([data-sticky-first-column]) {
+      animation-name: table-start-fade;
+      animation-range: 0px 2rem;
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .table-scroller {
       scroll-behavior: smooth;
-    }
-  }
-
-  .table-edges {
-    position: absolute;
-    inset: 1px;
-    z-index: 20;
-    overflow: hidden;
-    border-radius: calc(var(--radius-xl) - 1px);
-    pointer-events: none;
-  }
-
-  .table-edges::before,
-  .table-edges::after {
-    content: "";
-    position: absolute;
-    inset-block: 0;
-    width: var(--table-edge-width);
-    opacity: 0;
-    transition: opacity 150ms ease-out;
-  }
-
-  .table-edges::before {
-    left: var(--sticky-column-width, 0px);
-    background: linear-gradient(to right, rgb(17 24 39 / 0.1), transparent);
-  }
-
-  .table-edges::after {
-    right: var(--sticky-actions-width, 0px);
-    background: linear-gradient(to left, rgb(17 24 39 / 0.1), transparent);
-  }
-
-  [data-scrolled-from-start] > .table-edges::before,
-  [data-scrolls-sideways]:not([data-scrolled-to-end]) > .table-edges::after {
-    opacity: 1;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .table-edges::before,
-    .table-edges::after {
-      transition: none;
     }
   }
 
@@ -447,23 +430,28 @@ dialog[open]::backdrop {
   }
 
   [data-sticky-first-column]:not([data-selectable-rows]) tr > :first-child:not([colspan])::after,
-  [data-sticky-first-column][data-selectable-rows] tr > :nth-child(2):not([colspan])::after,
-  [data-sticky-actions] tr > :last-child:not([colspan])::after {
+  [data-sticky-first-column][data-selectable-rows] tr > :nth-child(2):not([colspan])::after {
     content: "";
     position: absolute;
-    inset-block: 0;
-    width: 1px;
-    background-color: var(--color-divider);
+    inset-block: 1px;
+    inset-inline-start: 100%;
+    width: 1rem;
+    background-color: inherit;
+    mask-image: linear-gradient(to right, black, transparent);
     opacity: 0;
     pointer-events: none;
   }
 
-  [data-sticky-first-column] tr > :is(:first-child, :nth-child(2))::after {
-    inset-inline-end: 0;
-  }
-
-  [data-sticky-actions] tr > :last-child::after {
-    inset-inline-start: 0;
+  [data-sticky-actions] tr > :last-child:not([colspan])::after {
+    content: "";
+    position: absolute;
+    inset-block: 1px;
+    inset-inline-end: 100%;
+    width: 1rem;
+    background-color: inherit;
+    mask-image: linear-gradient(to left, black, transparent);
+    opacity: 0;
+    pointer-events: none;
   }
 
   [data-scrolls-sideways] [data-sticky-first-column]:not([data-selectable-rows]) tr > :first-child:not([colspan])::after,
@@ -484,5 +472,42 @@ dialog[open]::backdrop {
 @media (prefers-reduced-motion: no-preference) {
   [data-value-changed] {
     animation: var(--animate-value-text), var(--animate-value-rise);
+  }
+}
+
+[data-sticky-first-column]:not([data-selectable-rows]) tr > :first-child:not([colspan]),
+[data-sticky-first-column][data-selectable-rows] tr > :nth-child(2):not([colspan]),
+[data-sticky-actions] tr > :last-child:not([colspan]) {
+  overflow: clip;
+  overflow-clip-margin: 1rem;
+}
+
+@property --table-start-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --table-end-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes table-start-fade {
+  from {
+    --table-start-fade: 0px;
+  }
+  to {
+    --table-start-fade: 1rem;
+  }
+}
+
+@keyframes table-end-fade {
+  from {
+    --table-end-fade: 1rem;
+  }
+  to {
+    --table-end-fade: 0px;
   }
 }

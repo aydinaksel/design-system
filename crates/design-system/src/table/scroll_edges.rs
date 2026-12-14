@@ -4,16 +4,12 @@ use leptos::prelude::*;
 #[derive(Clone, Copy)]
 pub(super) struct ScrollEdges {
     pub(super) scrolls_sideways: RwSignal<bool>,
-    pub(super) scrolled_from_start: RwSignal<bool>,
-    pub(super) scrolled_to_end: RwSignal<bool>,
 }
 
 impl ScrollEdges {
     pub(super) fn track(scroller: NodeRef<Div>) -> Self {
         let edges = Self {
             scrolls_sideways: RwSignal::new(false),
-            scrolled_from_start: RwSignal::new(false),
-            scrolled_to_end: RwSignal::new(false),
         };
         #[cfg(feature = "hydrate")]
         browser::watch(scroller, edges);
@@ -52,18 +48,9 @@ mod browser {
     fn measure(edges: ScrollEdges, scroller: &Element) {
         let scroll_width = f64::from(scroller.scroll_width());
         let client_width = f64::from(scroller.client_width());
-        let scroll_offset = f64::from(scroller.scroll_left()).abs();
         set_if_changed(
             edges.scrolls_sideways,
             scroll_width - client_width > EDGE_TOLERANCE_PIXELS,
-        );
-        set_if_changed(
-            edges.scrolled_from_start,
-            scroll_offset > EDGE_TOLERANCE_PIXELS,
-        );
-        set_if_changed(
-            edges.scrolled_to_end,
-            scroll_offset + client_width >= scroll_width - EDGE_TOLERANCE_PIXELS,
         );
     }
 
