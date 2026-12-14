@@ -9,9 +9,12 @@ use leptos_router::{
 use design_system::{Brand, DocumentLinks, NotFoundPage, ToastProvider};
 
 use crate::layout::GalleryLayout;
-use crate::pages::{component::ComponentPage, index::IndexPage, sidebar::SidebarPage};
+use crate::pages::{
+    component::ComponentPage, editorial::EditorialPage, index::IndexPage, sidebar::SidebarPage,
+};
 
 pub const FAVICON_PATH: &str = "/favicon.svg";
+pub const WORDMARK_FONT_PATH: &str = "/fonts/cinzel-latin.woff2";
 
 const DOCUMENT_LINKS: DocumentLinks = DocumentLinks {
     stylesheet_href: "/pkg/component-gallery.css",
@@ -45,6 +48,7 @@ pub fn App() -> impl IntoView {
             <ToastProvider>
                 <Router>
                     <Routes fallback=NotFoundPage transition=true>
+                        <Route path=StaticSegment("editorial-page") view=EditorialPage />
                         <Route path=StaticSegment("sidebar") view=SidebarPage />
                         <Route
                             path=(StaticSegment("sidebar"), WildcardSegment("page"))

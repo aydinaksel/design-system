@@ -5,7 +5,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     use axum::http::StatusCode;
     use axum::routing::get;
     use axum::Router;
-    use component_gallery::app::{shell, App, FAVICON_PATH};
+    use component_gallery::app::{shell, App, FAVICON_PATH, WORDMARK_FONT_PATH};
     use component_gallery::deliberate_failure::{
         DELIBERATE_FAILURE_HEADER, DELIBERATE_FAILURE_VALUE,
     };
@@ -30,6 +30,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let sample_pdf = include_bytes!("../assets/sample-delivery-note.pdf");
     let receive_screen = include_bytes!("../assets/receive-screen.svg");
     let favicon = include_bytes!("../assets/favicon.svg");
+    let wordmark_font = include_bytes!("../assets/cinzel-latin.woff2");
     let router = Router::new()
         .route(
             SAMPLE_PDF_PATH,
@@ -49,6 +50,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     [(DELIBERATE_FAILURE_HEADER, DELIBERATE_FAILURE_VALUE)],
                 )
             }),
+        )
+        .route(
+            WORDMARK_FONT_PATH,
+            get(move || async move { ([(CONTENT_TYPE, "font/woff2")], wordmark_font.as_slice()) }),
         )
         .route(
             FAVICON_PATH,

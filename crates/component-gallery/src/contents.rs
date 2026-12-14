@@ -11,7 +11,7 @@ use crate::pages::page_loading::PageLoadingPage;
 use crate::pages::quick_filters::QuickFiltersPage;
 use crate::pages::tables::TablesPage;
 use crate::pages::{
-    actions, activity, content, detail_page, forms, line_items, new_document, overlays,
+    actions, activity, content, detail_page, forms, line_items, motion, new_document, overlays,
     period_filter, popovers, row_selection,
 };
 
@@ -293,6 +293,65 @@ const CONTENT: [Entry; 7] = [
     },
 ];
 
+const MOTION: [Entry; 8] = [
+    Entry {
+        href: "/easing",
+        title: "Easing Curves",
+        summary: "The named curves every transition draws from, side by side.",
+        glyph: LucideGlyph::Move,
+        presentation: Presentation::Showcase(motion::easing),
+    },
+    Entry {
+        href: "/entrances",
+        title: "Entrances",
+        summary: "Words and cards that fade, sharpen and settle into place.",
+        glyph: LucideGlyph::ChevronsDown,
+        presentation: Presentation::Showcase(motion::entrances),
+    },
+    Entry {
+        href: "/link-hovers",
+        title: "Link Hovers",
+        summary: "Underlines, letter rolls and menus that dim the other links.",
+        glyph: LucideGlyph::MousePointer2,
+        presentation: Presentation::Showcase(motion::link_hovers),
+    },
+    Entry {
+        href: "/editorial-page",
+        title: "Editorial Page",
+        summary: "A video hero, widening pictures, project rows and small magazine type, together.",
+        glyph: LucideGlyph::FileText,
+        presentation: Presentation::Standalone,
+    },
+    Entry {
+        href: "/site-menus",
+        title: "Site Menus",
+        summary: "A sliding drawer and a full-screen takeover for public sites.",
+        glyph: LucideGlyph::PanelLeft,
+        presentation: Presentation::Showcase(motion::site_menus),
+    },
+    Entry {
+        href: "/parallax",
+        title: "Parallax",
+        summary: "Pictures that drift against their frames as the page scrolls.",
+        glyph: LucideGlyph::Layers,
+        presentation: Presentation::Showcase(motion::parallax),
+    },
+    Entry {
+        href: "/magnetic",
+        title: "Magnetic Buttons",
+        summary: "Buttons that lean toward the pointer and spring back.",
+        glyph: LucideGlyph::MousePointer2,
+        presentation: Presentation::Showcase(motion::magnetic),
+    },
+    Entry {
+        href: "/scrolling",
+        title: "Scrolling",
+        summary: "Wheel scrolling that glides, with text that softens near the bottom edge.",
+        glyph: LucideGlyph::ScrollText,
+        presentation: Presentation::Showcase(motion::scrolling),
+    },
+];
+
 const PAGES: [Entry; 4] = [
     Entry {
         href: "/new-document",
@@ -332,7 +391,7 @@ const TESTING: [Entry; 1] = [Entry {
     presentation: Presentation::Page(behaviour_checks_page),
 }];
 
-pub const GROUPS: [Group; 7] = [
+pub const GROUPS: [Group; 8] = [
     Group {
         key: "actions",
         title: "Actions",
@@ -357,6 +416,11 @@ pub const GROUPS: [Group; 7] = [
         key: "content",
         title: "Content",
         entries: &CONTENT,
+    },
+    Group {
+        key: "motion",
+        title: "Motion",
+        entries: &MOTION,
     },
     Group {
         key: "pages",

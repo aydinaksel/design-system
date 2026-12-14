@@ -35,9 +35,29 @@
   --color-heat-4: var(--color-blue-500);
   --color-heat-5: var(--color-blue-700);
 
-  --animate-fade-in: fade-in 180ms ease-out;
-  --animate-value-rise: value-rise 180ms ease-out;
-  --animate-value-text: value-text 1600ms ease-out;
+  --ease-fade: cubic-bezier(0.5, 0, 0.25, 1);
+  --ease-arrive: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-answer: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-settle: cubic-bezier(0.2, 0, 0, 1);
+  --ease-sweep: cubic-bezier(0.19, 1, 0.22, 1);
+  --ease-glide: cubic-bezier(0.165, 0.84, 0.44, 1);
+
+  --font-display: var(--font-serif);
+  --font-wordmark: var(--font-display);
+  --text-editorial: 0.8125rem;
+  --text-editorial--line-height: 1.5;
+  --text-statement: clamp(1.375rem, 2.6667vw, 2rem);
+  --text-statement--line-height: 1.2;
+  --text-headline: clamp(2.5rem, 5.3333vw, 4rem);
+  --text-headline--line-height: 0.9;
+  --text-display: clamp(2.5rem, 8vw, 6rem);
+  --text-display--line-height: 0.9;
+  --ease-spring: linear(0, 0.0297, 0.1082, 0.2208, 0.3536, 0.4947, 0.6343, 0.7648, 0.8806, 0.9784, 1.0564, 1.1144, 1.1535, 1.1754, 1.1826, 1.1778, 1.164, 1.1437, 1.1197, 1.0939, 1.0684, 1.0444, 1.0231, 1.005, 0.9905, 0.9797, 0.9723, 0.9681, 0.9667, 0.9674, 0.9699, 0.9735, 0.9779, 0.9825, 0.9872, 0.9916, 0.9956, 0.9989, 1.0016, 1.0036, 1.005, 1.0058, 1.0061, 1.006, 1.0055, 1.0049, 1.0041, 1.0032, 1.0024, 1.0016, 1.0009, 1.0002, 0.9997, 0.9994, 0.9991, 0.999, 0.9989, 0.9989, 0.999, 0.9991, 1);
+  --ease-spring-firm: linear(0, 0.0439, 0.1522, 0.2946, 0.4481, 0.5965, 0.7292, 0.8405, 0.9282, 0.9929, 1.0369, 1.0633, 1.0758, 1.0779, 1.0729, 1.0636, 1.0521, 1.0401, 1.0287, 1.0187, 1.0105, 1.0041, 0.9995, 0.9965, 0.9947, 0.994, 0.994, 0.9945, 0.9953, 0.9962, 0.9971, 0.998, 0.9987, 0.9993, 0.9998, 1.0001, 1.0003, 1.0004, 1.0005, 1.0005, 1);
+
+  --animate-fade-in: fade-in 180ms var(--ease-arrive);
+  --animate-value-rise: value-rise 180ms var(--ease-arrive);
+  --animate-value-text: value-text 1600ms var(--ease-fade);
   --animate-shimmer: shimmer 1.6s linear infinite;
 
   @keyframes value-rise {
@@ -198,7 +218,7 @@ dialog[open]::backdrop {
 
 ::view-transition-group(*) {
   animation-duration: 220ms;
-  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  animation-timing-function: var(--ease-settle);
 }
 
 .page-transition {
@@ -229,7 +249,7 @@ dialog[open]::backdrop {
 
 @media (prefers-reduced-motion: no-preference) {
   [data-page-state="arrived"] > :not([data-waiting-spinner]) {
-    animation: page-arrive 200ms ease-out;
+    animation: page-arrive 200ms var(--ease-fade);
   }
 }
 
@@ -257,8 +277,8 @@ dialog[open]::backdrop {
     overflow-y: clip;
     opacity: 0;
     transition:
-      block-size 200ms cubic-bezier(0.2, 0, 0, 1),
-      opacity 150ms ease-out,
+      block-size 200ms var(--ease-settle),
+      opacity 150ms var(--ease-fade),
       content-visibility 200ms allow-discrete;
   }
 
@@ -472,6 +492,150 @@ dialog[open]::backdrop {
 @media (prefers-reduced-motion: no-preference) {
   [data-value-changed] {
     animation: var(--animate-value-text), var(--animate-value-rise);
+  }
+}
+
+@keyframes arrive-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes arrive-focus {
+  from {
+    filter: blur(8px);
+    scale: 0.96;
+  }
+}
+
+@utility arrive {
+  animation:
+    arrive-fade 1.3s var(--ease-fade) backwards,
+    arrive-focus 1s var(--ease-arrive) backwards;
+  animation-delay: calc(var(--arrival-order, 0) * 120ms);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: arrive-fade 1.3s var(--ease-fade) backwards;
+    animation-delay: calc(var(--arrival-order, 0) * 120ms);
+  }
+}
+
+@utility arrive-on-scroll {
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation:
+        arrive-fade linear both,
+        arrive-focus var(--ease-arrive) both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 35%;
+    }
+  }
+}
+
+@keyframes parallax {
+  from {
+    translate: 0 calc(var(--parallax-strength) * -100%);
+  }
+  to {
+    translate: 0 calc(var(--parallax-strength) * 100%);
+  }
+}
+
+@utility parallax {
+  --parallax-strength: 0.1;
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      scale: calc(1 + 2 * var(--parallax-strength));
+      animation: parallax linear both;
+      animation-timeline: view();
+    }
+  }
+}
+
+@keyframes widen {
+  from {
+    clip-path: inset(0 var(--widen-from) round var(--widen-radius));
+  }
+  to {
+    clip-path: inset(0 0 round 0);
+  }
+}
+
+@keyframes widen-then-narrow {
+  0%,
+  100% {
+    clip-path: inset(0 var(--widen-from) round var(--widen-radius));
+  }
+  40%,
+  60% {
+    clip-path: inset(0 0 round 0);
+  }
+}
+
+@keyframes widen-content {
+  from {
+    scale: 0.85;
+  }
+  to {
+    scale: 1;
+  }
+}
+
+@utility widening {
+  --widen-from: 25%;
+  --widen-radius: 0.75rem;
+  view-timeline-name: --widening;
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: widen linear both;
+      animation-timeline: --widening;
+      animation-range: entry 0% cover 50%;
+    }
+  }
+}
+
+@utility widening-then-narrowing {
+  --widen-from: 25%;
+  --widen-radius: 0.75rem;
+  view-timeline-name: --widening;
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: widen-then-narrow linear both;
+      animation-timeline: --widening;
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+
+@utility widening-content {
+  transform-origin: 50% 0;
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: widen-content linear both;
+      animation-timeline: --widening;
+      animation-range: entry 0% cover 50%;
+    }
+  }
+}
+
+@keyframes soften-near-bottom {
+  from {
+    opacity: 0.2;
+    filter: blur(6px);
+  }
+}
+
+@utility soften-near-bottom {
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: soften-near-bottom linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 14vh;
+    }
   }
 }
 
