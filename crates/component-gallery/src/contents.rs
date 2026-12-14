@@ -12,7 +12,7 @@ use crate::pages::quick_filters::QuickFiltersPage;
 use crate::pages::tables::TablesPage;
 use crate::pages::{
     actions, activity, chart_arrival, content, detail_page, effects, forms, line_items,
-    new_document, overlays, period_filter, popovers, row_selection,
+    new_document, overlays, period_filter, popovers, row_selection, stone,
 };
 
 #[derive(Clone, Copy)]
@@ -324,13 +324,20 @@ const PAGES: [Entry; 4] = [
     },
 ];
 
-const MOTION: [Entry; 3] = [
+const STONE: [Entry; 4] = [
     Entry {
-        href: "/chart-arrival",
-        title: "Chart Arrival",
-        summary: "Charts that draw themselves in when they come into view.",
-        glyph: LucideGlyph::TrendingUp,
-        presentation: Presentation::Showcase(chart_arrival::chart_arrival),
+        href: "/laying-patterns",
+        title: "Laying Patterns",
+        summary: "French, Roman, herringbone and more, with each size's share of the floor.",
+        glyph: LucideGlyph::Columns3,
+        presentation: Presentation::Showcase(stone::laying_patterns),
+    },
+    Entry {
+        href: "/edge-profiles",
+        title: "Edge Profiles",
+        summary: "Cross-sections of each edge finish, shaded in 3D.",
+        glyph: LucideGlyph::Rows3,
+        presentation: Presentation::Showcase(stone::edge_profiles),
     },
     Entry {
         href: "/flowing-marble",
@@ -338,6 +345,23 @@ const MOTION: [Entry; 3] = [
         summary: "A shader-drawn stone backdrop that stirs under the pointer.",
         glyph: LucideGlyph::Image,
         presentation: Presentation::Showcase(effects::flowing_marble),
+    },
+    Entry {
+        href: "/stone-family",
+        title: "Stone Family",
+        summary: "Granite, travertine, limestone, terrazzo, quartzite and backlit onyx.",
+        glyph: LucideGlyph::Image,
+        presentation: Presentation::Showcase(stone::stone_family),
+    },
+];
+
+const MOTION: [Entry; 2] = [
+    Entry {
+        href: "/chart-arrival",
+        title: "Chart Arrival",
+        summary: "Charts that draw themselves in when they come into view.",
+        glyph: LucideGlyph::TrendingUp,
+        presentation: Presentation::Showcase(chart_arrival::chart_arrival),
     },
     Entry {
         href: "/glowing-spheres",
@@ -356,7 +380,7 @@ const TESTING: [Entry; 1] = [Entry {
     presentation: Presentation::Page(behaviour_checks_page),
 }];
 
-pub const GROUPS: [Group; 8] = [
+pub const GROUPS: [Group; 9] = [
     Group {
         key: "actions",
         title: "Actions",
@@ -386,6 +410,11 @@ pub const GROUPS: [Group; 8] = [
         key: "pages",
         title: "Pages",
         entries: &PAGES,
+    },
+    Group {
+        key: "stone",
+        title: "Stone",
+        entries: &STONE,
     },
     Group {
         key: "motion",

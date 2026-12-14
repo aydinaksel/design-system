@@ -80,11 +80,9 @@ mod scene {
     use leptos::web_sys::{WebGl2RenderingContext as Gl, WebGlUniformLocation};
 
     use super::super::gpu::{draw_full_screen, GpuProblem, Program};
+    use super::super::pointer::SmoothedPointer;
     use super::super::surface::{boxed, run, Frame, Scene};
     use super::{MarblePalette, Stone};
-
-    const POINTER_FOLLOW_RATE: f32 = 4.0;
-    const POINTER_PRESENCE_RATE: f32 = 1.5;
 
     // Domain warping after Inigo Quilez: https://iquilezles.org/articles/warp/
     const MARBLE_SHADER: &str = r"#version 300 es
@@ -174,12 +172,7 @@ void main() {
         program: Program,
         uniforms: Uniforms,
         stone: Stone,
-        pointer: (f32, f32),
-        pointer_presence: f32,
-    }
-
-    fn approach(current: f32, target: f32, rate: f32, delta_seconds: f32) -> f32 {
-        current + (target - current) * (1.0 - (-rate * delta_seconds).exp())
+        pointer: SmoothedPointer,
     }
 
     impl MarbleScene {
@@ -199,41 +192,14 @@ void main() {
                 program,
                 uniforms,
                 stone,
-                pointer: (0.5, 0.5),
-                pointer_presence: 0.0,
+                pointer: SmoothedPointer::centred(),
             })
-        }
-
-        fn follow(&mut self, frame: &Frame) {
-            let presence_target = if frame.pointer.is_some() { 1.0 } else { 0.0 };
-            self.pointer_presence = approach(
-                self.pointer_presence,
-                presence_target,
-                POINTER_PRESENCE_RATE,
-                frame.delta_seconds,
-            );
-            if let Some(pointer) = frame.pointer {
-                self.pointer = (
-                    approach(
-                        self.pointer.0,
-                        pointer.across,
-                        POINTER_FOLLOW_RATE,
-                        frame.delta_seconds,
-                    ),
-                    approach(
-                        self.pointer.1,
-                        pointer.down,
-                        POINTER_FOLLOW_RATE,
-                        frame.delta_seconds,
-                    ),
-                );
-            }
         }
     }
 
     impl Scene for MarbleScene {
         fn draw(&mut self, gl: &Gl, frame: &Frame) -> Result<(), GpuProblem> {
-            self.follow(frame);
+            self.pointer.follow(frame);
             let uniforms = &self.uniforms;
             self.program.activate(gl);
             gl.bind_vertex_array(None);
@@ -243,8 +209,12 @@ void main() {
                 f32::from(u16::try_from(frame.height_pixels).unwrap_or(u16::MAX)),
             );
             gl.uniform1f(uniforms.time.as_ref(), frame.seconds);
-            gl.uniform2f(uniforms.pointer.as_ref(), self.pointer.0, self.pointer.1);
-            gl.uniform1f(uniforms.pointer_presence.as_ref(), self.pointer_presence);
+            gl.uniform2f(
+                uniforms.pointer.as_ref(),
+                self.pointer.across,
+                self.pointer.down,
+            );
+            gl.uniform1f(uniforms.pointer_presence.as_ref(), self.pointer.presence);
             gl.uniform3fv_with_f32_array(uniforms.base_tone.as_ref(), &self.stone.base.unit());
             gl.uniform3fv_with_f32_array(uniforms.vein_tone.as_ref(), &self.stone.vein.unit());
             gl.uniform3fv_with_f32_array(uniforms.accent_tone.as_ref(), &self.stone.accent.unit());
