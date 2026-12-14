@@ -10,6 +10,7 @@ pub mod component;
 pub mod content;
 pub mod detail_page;
 pub mod editable_table;
+pub mod effects;
 pub mod files;
 pub mod forms;
 pub mod index;

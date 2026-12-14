@@ -24,6 +24,7 @@ pub mod dialog;
 pub mod disclosure;
 pub mod document_form;
 pub mod editing;
+pub mod effects;
 mod element_key;
 pub mod empty_state;
 pub mod field_actions;

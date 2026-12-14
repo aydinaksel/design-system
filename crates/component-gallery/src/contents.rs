@@ -11,8 +11,8 @@ use crate::pages::page_loading::PageLoadingPage;
 use crate::pages::quick_filters::QuickFiltersPage;
 use crate::pages::tables::TablesPage;
 use crate::pages::{
-    actions, activity, chart_arrival, content, detail_page, forms, line_items, new_document,
-    overlays, period_filter, popovers, row_selection,
+    actions, activity, chart_arrival, content, detail_page, effects, forms, line_items,
+    new_document, overlays, period_filter, popovers, row_selection,
 };
 
 #[derive(Clone, Copy)]
@@ -324,13 +324,29 @@ const PAGES: [Entry; 4] = [
     },
 ];
 
-const MOTION: [Entry; 1] = [Entry {
-    href: "/chart-arrival",
-    title: "Chart Arrival",
-    summary: "Charts that draw themselves in when they come into view.",
-    glyph: LucideGlyph::TrendingUp,
-    presentation: Presentation::Showcase(chart_arrival::chart_arrival),
-}];
+const MOTION: [Entry; 3] = [
+    Entry {
+        href: "/chart-arrival",
+        title: "Chart Arrival",
+        summary: "Charts that draw themselves in when they come into view.",
+        glyph: LucideGlyph::TrendingUp,
+        presentation: Presentation::Showcase(chart_arrival::chart_arrival),
+    },
+    Entry {
+        href: "/flowing-marble",
+        title: "Flowing Marble",
+        summary: "A shader-drawn stone backdrop that stirs under the pointer.",
+        glyph: LucideGlyph::Image,
+        presentation: Presentation::Showcase(effects::flowing_marble),
+    },
+    Entry {
+        href: "/glowing-spheres",
+        title: "Glowing Spheres",
+        summary: "A lit cluster that follows the pointer, with bloom.",
+        glyph: LucideGlyph::MousePointerClick,
+        presentation: Presentation::Showcase(effects::glowing_spheres),
+    },
+];
 
 const TESTING: [Entry; 1] = [Entry {
     href: "/behaviour-checks",
