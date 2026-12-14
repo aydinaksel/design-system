@@ -4,6 +4,7 @@ use std::ops::RangeInclusive;
 use chrono::{Datelike, NaiveDate};
 use leptos::prelude::*;
 
+use super::arrival::{Arrival, ChartArrival, TimelineSpan};
 use super::data_table::series_table;
 use super::frame::{chart_name, section_heading_level};
 use super::scale::{ValueFormat, ValueScale};
@@ -57,12 +58,23 @@ fn blank_cell() -> AnyView {
     view! { <div></div> }.into_any()
 }
 
+fn arrival_order(day: NaiveDate, range: &RangeInclusive<NaiveDate>) -> TimelineSpan {
+    let days_in = |from: NaiveDate, to: NaiveDate| {
+        usize::try_from(to.signed_duration_since(from).num_days()).unwrap_or_default()
+    };
+    TimelineSpan::staggered(
+        days_in(*range.start(), day),
+        days_in(*range.start(), *range.end()).saturating_add(1),
+    )
+}
+
 fn day_cell(
     day: NaiveDate,
     value: Option<f64>,
     in_range: bool,
     top: f64,
     format: ValueFormat,
+    timeline: TimelineSpan,
 ) -> AnyView {
     let number = view! { <span class="opacity-70 text-[10px]">{day.day()}</span> };
     let Some(amount) = value.filter(|_| in_range) else {
@@ -78,9 +90,11 @@ fn day_cell(
         .copied()
         .unwrap_or_default();
     view! {
-        <div class=format!(
-            "{CELL_SHAPE_CLASS} {step_class}",
-        )>
+        <div
+            data-chart-fade=""
+            class=format!("{CELL_SHAPE_CLASS} {step_class}")
+            style=timeline.style()
+        >
             {number}
             <span class="font-semibold tabular-nums truncate text-[11px]">
                 {format.compact(amount)}
@@ -105,6 +119,7 @@ fn month_grid(
             range.contains(&day),
             top,
             format,
+            arrival_order(day, range),
         )
     });
     view! {
@@ -180,7 +195,9 @@ pub fn CalendarHeatMap(
     format: ValueFormat,
     #[prop(optional, into)] description: Option<String>,
     #[prop(optional)] heading_level: Option<HeadingLevel>,
+    #[prop(optional)] arrival: ChartArrival,
 ) -> impl IntoView {
+    let arrival = Arrival::new(arrival);
     let name = chart_name(description);
     let title_level = section_heading_level(heading_level);
     let caption = name.caption.clone();
@@ -207,7 +224,14 @@ pub fn CalendarHeatMap(
         .into_any()
     };
     view! {
-        <figure aria-label=name.label aria-labelledby=name.labelled_by>
+        <figure
+            node_ref=arrival.figure
+            data-chart-arrival=arrival.kind()
+            data-arrival-state=arrival.state()
+            style=arrival.style()
+            aria-label=name.label
+            aria-labelledby=name.labelled_by
+        >
             {body}
         </figure>
     }

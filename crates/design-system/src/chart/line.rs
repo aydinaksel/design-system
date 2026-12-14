@@ -4,6 +4,7 @@ use leptos::prelude::*;
 
 use crate::focus_loss::while_mounted;
 
+use super::arrival::{Arrival, ChartArrival, TimelineSpan};
 use super::curve::{monotone_path, PlotPoint};
 use super::data_table::series_table;
 use super::frame::chart_name;
@@ -96,11 +97,21 @@ fn unbroken_runs(values: &[Option<f64>], scale: &ValueScale) -> Vec<Vec<PlotPoin
         .collect()
 }
 
-fn line_path(values: &[Option<f64>], scale: &ValueScale) -> String {
+struct LineRun {
+    path: String,
+    timeline: TimelineSpan,
+}
+
+fn line_runs(values: &[Option<f64>], scale: &ValueScale) -> Vec<LineRun> {
     unbroken_runs(values, scale)
         .iter()
-        .filter(|run| run.len() > 1)
-        .map(|run| monotone_path(run))
+        .filter_map(|run| match run.as_slice() {
+            [first, .., last] => Some(LineRun {
+                path: monotone_path(run),
+                timeline: TimelineSpan::between(first.horizontal, last.horizontal),
+            }),
+            _ => None,
+        })
         .collect()
 }
 
@@ -153,12 +164,19 @@ fn plot_layer(series: &[ChartSeries], scale: &ValueScale) -> AnyView {
     drawing_order.sort_by_key(|line| !line.color.is_muted());
     let lines = drawing_order
         .into_iter()
-        .map(|line| {
+        .flat_map(|line| {
+            line_runs(&line.values, scale)
+                .into_iter()
+                .map(move |run| (line.color, run))
+        })
+        .map(|(color, run)| {
             view! {
                 <path
-                    d=line_path(&line.values, scale)
+                    d=run.path
+                    data-chart-line=""
+                    style=run.timeline.style()
                     fill="none"
-                    class=line.color.stroke_class()
+                    class=color.stroke_class()
                     stroke-width="2"
                     stroke-linecap="round"
                     stroke-linejoin="round"
@@ -174,11 +192,17 @@ fn plot_layer(series: &[ChartSeries], scale: &ValueScale) -> AnyView {
             view! {
                 <span
                     aria-hidden="true"
+                    data-chart-point=""
                     class=format!(
                         "pointer-events-none absolute size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full {}",
                         color.background_class(),
                     )
-                    style=format!("left: {:.3}%; top: {:.3}%", point.horizontal, point.vertical)
+                    style=format!(
+                        "left: {:.3}%; top: {:.3}%; {}",
+                        point.horizontal,
+                        point.vertical,
+                        TimelineSpan::between(point.horizontal, point.horizontal).style(),
+                    )
                 ></span>
             }
         })
@@ -191,9 +215,18 @@ fn plot_layer(series: &[ChartSeries], scale: &ValueScale) -> AnyView {
             preserveAspectRatio="none"
         >
             {gridlines}
-            {lines}
         </svg>
-        {dots}
+        <div class="absolute inset-0 pointer-events-none" data-chart-plot="">
+            <svg
+                aria-hidden="true"
+                class="overflow-visible absolute inset-0 w-full h-full"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+            >
+                {lines}
+            </svg>
+            {dots}
+        </div>
     }
     .into_any()
 }
@@ -352,7 +385,11 @@ fn end_labels(series: &[ChartSeries], scale: &ValueScale) -> AnyView {
         })
         .collect_view();
     view! {
-        <div aria-hidden="true" class="relative w-28 text-xs font-medium text-gray-700 shrink-0">
+        <div
+            aria-hidden="true"
+            data-chart-end-labels=""
+            class="relative w-28 text-xs font-medium text-gray-700 shrink-0"
+        >
             {labels}
         </div>
     }
@@ -402,9 +439,11 @@ pub fn LineChart(
     #[prop(optional)] value_ceiling: Option<f64>,
     #[prop(optional)] height: ChartHeight,
     #[prop(default = "No data in this range.")] empty_message: &'static str,
+    #[prop(optional)] arrival: ChartArrival,
 ) -> impl IntoView {
     let active_index: RwSignal<Option<usize>> = RwSignal::new(None);
     let plot_area: NodeRef<Div> = NodeRef::new();
+    let arrival = Arrival::new(arrival);
     let scale = value_scale(series, value_ceiling, reference.clone());
     let point_count = move || labels.with(Vec::len);
     let name = chart_name(description);
@@ -440,7 +479,12 @@ pub fn LineChart(
     };
 
     view! {
-        <figure>
+        <figure
+            node_ref=arrival.figure
+            data-chart-arrival=arrival.kind()
+            data-arrival-state=arrival.state()
+            style=arrival.style()
+        >
             <div class=height.plot_row_class()>
                 <div class="relative w-12 text-xs tabular-nums text-right text-gray-500 shrink-0">
                     {move || value_axis(&scale.get(), format)}
@@ -503,7 +547,7 @@ pub fn LineChart(
 #[cfg(test)]
 mod tests {
     use super::{
-        axis_label_indices, line_path, nearest_index, stepped_index, unbroken_runs, ValueScale,
+        axis_label_indices, line_runs, nearest_index, stepped_index, unbroken_runs, ValueScale,
     };
 
     #[test]
@@ -542,6 +586,10 @@ mod tests {
             .map(Vec::len)
             .collect();
         assert_eq!(lengths, vec![2, 2, 1]);
-        assert_eq!(line_path(&values, &scale).matches('M').count(), 2);
+        let drawn: Vec<f64> = line_runs(&values, &scale)
+            .iter()
+            .map(|run| run.timeline.start_fraction)
+            .collect();
+        assert_eq!(drawn, vec![0.0, 0.5]);
     }
 }

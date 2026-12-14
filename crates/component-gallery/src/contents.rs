@@ -11,8 +11,8 @@ use crate::pages::page_loading::PageLoadingPage;
 use crate::pages::quick_filters::QuickFiltersPage;
 use crate::pages::tables::TablesPage;
 use crate::pages::{
-    actions, activity, content, detail_page, forms, line_items, new_document, overlays,
-    period_filter, popovers, row_selection,
+    actions, activity, chart_arrival, content, detail_page, forms, line_items, new_document,
+    overlays, period_filter, popovers, row_selection,
 };
 
 #[derive(Clone, Copy)]
@@ -324,6 +324,14 @@ const PAGES: [Entry; 4] = [
     },
 ];
 
+const MOTION: [Entry; 1] = [Entry {
+    href: "/chart-arrival",
+    title: "Chart Arrival",
+    summary: "Charts that draw themselves in when they come into view.",
+    glyph: LucideGlyph::TrendingUp,
+    presentation: Presentation::Showcase(chart_arrival::chart_arrival),
+}];
+
 const TESTING: [Entry; 1] = [Entry {
     href: "/behaviour-checks",
     title: "Behaviour Checks",
@@ -332,7 +340,7 @@ const TESTING: [Entry; 1] = [Entry {
     presentation: Presentation::Page(behaviour_checks_page),
 }];
 
-pub const GROUPS: [Group; 7] = [
+pub const GROUPS: [Group; 8] = [
     Group {
         key: "actions",
         title: "Actions",
@@ -362,6 +370,11 @@ pub const GROUPS: [Group; 7] = [
         key: "pages",
         title: "Pages",
         entries: &PAGES,
+    },
+    Group {
+        key: "motion",
+        title: "Motion",
+        entries: &MOTION,
     },
     Group {
         key: "testing",

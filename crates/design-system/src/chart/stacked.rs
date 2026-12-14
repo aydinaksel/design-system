@@ -2,6 +2,7 @@ use leptos::prelude::*;
 
 use crate::focus_loss::while_mounted;
 
+use super::arrival::{Arrival, ChartArrival, TimelineSpan};
 use super::data_table::series_table;
 use super::frame::chart_name;
 use super::hover_card::{HoverCard, HoverSide};
@@ -81,6 +82,7 @@ fn stacked_row(
     mode: StackMode,
     longest_total: f64,
     format: ValueFormat,
+    timeline: TimelineSpan,
 ) -> AnyView {
     let parts: Vec<KeyedValue> = series
         .iter()
@@ -92,23 +94,34 @@ fn stacked_row(
         })
         .collect();
     let total = row_total(series, index);
+    let part_count = parts.len();
     let segments = parts
         .iter()
-        .map(|part| {
+        .enumerate()
+        .map(|(position, part)| {
             view! {
                 <span
+                    data-chart-grow="across"
                     class=format!(
                         "h-full min-w-px first:rounded-l-[4px] last:rounded-r-[4px] transition-opacity group-hover/stack:opacity-80 group-focus-visible/stack:opacity-80 {}",
                         part.color.background_class(),
                     )
-                    style=format!("flex: {} 1 0", part.value)
+                    style=format!(
+                        "flex: {} 1 0; {}",
+                        part.value,
+                        timeline.within(position, part_count).style(),
+                    )
                 ></span>
             }
         })
         .collect_view();
     let total_label = (mode == StackMode::Total).then(|| {
         view! {
-            <span class="ml-2 text-sm font-medium tabular-nums text-gray-900">
+            <span
+                data-chart-label=""
+                class="ml-2 text-sm font-medium tabular-nums text-gray-900"
+                style=timeline.style()
+            >
                 {format.compact(total)}
             </span>
         }
@@ -163,7 +176,10 @@ fn chart_body(
     let rows = labels
         .iter()
         .enumerate()
-        .map(|(index, label)| stacked_row(index, label, series, mode, longest_total, format))
+        .map(|(index, label)| {
+            let timeline = TimelineSpan::staggered(index, labels.len());
+            stacked_row(index, label, series, mode, longest_total, format, timeline)
+        })
         .collect_view();
     view! {
         <div class="mb-3">{legend(series)}</div>
@@ -181,7 +197,9 @@ pub fn StackedBarChart(
     #[prop(optional)] mode: StackMode,
     #[prop(optional, into)] description: Option<String>,
     #[prop(default = "No data in this range.")] empty_message: &'static str,
+    #[prop(optional)] arrival: ChartArrival,
 ) -> impl IntoView {
+    let arrival = Arrival::new(arrival);
     let name = chart_name(description);
     let caption = name.caption.clone();
     let body = move || {
@@ -190,7 +208,14 @@ pub fn StackedBarChart(
         })
     };
     view! {
-        <figure aria-label=name.label aria-labelledby=name.labelled_by>
+        <figure
+            node_ref=arrival.figure
+            data-chart-arrival=arrival.kind()
+            data-arrival-state=arrival.state()
+            style=arrival.style()
+            aria-label=name.label
+            aria-labelledby=name.labelled_by
+        >
             {body}
         </figure>
     }

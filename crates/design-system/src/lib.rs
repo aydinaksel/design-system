@@ -93,8 +93,8 @@ pub use button::{
 pub use button_group::ButtonGroup;
 pub use catalog::{Card, CardGrid, ResponsiveImage, ResponsiveSource};
 pub use chart::{
-    bucket_by_date, AxisLabel, BarEntry, BucketedSeries, CalendarHeatMap, ChartCard, ChartColor,
-    ChartHeight, ChartMetric, ChartSeries, ColumnChart, HorizontalBarChart, LineChart,
+    bucket_by_date, AxisLabel, BarEntry, BucketedSeries, CalendarHeatMap, ChartArrival, ChartCard,
+    ChartColor, ChartHeight, ChartMetric, ChartSeries, ColumnChart, HorizontalBarChart, LineChart,
     ReferenceLine, SlopeChart, SlopeEntry, SmallMultiples, StackMode, StackedBarChart, StatChange,
     StatGrid, StatTile, TimeGrain, ValueFormat,
 };

@@ -1,5 +1,6 @@
 use leptos::prelude::*;
 
+mod arrival;
 mod bar;
 mod card;
 mod column;
@@ -18,6 +19,7 @@ mod stacked;
 mod stat;
 mod time_buckets;
 
+pub use arrival::ChartArrival;
 pub use bar::{BarEntry, HorizontalBarChart};
 pub use card::{ChartCard, ChartMetric};
 pub use column::ColumnChart;

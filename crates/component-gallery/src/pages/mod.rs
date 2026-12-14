@@ -3,6 +3,7 @@ pub mod activity;
 pub mod articles;
 pub mod behaviour_checks;
 pub mod business_charts;
+pub mod chart_arrival;
 pub mod charts;
 pub mod client_side_table;
 pub mod component;

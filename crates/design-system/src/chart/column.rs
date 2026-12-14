@@ -2,6 +2,7 @@ use leptos::prelude::*;
 
 use crate::focus_loss::while_mounted;
 
+use super::arrival::{Arrival, ChartArrival, TimelineSpan};
 use super::data_table::series_table;
 use super::frame::chart_name;
 use super::hover_card::{HoverCard, HoverSide};
@@ -79,6 +80,7 @@ fn column_group(
     series: &[ChartSeries],
     scale: &ValueScale,
     format: ValueFormat,
+    timeline: TimelineSpan,
 ) -> AnyView {
     let values: Vec<KeyedValue> = series
         .iter()
@@ -96,11 +98,12 @@ fn column_group(
             let height_percent = (entry.value / scale.top * 100.0).clamp(0.0, 100.0);
             view! {
                 <span
+                    data-chart-grow="up"
                     class=format!(
                         "flex-1 rounded-t-[4px] transition-opacity group-hover/column:opacity-80 group-focus-visible/column:opacity-80 {}",
                         entry.color.background_class(),
                     )
-                    style=format!("height: {height_percent:.3}%")
+                    style=format!("height: {height_percent:.3}%; {}", timeline.style())
                 ></span>
             }
         })
@@ -148,7 +151,10 @@ fn plot(
     let groups = labels
         .iter()
         .enumerate()
-        .map(|(index, label)| column_group(index, label, series, &scale, format))
+        .map(|(index, label)| {
+            let timeline = TimelineSpan::staggered(index, labels.len());
+            column_group(index, label, series, &scale, format, timeline)
+        })
         .collect_view();
     let category_labels = labels
         .iter()
@@ -199,7 +205,9 @@ pub fn ColumnChart(
     #[prop(optional, into)] description: Option<String>,
     #[prop(optional)] reference: Option<ReferenceLine>,
     #[prop(default = "No data in this range.")] empty_message: &'static str,
+    #[prop(optional)] arrival: ChartArrival,
 ) -> impl IntoView {
+    let arrival = Arrival::new(arrival);
     let name = chart_name(description);
     let caption = name.caption.clone();
     let body = move || {
@@ -217,7 +225,14 @@ pub fn ColumnChart(
         })
     };
     view! {
-        <figure aria-label=name.label aria-labelledby=name.labelled_by>
+        <figure
+            node_ref=arrival.figure
+            data-chart-arrival=arrival.kind()
+            data-arrival-state=arrival.state()
+            style=arrival.style()
+            aria-label=name.label
+            aria-labelledby=name.labelled_by
+        >
             {body}
         </figure>
     }

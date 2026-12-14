@@ -486,3 +486,98 @@ dialog[open]::backdrop {
     animation: var(--animate-value-text), var(--animate-value-rise);
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-chart-arrival][data-arrival-state="waiting"] :is([data-chart-line], [data-chart-point], [data-chart-grow], [data-chart-label], [data-chart-fade], [data-chart-end-labels]) {
+    opacity: 0;
+  }
+
+  :root[data-hydrating] [data-chart-arrival][data-arrival-state="waiting"] :is([data-chart-line], [data-chart-point], [data-chart-grow], [data-chart-label], [data-chart-fade], [data-chart-end-labels]) {
+    animation: chart-arrival-fallback 0s 6s forwards;
+  }
+
+  [data-chart-arrival][data-arrival-state="playing"] [data-chart-line] {
+    animation: chart-trace calc(var(--arrival-duration) * var(--arrival-span)) cubic-bezier(0.45, 0, 0.25, 1)
+      calc(var(--arrival-duration) * var(--arrival-start)) backwards;
+  }
+
+  [data-chart-arrival][data-arrival-state="playing"] [data-chart-point] {
+    animation: chart-point-arrive 240ms ease-out calc(var(--arrival-duration) * var(--arrival-start)) backwards;
+  }
+
+  [data-chart-arrival][data-arrival-state="playing"] [data-chart-grow="up"] {
+    transform-origin: bottom;
+    animation: chart-grow-up calc(var(--arrival-duration) * var(--arrival-span)) cubic-bezier(0.2, 0, 0, 1)
+      calc(var(--arrival-duration) * var(--arrival-start)) backwards;
+  }
+
+  [data-chart-arrival][data-arrival-state="playing"] [data-chart-grow="across"] {
+    transform-origin: left;
+    animation: chart-grow-across calc(var(--arrival-duration) * var(--arrival-span)) cubic-bezier(0.2, 0, 0, 1)
+      calc(var(--arrival-duration) * var(--arrival-start)) backwards;
+  }
+
+  [data-chart-arrival][data-arrival-state="playing"] [data-chart-label] {
+    animation: chart-labels-arrive 300ms ease-out
+      calc(var(--arrival-duration) * (var(--arrival-start) + var(--arrival-span) * 0.7)) backwards;
+  }
+
+  [data-chart-arrival][data-arrival-state="playing"] [data-chart-fade] {
+    animation: chart-cell-arrive calc(var(--arrival-duration) * var(--arrival-span)) ease-out
+      calc(var(--arrival-duration) * var(--arrival-start)) backwards;
+  }
+
+  [data-chart-arrival][data-arrival-state="playing"] [data-chart-end-labels] {
+    animation: chart-labels-arrive 300ms ease-out calc(var(--arrival-duration) * 0.8) backwards;
+  }
+}
+
+@keyframes chart-arrival-fallback {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes chart-grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes chart-grow-across {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes chart-cell-arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes chart-trace {
+  from {
+    stroke-dasharray: var(--trace-length) var(--trace-length);
+    stroke-dashoffset: var(--trace-length);
+  }
+  to {
+    stroke-dasharray: var(--trace-length) var(--trace-length);
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes chart-point-arrive {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0);
+  }
+}
+
+@keyframes chart-labels-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+}

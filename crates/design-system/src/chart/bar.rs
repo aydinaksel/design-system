@@ -3,6 +3,7 @@ use leptos::prelude::*;
 use crate::focus_loss::while_mounted;
 use leptos_router::components::A;
 
+use super::arrival::{Arrival, ChartArrival, TimelineSpan};
 use super::frame::chart_name;
 use super::hover_card::{HoverCard, HoverSide};
 use super::scale::ValueFormat;
@@ -31,6 +32,7 @@ fn bar_row(
     longest: f64,
     total: f64,
     format: ValueFormat,
+    timeline: TimelineSpan,
 ) -> AnyView {
     let width_percent = if longest > 0.0 {
         (entry.value / longest * LONGEST_BAR_PERCENT).max(0.0)
@@ -56,12 +58,17 @@ fn bar_row(
             </span>
             <div node_ref=hover.anchor class="flex items-center h-8">
                 <span
+                    data-chart-grow="across"
                     class=format!(
                         "h-full rounded-r-[4px] transition-opacity group-hover/bar:opacity-80 group-focus-visible/bar:opacity-80 {fill_class}",
                     )
-                    style=format!("width: {width_percent:.3}%")
+                    style=format!("width: {width_percent:.3}%; {}", timeline.style())
                 ></span>
-                <span class="ml-2 text-sm font-medium tabular-nums text-gray-900">
+                <span
+                    data-chart-label=""
+                    class="ml-2 text-sm font-medium tabular-nums text-gray-900"
+                    style=timeline.style()
+                >
                     {format.compact(entry.value)}
                 </span>
             </div>
@@ -107,7 +114,9 @@ pub fn HorizontalBarChart(
     #[prop(optional, into)] remainder: Signal<Option<BarEntry>>,
     format: ValueFormat,
     #[prop(default = "No data in this range.")] empty_message: &'static str,
+    #[prop(optional)] arrival: ChartArrival,
 ) -> impl IntoView {
+    let arrival = Arrival::new(arrival);
     let name = chart_name(description);
     let rows = move || {
         let mut bars = entries.get();
@@ -127,12 +136,27 @@ pub fn HorizontalBarChart(
             .map(|entry| entry.value)
             .fold(0.0, f64::max);
         bars.sort_by(|left, right| right.value.total_cmp(&left.value));
+        let row_count = bars.len().saturating_add(usize::from(other.is_some()));
+        let ranked_count = bars.len();
         let ranked = bars
             .into_iter()
-            .map(|entry| bar_row(entry, color.background_class(), longest, total, format))
+            .enumerate()
+            .map(|(rank, entry)| {
+                let timeline = TimelineSpan::staggered(rank, row_count);
+                bar_row(
+                    entry,
+                    color.background_class(),
+                    longest,
+                    total,
+                    format,
+                    timeline,
+                )
+            })
             .collect_view();
-        let remainder_row =
-            other.map(|entry| bar_row(entry, "bg-gray-300", longest, total, format));
+        let remainder_row = other.map(|entry| {
+            let timeline = TimelineSpan::staggered(ranked_count, row_count);
+            bar_row(entry, "bg-gray-300", longest, total, format, timeline)
+        });
         view! {
             {ranked}
             {remainder_row}
@@ -140,7 +164,15 @@ pub fn HorizontalBarChart(
         .into_any()
     };
     view! {
-        <figure aria-label=name.label aria-labelledby=name.labelled_by class="space-y-1">
+        <figure
+            node_ref=arrival.figure
+            data-chart-arrival=arrival.kind()
+            data-arrival-state=arrival.state()
+            style=arrival.style()
+            aria-label=name.label
+            aria-labelledby=name.labelled_by
+            class="space-y-1"
+        >
             {rows}
         </figure>
     }
