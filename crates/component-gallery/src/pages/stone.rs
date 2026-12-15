@@ -4,11 +4,10 @@ use design_system::laying::{
     BondOffset, Laying, LayingPatternView, Measure, ModuleUnit, Plank, PlankProblem, SizeShare,
     TileColouring, WovenPlank,
 };
-use design_system::{
-    Button, ButtonGroup, ButtonSize, ButtonTone, Field, FieldError, Fieldset, FieldsetColumns,
-    Input, InputKind,
-};
+use design_system::{Field, FieldError, Fieldset, FieldsetColumns, Input, InputKind};
 use leptos::prelude::*;
+
+use super::choices::choices;
 
 const SIZE_SWATCHES: [&str; 4] = ["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4"];
 const GROUT_WIDTHS: [(u8, &str); 4] = [(2, "2 mm"), (3, "3 mm"), (5, "5 mm"), (8, "8 mm")];
@@ -185,35 +184,6 @@ fn size_options(kind: PatternKind) -> Vec<(Laying, &'static str)> {
             })
             .collect(),
     }
-}
-
-fn choice_tone(chosen: bool) -> ButtonTone {
-    if chosen {
-        ButtonTone::Primary
-    } else {
-        ButtonTone::Secondary
-    }
-}
-
-fn choices<Choice: Copy + PartialEq + Send + Sync + 'static>(
-    options: Vec<(Choice, &'static str)>,
-    chosen: RwSignal<Choice>,
-) -> AnyView {
-    let buttons = options
-        .into_iter()
-        .map(|(choice, label)| {
-            view! {
-                <Button
-                    tone=choice_tone(chosen.get() == choice)
-                    size=ButtonSize::Compact
-                    on_click=move |_| chosen.set(choice)
-                >
-                    {label}
-                </Button>
-            }
-        })
-        .collect_view();
-    view! { <ButtonGroup>{buttons}</ButtonGroup> }.into_any()
 }
 
 fn share_rows(shares: Vec<SizeShare>) -> AnyView {

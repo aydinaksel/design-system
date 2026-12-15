@@ -5,6 +5,7 @@ mod cluster;
 #[cfg(feature = "hydrate")]
 mod gpu;
 mod marble;
+mod material;
 #[cfg(any(test, feature = "hydrate"))]
 mod mesh;
 #[cfg(feature = "hydrate")]
@@ -15,9 +16,12 @@ mod spheres;
 mod stone;
 #[cfg(feature = "hydrate")]
 mod surface;
+#[cfg(feature = "hydrate")]
+mod texture;
 mod tone;
 
 pub use marble::{FlowingMarble, MarblePalette};
+pub use material::{Finish, MaterialMaps, MaterialSurface, SurfaceEffect};
 pub use spheres::{Glow, GlowingSpheres, ELECTRIC_BLUE, NIGHT_BACKGROUND};
 pub use stone::{StoneKind, StoneSurface};
 pub use tone::Rgb;

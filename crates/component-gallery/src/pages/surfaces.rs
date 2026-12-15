@@ -1,0 +1,130 @@
+use design_system::effects::{Finish, MaterialMaps, MaterialSurface, SurfaceEffect};
+use leptos::prelude::*;
+
+use super::choices::choices;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Scan {
+    Marble,
+    MarbleTiles,
+    FloorTilesTwo,
+    FloorTilesFour,
+    Terrazzo,
+    Granite,
+}
+
+const SCANS: [(Scan, &str); 6] = [
+    (Scan::Marble, "Marble"),
+    (Scan::MarbleTiles, "Marble Tiles"),
+    (Scan::FloorTilesTwo, "Floor Tiles 02"),
+    (Scan::FloorTilesFour, "Floor Tiles 04"),
+    (Scan::Terrazzo, "Terrazzo"),
+    (Scan::Granite, "Granite"),
+];
+const FINISHES: [(Finish, &str); 3] = [
+    (Finish::Polished, "Polished"),
+    (Finish::Honed, "Honed"),
+    (Finish::Leathered, "Leathered"),
+];
+
+impl Scan {
+    const fn folder(self) -> &'static str {
+        match self {
+            Self::Marble => "marble-01",
+            Self::MarbleTiles => "marble-tiles-02",
+            Self::FloorTilesTwo => "floor-tiles-02",
+            Self::FloorTilesFour => "floor-tiles-04",
+            Self::Terrazzo => "terrazzo-tiles",
+            Self::Granite => "granite-tile-03",
+        }
+    }
+
+    const fn repeats_down(self) -> f32 {
+        match self {
+            Self::Marble => 0.7,
+            Self::MarbleTiles | Self::FloorTilesTwo | Self::FloorTilesFour => 1.0,
+            Self::Terrazzo | Self::Granite => 1.2,
+        }
+    }
+
+    fn maps(self) -> MaterialMaps {
+        let folder = self.folder();
+        MaterialMaps {
+            colour: format!("/textures/{folder}/colour.webp"),
+            normal: format!("/textures/{folder}/normal.webp"),
+            roughness: format!("/textures/{folder}/roughness.webp"),
+            repeats_down: self.repeats_down(),
+        }
+    }
+}
+
+fn panel(scan: RwSignal<Scan>, effect: Signal<SurfaceEffect>) -> AnyView {
+    let surface = move || {
+        let maps = scan.get().maps();
+        let chosen = effect.get();
+        view! { <MaterialSurface maps=maps effect=chosen /> }.into_any()
+    };
+    view! { <div class="overflow-hidden relative rounded-xl h-[60vh]">{surface}</div> }.into_any()
+}
+
+fn effect_section(
+    title: &'static str,
+    explanation: &'static str,
+    controls: Option<AnyView>,
+    body: AnyView,
+) -> AnyView {
+    view! {
+        <section class="space-y-3">
+            <div class="flex flex-wrap gap-4 justify-between items-end">
+                <div>
+                    <h2 class="text-base font-semibold text-gray-900">{title}</h2>
+                    <p class="max-w-2xl text-sm text-gray-600">{explanation}</p>
+                </div>
+                {controls}
+            </div>
+            {body}
+        </section>
+    }
+    .into_any()
+}
+
+pub(crate) fn surfaces() -> AnyView {
+    let scan = RwSignal::new(Scan::Marble);
+    let finish = RwSignal::new(Finish::Polished);
+    let raking = Signal::derive(move || SurfaceEffect::RakingLight(finish.get()));
+    view! {
+        <div class="space-y-10">
+            <div class="space-y-3">
+                <p class="max-w-2xl text-sm text-gray-600">
+                    "Real material scans from Poly Haven, lit as surfaces rather than shown as photos: a colour map, a normal map for the relief and a roughness map for where light glints. Pick a scan for every panel below."
+                </p>
+                {move || choices(SCANS.to_vec(), scan)}
+            </div>
+            {effect_section(
+                "Raking Light",
+                "A low light follows the pointer across the surface. Switch the finish to compare: polished glints, honed softens, leathered lifts the texture.",
+                Some(view! { {move || choices(FINISHES.to_vec(), finish)} }.into_any()),
+                panel(scan, raking),
+            )}
+            {effect_section(
+                "Wet Look",
+                "Move the pointer to wipe the stone wet. It darkens and turns glossy, then dries back over a few seconds.",
+                None,
+                panel(scan, Signal::derive(|| SurfaceEffect::WetLook)),
+            )}
+            {effect_section(
+                "Polishing",
+                "The stone starts honed and matte. Rub it with the pointer to buff it to a lasting gloss.",
+                None,
+                panel(scan, Signal::derive(|| SurfaceEffect::Polishing)),
+            )}
+            {effect_section(
+                "Bookmatching",
+                "Two slabs cut one after the other open like a book and meet at a mirrored seam. Move the pointer to slide where the cut is taken and watch the figure change.",
+                None,
+                panel(scan, Signal::derive(|| SurfaceEffect::Bookmatch)),
+            )}
+        </div>
+    }
+    .into_any()
+}

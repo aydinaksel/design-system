@@ -5,6 +5,7 @@ pub mod behaviour_checks;
 pub mod business_charts;
 pub mod chart_arrival;
 pub mod charts;
+mod choices;
 pub mod client_side_table;
 pub mod component;
 pub mod content;
@@ -24,6 +25,7 @@ pub mod quick_filters;
 pub mod row_selection;
 pub mod sidebar;
 pub mod stone;
+pub mod surfaces;
 pub mod tables;
 
 use leptos::prelude::*;

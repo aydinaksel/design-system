@@ -12,7 +12,7 @@ use crate::pages::quick_filters::QuickFiltersPage;
 use crate::pages::tables::TablesPage;
 use crate::pages::{
     actions, activity, chart_arrival, content, detail_page, effects, forms, line_items,
-    new_document, overlays, period_filter, popovers, row_selection, stone,
+    new_document, overlays, period_filter, popovers, row_selection, stone, surfaces,
 };
 
 #[derive(Clone, Copy)]
@@ -324,7 +324,7 @@ const PAGES: [Entry; 4] = [
     },
 ];
 
-const STONE: [Entry; 4] = [
+const STONE: [Entry; 5] = [
     Entry {
         href: "/laying-patterns",
         title: "Laying Patterns",
@@ -352,6 +352,13 @@ const STONE: [Entry; 4] = [
         summary: "Granite, travertine, limestone, terrazzo, quartzite and backlit onyx.",
         glyph: LucideGlyph::Image,
         presentation: Presentation::Showcase(stone::stone_family),
+    },
+    Entry {
+        href: "/surfaces",
+        title: "Surfaces and Finishes",
+        summary: "Real scans under raking light, wetted, polished and bookmatched.",
+        glyph: LucideGlyph::Image,
+        presentation: Presentation::Showcase(surfaces::surfaces),
     },
 ];
 

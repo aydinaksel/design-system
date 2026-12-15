@@ -44,6 +44,10 @@ impl Frame {
 pub(crate) trait Scene {
     fn draw(&mut self, gl: &Gl, frame: &Frame) -> Result<(), GpuProblem>;
     fn release(&mut self, gl: &Gl);
+
+    fn complete(&self) -> bool {
+        true
+    }
 }
 
 pub(crate) type SceneBuilder = Rc<dyn Fn(&Gl) -> Result<Box<dyn Scene>, GpuProblem>>;
@@ -167,7 +171,8 @@ impl Surface {
         self.gl.bind_framebuffer(Gl::FRAMEBUFFER, None);
         self.gl.viewport(0, 0, size.0, size.1);
         match scene.draw(&self.gl, &frame) {
-            Ok(()) => self.drawn_size = Some(size),
+            Ok(()) if scene.complete() => self.drawn_size = Some(size),
+            Ok(()) => self.drawn_size = None,
             Err(problem) => self.fail(&problem),
         }
     }
