@@ -23,6 +23,8 @@ pub enum SurfaceEffect {
     WetLook,
     Polishing,
     Bookmatch,
+    Caustics,
+    SunlitDust,
 }
 
 #[component]
@@ -112,6 +114,73 @@ uniform float time;
 
 const float PI = 3.14159265;
 
+float hash(vec2 cell) {
+    cell = fract(cell * vec2(123.34, 456.21));
+    cell += dot(cell, cell + 45.32);
+    return fract(cell.x * cell.y);
+}
+
+vec2 hash_pair(vec2 cell) {
+    return fract(sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) * 43758.5453);
+}
+
+float noise(vec2 place) {
+    vec2 cell = floor(place);
+    vec2 inside = fract(place);
+    vec2 blend = inside * inside * (3.0 - 2.0 * inside);
+    return mix(
+        mix(hash(cell), hash(cell + vec2(1.0, 0.0)), blend.x),
+        mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), blend.x),
+        blend.y
+    );
+}
+
+float caustic_net(vec2 place, float time) {
+    vec2 cell = floor(place);
+    vec2 inside = fract(place);
+    float nearest = 8.0;
+    float second = 8.0;
+    for (int down = -1; down <= 1; down++) {
+        for (int across = -1; across <= 1; across++) {
+            vec2 neighbour = vec2(float(across), float(down));
+            vec2 seed = 0.5 + 0.45 * sin(time * 0.9 + 6.2831 * hash_pair(cell + neighbour));
+            vec2 offset = neighbour + seed - inside;
+            float distance_squared = dot(offset, offset);
+            if (distance_squared < nearest) {
+                second = nearest;
+                nearest = distance_squared;
+            } else if (distance_squared < second) {
+                second = distance_squared;
+            }
+        }
+    }
+    float edge = sqrt(second) - sqrt(nearest);
+    return pow(1.0 - smoothstep(0.0, 0.22, edge), 3.0);
+}
+
+float caustics(vec2 place, float time) {
+    vec2 warped = place * 4.0 + vec2(noise(place * 3.0 + time * 0.3), noise(place * 3.0 - time * 0.25)) * 0.8;
+    return caustic_net(warped, time) * 0.65 + caustic_net(warped * 1.7 + 3.1, time * 1.3) * 0.45;
+}
+
+float dust(vec2 place, vec2 held, float presence, float time) {
+    float motes = 0.0;
+    vec2 from_pointer = place - held;
+    vec2 stirred = place + normalize(from_pointer + 0.0001) * exp(-dot(from_pointer, from_pointer) * 40.0) * 0.06 * presence;
+    for (int layer = 0; layer < 3; layer++) {
+        float depth = float(layer + 1);
+        float scale = 14.0 + 12.0 * depth;
+        vec2 drifting = stirred * scale + vec2(time * 0.05 * depth, -time * 0.08 * depth);
+        vec2 cell = floor(drifting);
+        vec2 seed = hash_pair(cell);
+        vec2 centre = cell + 0.2 + 0.6 * seed + 0.12 * vec2(sin(time * 0.7 + seed.x * 20.0), cos(time * 0.5 + seed.y * 20.0));
+        float size = 0.05 + 0.07 * seed.x;
+        float twinkle = 0.55 + 0.45 * sin(time * 2.0 + seed.y * 30.0);
+        motes += smoothstep(size, 0.0, length(drifting - centre)) * step(0.5, hash(cell + 3.0)) * twinkle / depth;
+    }
+    return motes;
+}
+
 float distribution(float facing, float roughness) {
     float alpha = roughness * roughness;
     float alpha_squared = alpha * alpha;
@@ -148,6 +217,10 @@ void main() {
     vec2 light_place = mix(wander, held, pointer_presence);
 
     vec2 texture_place = place * repeats_down;
+    if (effect == 4) {
+        vec2 ripple = vec2(noise(place * 5.0 + time * 0.5), noise(place * 5.0 - time * 0.45)) - 0.5;
+        texture_place += ripple * 0.012;
+    }
     if (effect == 3) {
         texture_place = vec2(abs(place.x) + 0.35 + light_place.x * 0.6, place.y) * repeats_down;
         light_place = vec2(aspect * 0.3, 0.35);
@@ -189,17 +262,41 @@ void main() {
         albedo = mix(mix(albedo, vec3(dot(albedo, vec3(0.333))), 0.2) * 1.08, albedo * 0.94, trace);
         relief = mix(0.6, 0.25, trace);
         light_height = 0.7;
-    } else {
+    } else if (effect == 3) {
         roughness = mix(roughness, 0.08, 0.8);
         relief = 0.3;
         light_height = 1.1;
         power = 9.0;
+    } else if (effect == 4) {
+        roughness = 0.4;
+        relief = 0.35;
+        light_place = vec2(0.0, 0.1);
+        light_height = 1.6;
+        power = 6.0;
+    } else {
+        roughness = 0.6 + roughness * 0.2;
+        relief = 0.6;
+        light_place = vec2(-aspect * 0.9, 0.9);
+        light_height = 0.5;
+        power = 6.0;
     }
 
     vec3 normal = normalize(vec3(tangent_normal.xy * relief, 1.0));
     vec3 position = vec3(place, 0.0);
     vec3 lit = shade(albedo, normal, max(roughness, 0.03), position, vec3(light_place, light_height), power);
     vec3 ambient = albedo * 0.18;
+    if (effect == 4) {
+        lit += albedo * caustics(place, time) * vec3(0.85, 0.97, 1.05) * 1.4;
+        lit *= vec3(0.86, 0.97, 1.03);
+    } else if (effect == 5) {
+        vec2 beam_direction = normalize(vec2(0.55, -1.0));
+        vec2 beam_origin = vec2(-aspect * 0.15, 0.5);
+        vec2 across_beam = place - beam_origin;
+        float beam = smoothstep(0.3, 0.0, abs(across_beam.x * beam_direction.y - across_beam.y * beam_direction.x));
+        lit *= mix(vec3(0.3), vec3(1.35, 1.1, 0.8), beam);
+        ambient *= 0.6;
+        lit += beam * vec3(1.0, 0.9, 0.7) * (0.05 + dust(place, held, pointer_presence, time) * 0.9);
+    }
     vec3 exposed = vec3(1.0) - exp(-(lit + ambient) * 1.6);
     color = vec4(pow(exposed, vec3(1.0 / 2.2)), 1.0);
 }
@@ -321,6 +418,8 @@ void main() {
             SurfaceEffect::WetLook => 1,
             SurfaceEffect::Polishing => 2,
             SurfaceEffect::Bookmatch => 3,
+            SurfaceEffect::Caustics => 4,
+            SurfaceEffect::SunlitDust => 5,
         }
     }
 
@@ -329,7 +428,9 @@ void main() {
             SurfaceEffect::RakingLight(Finish::Polished)
             | SurfaceEffect::WetLook
             | SurfaceEffect::Polishing
-            | SurfaceEffect::Bookmatch => 0,
+            | SurfaceEffect::Bookmatch
+            | SurfaceEffect::Caustics
+            | SurfaceEffect::SunlitDust => 0,
             SurfaceEffect::RakingLight(Finish::Honed) => 1,
             SurfaceEffect::RakingLight(Finish::Leathered) => 2,
         }
@@ -353,7 +454,9 @@ void main() {
                 SurfaceEffect::WetLook => DRYING_PER_SECOND,
                 SurfaceEffect::RakingLight(_)
                 | SurfaceEffect::Polishing
-                | SurfaceEffect::Bookmatch => 0.0,
+                | SurfaceEffect::Bookmatch
+                | SurfaceEffect::Caustics
+                | SurfaceEffect::SunlitDust => 0.0,
             };
             Ok(Self {
                 colour: ImageTexture::load(gl, &maps.colour, Encoding::Colour)?,

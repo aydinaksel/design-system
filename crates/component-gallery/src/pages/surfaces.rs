@@ -124,6 +124,18 @@ pub(crate) fn surfaces() -> AnyView {
                 None,
                 panel(scan, Signal::derive(|| SurfaceEffect::Bookmatch)),
             )}
+            {effect_section(
+                "Caustics",
+                "Light through moving water plays over the floor of a pool or a wet room, and the surface ripples beneath it.",
+                None,
+                panel(scan, Signal::derive(|| SurfaceEffect::Caustics)),
+            )}
+            {effect_section(
+                "Sunlit Dust",
+                "A warm beam falls across the stone with dust drifting through it. Move the pointer through the beam to stir the dust.",
+                None,
+                panel(scan, Signal::derive(|| SurfaceEffect::SunlitDust)),
+            )}
         </div>
     }
     .into_any()
