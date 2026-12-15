@@ -57,7 +57,7 @@ pub(crate) fn slab_generator() -> AnyView {
                     <Button
                         tone=ButtonTone::Primary
                         on_click=move |_| {
-                            seed.update(|current| *current = current.wrapping_add(SEED_STEP))
+                            seed.update(|current| *current = current.wrapping_add(SEED_STEP));
                         }
                     >
                         "New Slab"
