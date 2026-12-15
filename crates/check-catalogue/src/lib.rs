@@ -133,11 +133,6 @@ catalogue! {
         "/quick-filters", Desktop,
         "Searches for something no stone matches and reads the table's own animations: its height must slide to the empty state instead of jumping."
     },
-    ScrollShadowsFollowTheScroll {
-        "Scroll shadows show only where there is more to scroll",
-        "/client-side-table", Phone,
-        "Scrolls the table to its start, middle and end and reads both edge shadows: right only at the start, both in the middle, left only at the end."
-    },
     PageTitlesLineUp {
         "Page titles sit in the same place on every page",
         "/tables", Desktop,
@@ -283,10 +278,10 @@ catalogue! {
         "/client-side-table", Wide,
         "On a wide screen the table does not scroll sideways, so the frozen column's dividing line must stay hidden."
     },
-    LineIssuesClearTheScrollShadows {
-        "A line's issues sit beside the frozen column, clear of the shadows",
+    LineIssuesSitBesideTheFrozenColumn {
+        "A line's issues sit beside the frozen column",
         "/line-items", Phone,
-        "Saves an uneven quantity so the line shows its issues, then measures them: their text must clear both scroll shadows and start at the frozen column's edge."
+        "Saves an uneven quantity so the line shows its issues, then measures them: they must start at the frozen column's edge and end inside the table."
     },
     MoreEditsTheWholeLineInADialog {
         "More edits the whole line in a dialog",

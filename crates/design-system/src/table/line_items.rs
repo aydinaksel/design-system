@@ -955,9 +955,9 @@ where
         };
         let column_count = spanned_columns.to_string();
         let issues_class = if frozen {
-            "sticky left-(--sticky-column-width) max-w-[calc(100cqw-var(--sticky-column-width))] space-y-2 pl-8 pr-[calc(2rem+var(--sticky-actions-width,0px))] pb-4 pt-3"
+            "sticky left-(--sticky-column-width) max-w-[calc(100cqw-var(--sticky-column-width))] space-y-2 pl-4 pr-[calc(1rem+var(--sticky-actions-width,0px))] pb-4 pt-3"
         } else {
-            "sticky left-0 max-w-[100cqw] space-y-2 pl-8 pr-[calc(2rem+var(--sticky-actions-width,0px))] pb-4 pt-3"
+            "sticky left-0 max-w-[100cqw] space-y-2 pl-4 pr-[calc(1rem+var(--sticky-actions-width,0px))] pb-4 pt-3"
         };
         move || {
             let listed = issues.get();

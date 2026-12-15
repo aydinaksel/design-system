@@ -6,7 +6,7 @@ use leptos::prelude::*;
 use crate::button::{icon_button_class, ButtonSize, ButtonTone};
 use crate::icons::{self, LucideGlyph};
 
-const TOAST_CLASS: &str = "pointer-events-auto flex w-full items-center gap-3 rounded-xl border border-edge bg-surface p-4 text-gray-900 shadow-lg transition-[translate,opacity] ease-[cubic-bezier(0.22,1,0.36,1)] starting:translate-y-[150%] starting:opacity-0 motion-reduce:transition-none";
+const TOAST_CLASS: &str = "pointer-events-auto flex w-full items-center gap-3 rounded-xl border border-edge bg-surface p-4 text-gray-900 shadow-lg transition-[translate,opacity] ease-answer starting:translate-y-[150%] starting:opacity-0 motion-reduce:transition-none";
 const SUCCESS_VISIBLE_DURATION: Duration = Duration::from_secs(5);
 const TRANSITION_MILLISECONDS: u64 = 500;
 const LEAVING_DURATION: Duration = Duration::from_millis(TRANSITION_MILLISECONDS);

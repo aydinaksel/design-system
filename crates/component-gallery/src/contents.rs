@@ -11,7 +11,7 @@ use crate::pages::page_loading::PageLoadingPage;
 use crate::pages::quick_filters::QuickFiltersPage;
 use crate::pages::tables::TablesPage;
 use crate::pages::{
-    actions, activity, chart_arrival, content, detail_page, effects, forms, line_items,
+    actions, activity, chart_arrival, content, detail_page, effects, forms, line_items, motion,
     new_document, overlays, period_filter, popovers, row_selection, slab_generator, stone,
     surfaces,
 };
@@ -294,6 +294,79 @@ const CONTENT: [Entry; 7] = [
     },
 ];
 
+const MOTION: [Entry; 10] = [
+    Entry {
+        href: "/easing",
+        title: "Easing Curves",
+        summary: "The named curves every transition draws from, side by side.",
+        glyph: LucideGlyph::Move,
+        presentation: Presentation::Showcase(motion::easing),
+    },
+    Entry {
+        href: "/entrances",
+        title: "Entrances",
+        summary: "Words and cards that fade, sharpen and settle into place.",
+        glyph: LucideGlyph::ChevronsDown,
+        presentation: Presentation::Showcase(motion::entrances),
+    },
+    Entry {
+        href: "/link-hovers",
+        title: "Link Hovers",
+        summary: "Underlines, letter rolls and menus that dim the other links.",
+        glyph: LucideGlyph::MousePointer2,
+        presentation: Presentation::Showcase(motion::link_hovers),
+    },
+    Entry {
+        href: "/editorial-page",
+        title: "Editorial Page",
+        summary: "A video hero, widening pictures, project rows and small magazine type, together.",
+        glyph: LucideGlyph::FileText,
+        presentation: Presentation::Standalone,
+    },
+    Entry {
+        href: "/site-menus",
+        title: "Site Menus",
+        summary: "A sliding drawer and a full-screen takeover for public sites.",
+        glyph: LucideGlyph::PanelLeft,
+        presentation: Presentation::Showcase(motion::site_menus),
+    },
+    Entry {
+        href: "/parallax",
+        title: "Parallax",
+        summary: "Pictures that drift against their frames as the page scrolls.",
+        glyph: LucideGlyph::Layers,
+        presentation: Presentation::Showcase(motion::parallax),
+    },
+    Entry {
+        href: "/magnetic",
+        title: "Magnetic Buttons",
+        summary: "Buttons that lean toward the pointer and spring back.",
+        glyph: LucideGlyph::MousePointer2,
+        presentation: Presentation::Showcase(motion::magnetic),
+    },
+    Entry {
+        href: "/scrolling",
+        title: "Scrolling",
+        summary: "Wheel scrolling that glides, with text that softens near the bottom edge.",
+        glyph: LucideGlyph::ScrollText,
+        presentation: Presentation::Showcase(motion::scrolling),
+    },
+    Entry {
+        href: "/chart-arrival",
+        title: "Chart Arrival",
+        summary: "Charts that draw themselves in when they come into view.",
+        glyph: LucideGlyph::TrendingUp,
+        presentation: Presentation::Showcase(chart_arrival::chart_arrival),
+    },
+    Entry {
+        href: "/glowing-spheres",
+        title: "Glowing Spheres",
+        summary: "A lit cluster that follows the pointer, with bloom.",
+        glyph: LucideGlyph::MousePointerClick,
+        presentation: Presentation::Showcase(effects::glowing_spheres),
+    },
+];
+
 const PAGES: [Entry; 4] = [
     Entry {
         href: "/new-document",
@@ -370,23 +443,6 @@ const STONE: [Entry; 6] = [
     },
 ];
 
-const MOTION: [Entry; 2] = [
-    Entry {
-        href: "/chart-arrival",
-        title: "Chart Arrival",
-        summary: "Charts that draw themselves in when they come into view.",
-        glyph: LucideGlyph::TrendingUp,
-        presentation: Presentation::Showcase(chart_arrival::chart_arrival),
-    },
-    Entry {
-        href: "/glowing-spheres",
-        title: "Glowing Spheres",
-        summary: "A lit cluster that follows the pointer, with bloom.",
-        glyph: LucideGlyph::MousePointerClick,
-        presentation: Presentation::Showcase(effects::glowing_spheres),
-    },
-];
-
 const TESTING: [Entry; 1] = [Entry {
     href: "/behaviour-checks",
     title: "Behaviour Checks",
@@ -422,6 +478,11 @@ pub const GROUPS: [Group; 9] = [
         entries: &CONTENT,
     },
     Group {
+        key: "motion",
+        title: "Motion",
+        entries: &MOTION,
+    },
+    Group {
         key: "pages",
         title: "Pages",
         entries: &PAGES,
@@ -430,11 +491,6 @@ pub const GROUPS: [Group; 9] = [
         key: "stone",
         title: "Stone",
         entries: &STONE,
-    },
-    Group {
-        key: "motion",
-        title: "Motion",
-        entries: &MOTION,
     },
     Group {
         key: "testing",

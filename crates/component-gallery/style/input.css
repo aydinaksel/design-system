@@ -2,3 +2,15 @@
 @import "../../design-system/style/design-system.css";
 
 @source "../src";
+
+@font-face {
+  font-family: "Cinzel";
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("/fonts/cinzel-latin.woff2") format("woff2");
+}
+
+@theme {
+  --font-wordmark: "Cinzel", var(--font-serif);
+}

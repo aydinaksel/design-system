@@ -1,7 +1,7 @@
 use leptos::prelude::*;
 use leptos::web_sys::HtmlElement;
 
-const SLIDE_TRANSITION: &str = "transform 250ms cubic-bezier(0.4, 0, 0.2, 1)";
+const SLIDE_TRANSITION: &str = "transform 250ms var(--ease-settle)";
 const REDUCED_MOTION_QUERY: &str = "(prefers-reduced-motion: reduce)";
 
 pub(crate) fn prefers_reduced_motion() -> bool {
@@ -101,7 +101,7 @@ mod height_watch {
 
     use super::{commit_styles_before_transition, prefers_reduced_motion, set_style};
 
-    const HEIGHT_TRANSITION: &str = "height 300ms cubic-bezier(0.2, 0, 0, 1)";
+    const HEIGHT_TRANSITION: &str = "height 300ms var(--ease-settle)";
     const HEIGHT_TRANSITION_MILLISECONDS: u64 = 320;
     const UNCHANGED_PIXELS: f64 = 0.5;
 

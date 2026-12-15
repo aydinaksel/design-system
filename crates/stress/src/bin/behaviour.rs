@@ -37,7 +37,6 @@ const WRAPPED_FIELD_VALUES_SCRIPT: &str = "(() => { const values = [...document.
 const WATCH_FOR_HEIGHT_SLIDE_SCRIPT: &str = "(() => { window.heightSlid = false; const frame = document.querySelector('main [data-sized-by-rows]'); if (!frame) return false; const started = performance.now(); const look = () => { if (frame.getAnimations().some(animation => animation.transitionProperty === 'height')) { window.heightSlid = true; } else if (performance.now() - started < 6000) { setTimeout(look, 10); } }; look(); return true; })()";
 const WATCH_FOR_MENU_HEIGHT_SLIDE_SCRIPT: &str = "(() => { window.menuHeightSlid = false; const started = performance.now(); const look = () => { if (document.getAnimations().some(animation => animation.transitionProperty === 'height' && animation.effect?.target?.closest('[role=dialog]'))) { window.menuHeightSlid = true; } else if (performance.now() - started < 6000) { setTimeout(look, 10); } }; look(); return true; })()";
 const UNMATCHED_SEARCH: &str = "zzzz";
-const SHADOWS_AT_SCROLL_POSITIONS_SCRIPT: &str = "(async () => { const scroller = document.querySelector('main .table-scroller'); const edges = scroller.parentElement.querySelector('.table-edges'); const shown = pseudo => Number(getComputedStyle(edges, pseudo).opacity) > 0.5; const reading = async left => { scroller.scrollTo({left, behavior: 'instant'}); await new Promise(resolve => setTimeout(resolve, 300)); return [shown('::before'), shown('::after')]; }; const end = scroller.scrollWidth - scroller.clientWidth; return [await reading(0), await reading(end / 2), await reading(end)]; })()";
 const TITLED_PAGES: [(&str, &str); 3] = [
     ("/quick-filters", "Quick Filters"),
     ("/client-side-table", "Client-Side Table"),
@@ -50,7 +49,6 @@ const IDENTITY_SECTION_BOX_SCRIPT: &str = "(() => { const identity =[...document
 const HEADER_BUTTON_ARRIVALS_SCRIPT: &str = "(async () => { document.querySelector('button[aria-label=\"Edit Identity\"]').click(); const named = name => [...document.querySelectorAll('main section button')].find(button => button.textContent.trim() === name); for (let attempt = 0; attempt < 100 && !(named('Save') && named('Cancel')); attempt++) { await new Promise(resolve => setTimeout(resolve, 10)); } const transition = (name, property) => named(name)?.parentElement.getAnimations().find(animation => animation.transitionProperty === property); const firstLeft = named('Save').getBoundingClientRect().left; const fades = [!!transition('Save', 'opacity'), !!transition('Cancel', 'opacity')]; await new Promise(resolve => setTimeout(resolve, 400)); return [firstLeft, named('Save').getBoundingClientRect().left, ...fades]; })()";
 const SAVED_VALUE_ANIMATIONS_SCRIPT: &str = "[...document.querySelectorAll('main section [data-value-changed]')].flatMap(value => value.getAnimations().map(animation => animation.animationName))";
 const SAVED_ITEM_NAME: &str = "Travertine Versailles Set";
-const ISSUES_CLEAR_OF_SHADOWS_SCRIPT: &str = "(() => { const edges = document.querySelector('main .table-edges'); const issues = document.querySelector('main tbody [role=alert]'); const frame = edges.getBoundingClientRect(); const box = issues.getBoundingClientRect(); const style = getComputedStyle(issues); const before = getComputedStyle(edges, '::before'); const after = getComputedStyle(edges, '::after'); return [getComputedStyle(edges).visibility, box.left + parseFloat(style.paddingLeft), frame.left + parseFloat(before.left) + parseFloat(before.width), box.right - parseFloat(style.paddingRight), frame.right - parseFloat(after.right) - parseFloat(after.width)]; })()";
 const EDITED_QUANTITY: &str = "124.8";
 const BATCH_NUMBER: &str = "B-2041";
 const DIALOG_BATCH_FIELD: &str = "[data-check-batch]";
@@ -891,23 +889,6 @@ fn filter_menu_slides_to_its_values(session: Arc<PageSession>) -> RunningCheck {
     })
 }
 
-fn scroll_shadows_follow_the_scroll(session: Arc<PageSession>) -> RunningCheck {
-    Box::pin(async move {
-        wait_until(
-            &session,
-            "!!document.querySelector('main tbody tr td')",
-            "the stones to load",
-        )
-        .await?;
-        let readings: Vec<(bool, bool)> =
-            value(&session, SHADOWS_AT_SCROLL_POSITIONS_SCRIPT).await?;
-        ensure(
-            readings == [(false, true), (true, true), (true, false)],
-            || format!("the (left, right) shadows at the start, middle and end were {readings:?}"),
-        )
-    })
-}
-
 fn page_titles_line_up(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         let first: f64 = value(&session, TITLE_TOP_SCRIPT).await?;
@@ -1080,7 +1061,7 @@ fn filling_table_ends_at_the_window_bottom(session: Arc<PageSession>) -> Running
     })
 }
 
-fn line_issues_clear_the_scroll_shadows(session: Arc<PageSession>) -> RunningCheck {
+fn line_issues_sit_beside_the_frozen_column(session: Arc<PageSession>) -> RunningCheck {
     Box::pin(async move {
         click(&session, "main tbody tr button[aria-label='Edit Line']").await?;
         replace_text(&session, "main tr[data-line-editor] input", UNEVEN_QUANTITY).await?;
@@ -1095,25 +1076,6 @@ fn line_issues_clear_the_scroll_shadows(session: Arc<PageSession>) -> RunningChe
             "the line's issues to show",
         )
         .await?;
-        let (shadows, text_left, left_shadow_end, text_right, right_shadow_start): (
-            String,
-            f64,
-            f64,
-            f64,
-            f64,
-        ) = value(&session, ISSUES_CLEAR_OF_SHADOWS_SCRIPT).await?;
-        ensure(shadows == "visible", || {
-            format!("the scroll shadows were {shadows} beside the line's issues")
-        })?;
-        ensure(
-            text_left + POSITION_TOLERANCE_PIXELS >= left_shadow_end
-                && text_right <= right_shadow_start + POSITION_TOLERANCE_PIXELS,
-            || {
-                format!(
-                    "the issues' text spans {text_left:.0}px to {text_right:.0}px, under the shadows ending at {left_shadow_end:.0}px and starting at {right_shadow_start:.0}px"
-                )
-            },
-        )?;
         let placed: (f64, f64, f64, f64) = value(&session, ISSUES_PLACEMENT_SCRIPT).await?;
         let (issues_left, issues_right, frozen_right, table_right) = placed;
         ensure_close(
@@ -1685,7 +1647,6 @@ fn script_for(key: CheckKey) -> fn(Arc<PageSession>) -> RunningCheck {
         CheckKey::FieldValuesStayOnOneLine => field_values_stay_on_one_line,
         CheckKey::TableHeightFollowsItsRows => table_height_follows_its_rows,
         CheckKey::FilterMenuSlidesToItsValues => filter_menu_slides_to_its_values,
-        CheckKey::ScrollShadowsFollowTheScroll => scroll_shadows_follow_the_scroll,
         CheckKey::PageTitlesLineUp => page_titles_line_up,
         CheckKey::ListTableKeepsItsPlaceWhileLoading => list_table_keeps_its_place_while_loading,
         CheckKey::ClientTableKeepsItsPlaceWhileLoading => {
@@ -1724,7 +1685,7 @@ fn script_for(key: CheckKey) -> fn(Arc<PageSession>) -> RunningCheck {
         CheckKey::SaveAndCancelSplitFromTheLonePencil => save_and_cancel_split_from_the_pencil,
         CheckKey::FrozenEdgeShowsWhenTheTableScrolls => frozen_edge_shows_when_the_table_scrolls,
         CheckKey::FrozenEdgeHidesWhenTheTableFits => frozen_edge_hides_when_the_table_fits,
-        CheckKey::LineIssuesClearTheScrollShadows => line_issues_clear_the_scroll_shadows,
+        CheckKey::LineIssuesSitBesideTheFrozenColumn => line_issues_sit_beside_the_frozen_column,
         CheckKey::MoreEditsTheWholeLineInADialog => more_edits_the_whole_line_in_a_dialog,
         CheckKey::MoreMovesAnEditFromTheRowToTheDialog => {
             more_moves_an_edit_from_the_row_to_the_dialog

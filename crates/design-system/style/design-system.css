@@ -35,9 +35,29 @@
   --color-heat-4: var(--color-blue-500);
   --color-heat-5: var(--color-blue-700);
 
-  --animate-fade-in: fade-in 180ms ease-out;
-  --animate-value-rise: value-rise 180ms ease-out;
-  --animate-value-text: value-text 1600ms ease-out;
+  --ease-fade: cubic-bezier(0.5, 0, 0.25, 1);
+  --ease-arrive: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-answer: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-settle: cubic-bezier(0.2, 0, 0, 1);
+  --ease-sweep: cubic-bezier(0.19, 1, 0.22, 1);
+  --ease-glide: cubic-bezier(0.165, 0.84, 0.44, 1);
+
+  --font-display: var(--font-serif);
+  --font-wordmark: var(--font-display);
+  --text-editorial: 0.8125rem;
+  --text-editorial--line-height: 1.5;
+  --text-statement: clamp(1.375rem, 2.6667vw, 2rem);
+  --text-statement--line-height: 1.2;
+  --text-headline: clamp(2.5rem, 5.3333vw, 4rem);
+  --text-headline--line-height: 0.9;
+  --text-display: clamp(2.5rem, 8vw, 6rem);
+  --text-display--line-height: 0.9;
+  --ease-spring: linear(0, 0.0297, 0.1082, 0.2208, 0.3536, 0.4947, 0.6343, 0.7648, 0.8806, 0.9784, 1.0564, 1.1144, 1.1535, 1.1754, 1.1826, 1.1778, 1.164, 1.1437, 1.1197, 1.0939, 1.0684, 1.0444, 1.0231, 1.005, 0.9905, 0.9797, 0.9723, 0.9681, 0.9667, 0.9674, 0.9699, 0.9735, 0.9779, 0.9825, 0.9872, 0.9916, 0.9956, 0.9989, 1.0016, 1.0036, 1.005, 1.0058, 1.0061, 1.006, 1.0055, 1.0049, 1.0041, 1.0032, 1.0024, 1.0016, 1.0009, 1.0002, 0.9997, 0.9994, 0.9991, 0.999, 0.9989, 0.9989, 0.999, 0.9991, 1);
+  --ease-spring-firm: linear(0, 0.0439, 0.1522, 0.2946, 0.4481, 0.5965, 0.7292, 0.8405, 0.9282, 0.9929, 1.0369, 1.0633, 1.0758, 1.0779, 1.0729, 1.0636, 1.0521, 1.0401, 1.0287, 1.0187, 1.0105, 1.0041, 0.9995, 0.9965, 0.9947, 0.994, 0.994, 0.9945, 0.9953, 0.9962, 0.9971, 0.998, 0.9987, 0.9993, 0.9998, 1.0001, 1.0003, 1.0004, 1.0005, 1.0005, 1);
+
+  --animate-fade-in: fade-in 180ms var(--ease-arrive);
+  --animate-value-rise: value-rise 180ms var(--ease-arrive);
+  --animate-value-text: value-text 1600ms var(--ease-fade);
   --animate-shimmer: shimmer 1.6s linear infinite;
 
   @keyframes value-rise {
@@ -198,7 +218,7 @@ dialog[open]::backdrop {
 
 ::view-transition-group(*) {
   animation-duration: 220ms;
-  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  animation-timing-function: var(--ease-settle);
 }
 
 .page-transition {
@@ -229,7 +249,7 @@ dialog[open]::backdrop {
 
 @media (prefers-reduced-motion: no-preference) {
   [data-page-state="arrived"] > :not([data-waiting-spinner]) {
-    animation: page-arrive 200ms ease-out;
+    animation: page-arrive 200ms var(--ease-fade);
   }
 }
 
@@ -257,8 +277,8 @@ dialog[open]::backdrop {
     overflow-y: clip;
     opacity: 0;
     transition:
-      block-size 200ms cubic-bezier(0.2, 0, 0, 1),
-      opacity 150ms ease-out,
+      block-size 200ms var(--ease-settle),
+      opacity 150ms var(--ease-fade),
       content-visibility 200ms allow-discrete;
   }
 
@@ -279,10 +299,6 @@ dialog[open]::backdrop {
 }
 
 @layer components {
-  .table-frame {
-    --table-edge-width: 2rem;
-  }
-
   .table-frame:has([data-row-action-buttons="2"]) {
     --row-action-buttons: 2;
   }
@@ -298,55 +314,42 @@ dialog[open]::backdrop {
   .table-scroller {
     display: grid;
     scroll-padding-block-start: var(--spacing-table-header);
-    scroll-padding-inline:
-      calc(var(--sticky-column-width, 0px) + var(--table-edge-width))
-      calc(var(--sticky-actions-width, 0px) + var(--table-edge-width));
+    scroll-padding-inline: var(--sticky-column-width, 0px) var(--sticky-actions-width, 0px);
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black var(--table-start-fade),
+      black calc(100% - var(--table-end-fade)),
+      transparent
+    );
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .table-scroller {
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll(self inline);
+    }
+
+    .table-scroller:not([data-sticky-first-column], [data-sticky-actions]) {
+      animation-name: table-start-fade, table-end-fade;
+      animation-range: 0px 2rem, calc(100% - 2rem) 100%;
+    }
+
+    .table-scroller[data-sticky-first-column]:not([data-sticky-actions]) {
+      animation-name: table-end-fade;
+      animation-range: calc(100% - 2rem) 100%;
+    }
+
+    .table-scroller[data-sticky-actions]:not([data-sticky-first-column]) {
+      animation-name: table-start-fade;
+      animation-range: 0px 2rem;
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .table-scroller {
       scroll-behavior: smooth;
-    }
-  }
-
-  .table-edges {
-    position: absolute;
-    inset: 1px;
-    z-index: 20;
-    overflow: hidden;
-    border-radius: calc(var(--radius-xl) - 1px);
-    pointer-events: none;
-  }
-
-  .table-edges::before,
-  .table-edges::after {
-    content: "";
-    position: absolute;
-    inset-block: 0;
-    width: var(--table-edge-width);
-    opacity: 0;
-    transition: opacity 150ms ease-out;
-  }
-
-  .table-edges::before {
-    left: var(--sticky-column-width, 0px);
-    background: linear-gradient(to right, rgb(17 24 39 / 0.1), transparent);
-  }
-
-  .table-edges::after {
-    right: var(--sticky-actions-width, 0px);
-    background: linear-gradient(to left, rgb(17 24 39 / 0.1), transparent);
-  }
-
-  [data-scrolled-from-start] > .table-edges::before,
-  [data-scrolls-sideways]:not([data-scrolled-to-end]) > .table-edges::after {
-    opacity: 1;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .table-edges::before,
-    .table-edges::after {
-      transition: none;
     }
   }
 
@@ -447,23 +450,28 @@ dialog[open]::backdrop {
   }
 
   [data-sticky-first-column]:not([data-selectable-rows]) tr > :first-child:not([colspan])::after,
-  [data-sticky-first-column][data-selectable-rows] tr > :nth-child(2):not([colspan])::after,
-  [data-sticky-actions] tr > :last-child:not([colspan])::after {
+  [data-sticky-first-column][data-selectable-rows] tr > :nth-child(2):not([colspan])::after {
     content: "";
     position: absolute;
-    inset-block: 0;
-    width: 1px;
-    background-color: var(--color-divider);
+    inset-block: 1px;
+    inset-inline-start: 100%;
+    width: 1rem;
+    background-color: inherit;
+    mask-image: linear-gradient(to right, black, transparent);
     opacity: 0;
     pointer-events: none;
   }
 
-  [data-sticky-first-column] tr > :is(:first-child, :nth-child(2))::after {
-    inset-inline-end: 0;
-  }
-
-  [data-sticky-actions] tr > :last-child::after {
-    inset-inline-start: 0;
+  [data-sticky-actions] tr > :last-child:not([colspan])::after {
+    content: "";
+    position: absolute;
+    inset-block: 1px;
+    inset-inline-end: 100%;
+    width: 1rem;
+    background-color: inherit;
+    mask-image: linear-gradient(to left, black, transparent);
+    opacity: 0;
+    pointer-events: none;
   }
 
   [data-scrolls-sideways] [data-sticky-first-column]:not([data-selectable-rows]) tr > :first-child:not([colspan])::after,
@@ -484,6 +492,187 @@ dialog[open]::backdrop {
 @media (prefers-reduced-motion: no-preference) {
   [data-value-changed] {
     animation: var(--animate-value-text), var(--animate-value-rise);
+  }
+}
+
+@keyframes arrive-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes arrive-focus {
+  from {
+    filter: blur(8px);
+    scale: 0.96;
+  }
+}
+
+@utility arrive {
+  animation:
+    arrive-fade 1.3s var(--ease-fade) backwards,
+    arrive-focus 1s var(--ease-arrive) backwards;
+  animation-delay: calc(var(--arrival-order, 0) * 120ms);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: arrive-fade 1.3s var(--ease-fade) backwards;
+    animation-delay: calc(var(--arrival-order, 0) * 120ms);
+  }
+}
+
+@utility arrive-on-scroll {
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation:
+        arrive-fade linear both,
+        arrive-focus var(--ease-arrive) both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 35%;
+    }
+  }
+}
+
+@keyframes parallax {
+  from {
+    translate: 0 calc(var(--parallax-strength) * -100%);
+  }
+  to {
+    translate: 0 calc(var(--parallax-strength) * 100%);
+  }
+}
+
+@utility parallax {
+  --parallax-strength: 0.1;
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      scale: calc(1 + 2 * var(--parallax-strength));
+      animation: parallax linear both;
+      animation-timeline: view();
+    }
+  }
+}
+
+@keyframes widen {
+  from {
+    clip-path: inset(0 var(--widen-from) round var(--widen-radius));
+  }
+  to {
+    clip-path: inset(0 0 round 0);
+  }
+}
+
+@keyframes widen-then-narrow {
+  0%,
+  100% {
+    clip-path: inset(0 var(--widen-from) round var(--widen-radius));
+  }
+  40%,
+  60% {
+    clip-path: inset(0 0 round 0);
+  }
+}
+
+@keyframes widen-content {
+  from {
+    scale: 0.85;
+  }
+  to {
+    scale: 1;
+  }
+}
+
+@utility widening {
+  --widen-from: 25%;
+  --widen-radius: 0.75rem;
+  view-timeline-name: --widening;
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: widen linear both;
+      animation-timeline: --widening;
+      animation-range: entry 0% cover 50%;
+    }
+  }
+}
+
+@utility widening-then-narrowing {
+  --widen-from: 25%;
+  --widen-radius: 0.75rem;
+  view-timeline-name: --widening;
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: widen-then-narrow linear both;
+      animation-timeline: --widening;
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+
+@utility widening-content {
+  transform-origin: 50% 0;
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: widen-content linear both;
+      animation-timeline: --widening;
+      animation-range: entry 0% cover 50%;
+    }
+  }
+}
+
+@keyframes soften-near-bottom {
+  from {
+    opacity: 0.2;
+    filter: blur(6px);
+  }
+}
+
+@utility soften-near-bottom {
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: soften-near-bottom linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 14vh;
+    }
+  }
+}
+
+[data-sticky-first-column]:not([data-selectable-rows]) tr > :first-child:not([colspan]),
+[data-sticky-first-column][data-selectable-rows] tr > :nth-child(2):not([colspan]),
+[data-sticky-actions] tr > :last-child:not([colspan]) {
+  overflow: clip;
+  overflow-clip-margin: 1rem;
+}
+
+@property --table-start-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --table-end-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes table-start-fade {
+  from {
+    --table-start-fade: 0px;
+  }
+  to {
+    --table-start-fade: 1rem;
+  }
+}
+
+@keyframes table-end-fade {
+  from {
+    --table-end-fade: 1rem;
+  }
+  to {
+    --table-end-fade: 0px;
   }
 }
 

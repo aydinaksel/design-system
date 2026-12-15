@@ -1416,15 +1416,15 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
 
     fn frame_class(&self) -> String {
         if self.fill_height {
-            format!("table-frame relative {FITTED_COLUMN_CLASS}")
+            format!("table-frame relative overflow-clip rounded-xl border border-edge bg-surface {FITTED_COLUMN_CLASS}")
         } else {
-            "table-frame relative".to_owned()
+            "table-frame relative overflow-clip rounded-xl border border-edge bg-surface".to_owned()
         }
     }
 
     fn scroller_class(&self, overflow_class: &str) -> String {
         format!(
-            "@container table-scroller w-full max-w-full {overflow_class} rounded-xl border border-edge bg-surface text-sm tabular-nums {}",
+            "@container table-scroller w-full max-w-full {overflow_class} bg-surface text-sm tabular-nums {}",
             fitted_class(BODY_MAX_HEIGHT_CLASS, self.fill_height)
         )
     }
@@ -1537,8 +1537,6 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                 class=frame_class
                 style=frame_style
                 data-scrolls-sideways=ScrollEdges::attribute(edges.scrolls_sideways)
-                data-scrolled-from-start=ScrollEdges::attribute(edges.scrolled_from_start)
-                data-scrolled-to-end=ScrollEdges::attribute(edges.scrolled_to_end)
             >
                 <div
                     node_ref=scroller
@@ -1565,8 +1563,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                         {self.footer()}
                     </table>
                 </div>
-                <div class="text-sm table-edges" aria-hidden="true"></div>
-                {refresh_cover(loading, "inset-px")}
+                {refresh_cover(loading, "inset-0")}
             </div>
         }
         .into_any()
