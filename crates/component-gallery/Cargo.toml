@@ -79,6 +79,7 @@ workspace = true
 [package.metadata.leptos]
 output-name = "component-gallery"
 site-root = "target/site"
+assets-dir = "public"
 site-pkg-dir = "pkg"
 tailwind-input-file = "style/input.css"
 site-addr = "127.0.0.1:3005"
