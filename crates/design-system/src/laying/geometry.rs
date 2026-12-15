@@ -216,7 +216,7 @@ pub(crate) fn herringbone(length: f64, width: f64) -> Motif {
             rectangle(0.0, width, width, length, 0),
         ],
         first_step: Point::new(width, width),
-        second_step: Point::new(2.0 * length, 0.0),
+        second_step: Point::new(length, -length),
     }
 }
 

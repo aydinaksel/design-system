@@ -1,9 +1,13 @@
 use design_system::edge_profile::{EdgeProfile, EdgeProfileView, SlabThickness};
 use design_system::effects::{StoneKind, StoneSurface};
 use design_system::laying::{
-    BondOffset, Laying, LayingPatternView, ModuleUnit, Plank, SizeShare, TileColouring,
+    BondOffset, Laying, LayingPatternView, Measure, ModuleUnit, Plank, PlankProblem, SizeShare,
+    TileColouring, WovenPlank,
 };
-use design_system::{Button, ButtonGroup, ButtonSize, ButtonTone};
+use design_system::{
+    Button, ButtonGroup, ButtonSize, ButtonTone, Field, FieldError, Fieldset, FieldsetColumns,
+    Input, InputKind,
+};
 use leptos::prelude::*;
 
 const SIZE_SWATCHES: [&str; 4] = ["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4"];
@@ -54,17 +58,26 @@ const MODULE_UNITS: [(ModuleUnit, &str); 4] = [
     (ModuleUnit::Chateau, "Château"),
     (ModuleUnit::Grande, "Grande"),
 ];
-const PLANKS: [(u16, u8, &str); 4] = [
+const PLANKS: [(f64, f64, &str); 4] = [
+    (400.0, 200.0, "40 × 20"),
+    (600.0, 200.0, "60 × 20"),
+    (600.0, 150.0, "60 × 15"),
+    (900.0, 150.0, "90 × 15"),
+];
+const BOND_TILES: [(f64, f64, &str); 4] = [
+    (600.0, 300.0, "60 × 30"),
+    (900.0, 300.0, "90 × 30"),
+    (300.0, 300.0, "30 × 30"),
+    (600.0, 600.0, "60 × 60"),
+];
+const WOVEN_PLANKS: [(u16, u8, &str); 3] = [
     (200, 2, "40 × 20"),
     (200, 3, "60 × 20"),
-    (150, 4, "60 × 15"),
-    (150, 6, "90 × 15"),
+    (100, 3, "30 × 10"),
 ];
-const BOND_TILES: [(u16, u8, &str); 4] = [
-    (300, 2, "60 × 30"),
-    (300, 3, "90 × 30"),
-    (300, 1, "30 × 30"),
-    (600, 1, "60 × 60"),
+const MEASURES: [(Measure, &str); 2] = [
+    (Measure::Centimetres, "Centimetres"),
+    (Measure::Inches, "Inches"),
 ];
 const SQUARE_SIDES: [(u16, &str); 3] = [(300, "30 × 30"), (400, "40 × 40"), (600, "60 × 60")];
 const HEXAGON_SIDES: [(u16, &str); 3] = [
@@ -79,15 +92,34 @@ const HOPSCOTCH_SIZES: [(u16, u16, &str); 3] = [
 ];
 
 fn plank_options(
-    tiles: &[(u16, u8, &'static str)],
+    tiles: &[(f64, f64, &'static str)],
     lay: fn(Plank) -> Laying,
 ) -> Vec<(Laying, &'static str)> {
     tiles
         .iter()
-        .filter_map(|(width, ratio, label)| {
-            Plank::new(*width, *ratio).map(|plank| (lay(plank), *label))
+        .filter_map(|(length, width, label)| {
+            Plank::new(*length, *width, Measure::Centimetres)
+                .ok()
+                .map(|plank| (lay(plank), *label))
         })
         .collect()
+}
+
+fn plank_laying(kind: PatternKind) -> Option<fn(Plank) -> Laying> {
+    match kind {
+        PatternKind::Herringbone => Some(Laying::Herringbone),
+        PatternKind::DiagonalHerringbone => Some(Laying::DiagonalHerringbone),
+        PatternKind::Chevron => Some(Laying::Chevron),
+        PatternKind::HalfBond => Some(|plank| Laying::Bond(plank, BondOffset::Half)),
+        PatternKind::ThirdBond => Some(|plank| Laying::Bond(plank, BondOffset::Third)),
+        PatternKind::StackBond => Some(|plank| Laying::Bond(plank, BondOffset::Stacked)),
+        PatternKind::French
+        | PatternKind::Roman
+        | PatternKind::Basketweave
+        | PatternKind::Diagonal
+        | PatternKind::Hexagon
+        | PatternKind::Hopscotch => None,
+    }
 }
 
 fn size_options(kind: PatternKind) -> Vec<(Laying, &'static str)> {
@@ -103,7 +135,12 @@ fn size_options(kind: PatternKind) -> Vec<(Laying, &'static str)> {
         PatternKind::Herringbone => plank_options(&PLANKS, Laying::Herringbone),
         PatternKind::DiagonalHerringbone => plank_options(&PLANKS, Laying::DiagonalHerringbone),
         PatternKind::Chevron => plank_options(&PLANKS, Laying::Chevron),
-        PatternKind::Basketweave => plank_options(&PLANKS, Laying::Basketweave),
+        PatternKind::Basketweave => WOVEN_PLANKS
+            .iter()
+            .filter_map(|(width, planks, label)| {
+                WovenPlank::new(*width, *planks).map(|woven| (Laying::Basketweave(woven), *label))
+            })
+            .collect(),
         PatternKind::HalfBond => {
             plank_options(&BOND_TILES, |plank| Laying::Bond(plank, BondOffset::Half))
         }
@@ -205,6 +242,53 @@ fn share_rows(shares: Vec<SizeShare>) -> AnyView {
         .into_any()
 }
 
+fn custom_plank(kind: RwSignal<PatternKind>, laying: RwSignal<Laying>) -> AnyView {
+    let length = RwSignal::new(String::new());
+    let width = RwSignal::new(String::new());
+    let measure = RwSignal::new(Measure::Centimetres);
+    let problem = RwSignal::new(None::<PlankProblem>);
+    Effect::new(move |_| {
+        let Some(lay) = plank_laying(kind.get()) else {
+            return;
+        };
+        let (length_text, width_text) = (length.get(), width.get());
+        if length_text.trim().is_empty() || width_text.trim().is_empty() {
+            problem.set(None);
+            return;
+        }
+        match Plank::parse(&length_text, &width_text, measure.get()) {
+            Ok(plank) => {
+                problem.set(None);
+                laying.set(lay(plank));
+            }
+            Err(found) => problem.set(Some(found)),
+        }
+    });
+    let error = Signal::derive(move || {
+        problem
+            .get()
+            .map(|found| FieldError::new(found.to_string()))
+    });
+    let form = move || {
+        plank_laying(kind.get()).is_some().then(|| {
+            view! {
+                <div class="space-y-3 max-w-md">
+                    {move || choices(MEASURES.to_vec(), measure)}
+                    <Fieldset legend="Your Own Size" columns=FieldsetColumns::Two>
+                        <Field label="Length" error=error>
+                            <Input value=length kind=InputKind::Decimal placeholder="70" />
+                        </Field>
+                        <Field label="Width">
+                            <Input value=width kind=InputKind::Decimal placeholder="12.5" />
+                        </Field>
+                    </Fieldset>
+                </div>
+            }
+        })
+    };
+    form.into_any()
+}
+
 pub(crate) fn laying_patterns() -> AnyView {
     let kind = RwSignal::new(PatternKind::French);
     let laying = RwSignal::new(Laying::French(ModuleUnit::EightInches));
@@ -231,7 +315,7 @@ pub(crate) fn laying_patterns() -> AnyView {
                     {move || choices(size_options(kind.get()), laying)}
                     {move || choices(GROUT_WIDTHS.to_vec(), grout)}
                     {move || choices(COLOURINGS.to_vec(), colouring)}
-                </div>
+                </div> {custom_plank(kind, laying)}
             </div>
             <div class="grid gap-6 lg:grid-cols-[1fr_20rem]">
                 <figure class="space-y-2">

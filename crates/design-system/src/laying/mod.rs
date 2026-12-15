@@ -45,6 +45,13 @@ pub enum Measure {
 }
 
 impl Measure {
+    const fn millimetres_per_unit(self) -> f64 {
+        match self {
+            Self::Inches => MILLIMETRES_PER_INCH,
+            Self::Centimetres => 10.0,
+        }
+    }
+
     fn length(self, millimetres: f64) -> String {
         match self {
             Self::Inches => format!("{}″", trimmed(millimetres / MILLIMETRES_PER_INCH)),
@@ -69,21 +76,95 @@ fn trimmed(value: f64) -> String {
     }
 }
 
+const LARGEST_PLANK_MILLIMETRES: f64 = 5_000.0;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlankProblem {
+    NotANumber,
+    TooSmall,
+    TooLarge,
+    WiderThanLong,
+}
+
+impl std::fmt::Display for PlankProblem {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(match self {
+            Self::NotANumber => "Enter the length and width as numbers.",
+            Self::TooSmall => "The length and width must be more than zero.",
+            Self::TooLarge => "A tile longer than 5 metres cannot be laid in this preview.",
+            Self::WiderThanLong => "The width cannot be more than the length.",
+        })
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Plank {
-    width_millimetres: u16,
-    length_to_width: u8,
+    length_millimetres: f64,
+    width_millimetres: f64,
+    measure: Measure,
 }
 
 impl Plank {
+    pub fn new(
+        length_millimetres: f64,
+        width_millimetres: f64,
+        measure: Measure,
+    ) -> Result<Self, PlankProblem> {
+        if !length_millimetres.is_finite() || !width_millimetres.is_finite() {
+            return Err(PlankProblem::NotANumber);
+        }
+        if length_millimetres <= 0.0 || width_millimetres <= 0.0 {
+            return Err(PlankProblem::TooSmall);
+        }
+        if length_millimetres > LARGEST_PLANK_MILLIMETRES {
+            return Err(PlankProblem::TooLarge);
+        }
+        if width_millimetres > length_millimetres {
+            return Err(PlankProblem::WiderThanLong);
+        }
+        Ok(Self {
+            length_millimetres,
+            width_millimetres,
+            measure,
+        })
+    }
+
+    pub fn parse(length: &str, width: &str, measure: Measure) -> Result<Self, PlankProblem> {
+        let number = |text: &str| {
+            text.trim()
+                .replace(',', ".")
+                .parse::<f64>()
+                .ok()
+                .ok_or(PlankProblem::NotANumber)
+        };
+        let scale = measure.millimetres_per_unit();
+        Self::new(number(length)? * scale, number(width)? * scale, measure)
+    }
+
+    fn width(self) -> f64 {
+        self.width_millimetres
+    }
+
+    fn length(self) -> f64 {
+        self.length_millimetres
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WovenPlank {
+    width_millimetres: u16,
+    planks: u8,
+}
+
+impl WovenPlank {
     #[must_use]
-    pub const fn new(width_millimetres: u16, length_to_width: u8) -> Option<Self> {
-        if width_millimetres == 0 || length_to_width == 0 {
+    pub const fn new(width_millimetres: u16, planks: u8) -> Option<Self> {
+        if width_millimetres == 0 || planks == 0 {
             None
         } else {
             Some(Self {
                 width_millimetres,
-                length_to_width,
+                planks,
             })
         }
     }
@@ -93,7 +174,7 @@ impl Plank {
     }
 
     fn length(self) -> f64 {
-        self.width() * f64::from(self.length_to_width)
+        self.width() * f64::from(self.planks)
     }
 }
 
@@ -114,14 +195,14 @@ impl BondOffset {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Laying {
     French(ModuleUnit),
     Roman(ModuleUnit),
     Herringbone(Plank),
     DiagonalHerringbone(Plank),
     Chevron(Plank),
-    Basketweave(Plank),
+    Basketweave(WovenPlank),
     Bond(Plank, BondOffset),
     Diagonal {
         side_millimetres: u16,
@@ -201,7 +282,7 @@ impl Laying {
                 herringbone(plank.length(), plank.width()).rotated(FRAC_PI_4)
             }
             Self::Chevron(plank) => chevron(plank.length(), plank.width()),
-            Self::Basketweave(plank) => basketweave(plank.width(), plank.length_to_width),
+            Self::Basketweave(woven) => basketweave(woven.width(), woven.planks),
             Self::Bond(plank, offset) => bond(plank.length(), plank.width(), offset.fraction()),
             Self::Diagonal { side_millimetres } => {
                 let side = f64::from(side_millimetres);
@@ -218,7 +299,14 @@ impl Laying {
     const fn measure(self) -> Measure {
         match self {
             Self::French(unit) | Self::Roman(unit) => unit.measure(),
-            _ => Measure::Centimetres,
+            Self::Herringbone(plank)
+            | Self::DiagonalHerringbone(plank)
+            | Self::Chevron(plank)
+            | Self::Bond(plank, _) => plank.measure,
+            Self::Basketweave(_)
+            | Self::Diagonal { .. }
+            | Self::Hexagon { .. }
+            | Self::Hopscotch { .. } => Measure::Centimetres,
         }
     }
 
@@ -240,8 +328,8 @@ impl Laying {
             Self::Herringbone(plank)
             | Self::DiagonalHerringbone(plank)
             | Self::Chevron(plank)
-            | Self::Basketweave(plank)
             | Self::Bond(plank, _) => vec![pair(plank.length(), plank.width())],
+            Self::Basketweave(woven) => vec![pair(woven.length(), woven.width())],
             Self::Diagonal { side_millimetres } => {
                 let side = f64::from(side_millimetres);
                 vec![pair(side, side)]
@@ -428,9 +516,92 @@ mod tests {
     }
 
     #[test]
-    fn a_plank_needs_a_width_and_a_length() {
-        assert!(Plank::new(0, 3).is_none());
-        assert!(Plank::new(100, 0).is_none());
-        assert!(Plank::new(100, 3).is_some());
+    fn a_woven_plank_needs_a_width_and_a_count() {
+        assert!(WovenPlank::new(0, 3).is_none());
+        assert!(WovenPlank::new(100, 0).is_none());
+        assert!(WovenPlank::new(100, 3).is_some());
+    }
+
+    #[test]
+    fn planks_parse_from_centimetres_and_inches() {
+        let close = |parsed: Result<Plank, PlankProblem>, length: f64, width: f64| {
+            parsed.is_ok_and(|plank| {
+                (plank.length() - length).abs() < 1e-9 && (plank.width() - width).abs() < 1e-9
+            })
+        };
+        assert!(close(
+            Plank::parse("70", "12,5", Measure::Centimetres),
+            700.0,
+            125.0
+        ));
+        assert!(close(
+            Plank::parse("24", "6", Measure::Inches),
+            609.6,
+            152.4
+        ));
+    }
+
+    #[test]
+    fn planks_name_their_problem() {
+        assert_eq!(
+            Plank::parse("seventy", "12", Measure::Centimetres),
+            Err(PlankProblem::NotANumber)
+        );
+        assert_eq!(
+            Plank::parse("0", "0", Measure::Centimetres),
+            Err(PlankProblem::TooSmall)
+        );
+        assert_eq!(
+            Plank::parse("12", "70", Measure::Centimetres),
+            Err(PlankProblem::WiderThanLong)
+        );
+        assert_eq!(
+            Plank::parse("900", "20", Measure::Centimetres),
+            Err(PlankProblem::TooLarge)
+        );
+    }
+
+    #[test]
+    fn any_herringbone_plank_covers_the_floor_exactly_once() {
+        for (length, width) in [
+            (700.0, 125.0),
+            (609.6, 152.4),
+            (300.0, 175.0),
+            (450.0, 450.0),
+        ] {
+            let plank = Plank::new(length, width, Measure::Centimetres);
+            assert!(plank.is_ok(), "{length} x {width}");
+            if let Ok(plank) = plank {
+                assert_covers_once("herringbone", &Laying::Herringbone(plank).motif());
+            }
+        }
+    }
+
+    proptest::proptest! {
+        #[test]
+        fn a_plank_is_accepted_exactly_when_it_fits(
+            length in -100.0_f64..6_000.0,
+            width in -100.0_f64..6_000.0,
+        ) {
+            let fits = length > 0.0
+                && width > 0.0
+                && width <= length
+                && length <= LARGEST_PLANK_MILLIMETRES;
+            proptest::prop_assert_eq!(Plank::new(length, width, Measure::Centimetres).is_ok(), fits);
+        }
+
+        #[test]
+        fn a_parsed_plank_keeps_the_sizes_it_was_given(
+            length in 1.0_f64..400.0,
+            share in 0.01_f64..1.0,
+        ) {
+            let width = length * share;
+            let parsed = Plank::parse(&length.to_string(), &width.to_string(), Measure::Centimetres);
+            proptest::prop_assert!(parsed.is_ok());
+            if let Ok(plank) = parsed {
+                proptest::prop_assert!((plank.length() - length * 10.0).abs() < 1e-9);
+                proptest::prop_assert!((plank.width() - width * 10.0).abs() < 1e-9);
+            }
+        }
     }
 }
