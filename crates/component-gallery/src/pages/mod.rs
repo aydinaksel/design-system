@@ -24,6 +24,7 @@ pub mod popovers;
 pub mod quick_filters;
 pub mod row_selection;
 pub mod sidebar;
+pub mod slab_generator;
 pub mod stone;
 pub mod surfaces;
 pub mod tables;

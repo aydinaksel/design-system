@@ -12,7 +12,8 @@ use crate::pages::quick_filters::QuickFiltersPage;
 use crate::pages::tables::TablesPage;
 use crate::pages::{
     actions, activity, chart_arrival, content, detail_page, effects, forms, line_items,
-    new_document, overlays, period_filter, popovers, row_selection, stone, surfaces,
+    new_document, overlays, period_filter, popovers, row_selection, slab_generator, stone,
+    surfaces,
 };
 
 #[derive(Clone, Copy)]
@@ -324,7 +325,7 @@ const PAGES: [Entry; 4] = [
     },
 ];
 
-const STONE: [Entry; 5] = [
+const STONE: [Entry; 6] = [
     Entry {
         href: "/laying-patterns",
         title: "Laying Patterns",
@@ -359,6 +360,13 @@ const STONE: [Entry; 5] = [
         summary: "Real scans under raking light, wetted, polished and bookmatched.",
         glyph: LucideGlyph::Image,
         presentation: Presentation::Showcase(surfaces::surfaces),
+    },
+    Entry {
+        href: "/slab-generator",
+        title: "Slab Generator",
+        summary: "One-of-a-kind marble slabs from veins, warmth and contrast.",
+        glyph: LucideGlyph::Image,
+        presentation: Presentation::Showcase(slab_generator::slab_generator),
     },
 ];
 
