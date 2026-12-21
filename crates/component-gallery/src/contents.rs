@@ -430,7 +430,8 @@ const STONE: [Entry; 6] = [
     Entry {
         href: "/surfaces",
         title: "Surfaces and Finishes",
-        summary: "Real scans under raking light, wetted, polished and bookmatched.",
+        summary:
+            "Real scans under raking light, reflecting a room, wetted, polished and bookmatched.",
         glyph: LucideGlyph::Image,
         presentation: Presentation::Showcase(surfaces::surfaces),
     },

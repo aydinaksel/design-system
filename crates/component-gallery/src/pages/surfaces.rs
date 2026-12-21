@@ -1,4 +1,6 @@
-use design_system::effects::{Finish, MaterialMaps, MaterialSurface, SurfaceEffect};
+use design_system::effects::{
+    EnvironmentMaps, Finish, MaterialMaps, MaterialSurface, SurfaceEffect,
+};
 use leptos::prelude::*;
 
 use super::choices::choices;
@@ -11,16 +13,22 @@ enum Scan {
     FloorTilesFour,
     Terrazzo,
     Granite,
+    RusticStoneWall,
 }
 
-const SCANS: [(Scan, &str); 6] = [
+const SCANS: [(Scan, &str); 7] = [
     (Scan::Marble, "Marble"),
     (Scan::MarbleTiles, "Marble Tiles"),
     (Scan::FloorTilesTwo, "Floor Tiles 02"),
     (Scan::FloorTilesFour, "Floor Tiles 04"),
     (Scan::Terrazzo, "Terrazzo"),
     (Scan::Granite, "Granite"),
+    (Scan::RusticStoneWall, "Rustic Stone Wall"),
 ];
+const BATHROOM_FOLDER: &str = "/environments/modern-bathroom";
+const BATHROOM_SKYLIGHT_TURNS: f32 = 0.47;
+const REFLECTION_FINISHES: [(Finish, &str); 2] =
+    [(Finish::Polished, "Polished"), (Finish::Honed, "Honed")];
 const FINISHES: [(Finish, &str); 3] = [
     (Finish::Polished, "Polished"),
     (Finish::Honed, "Honed"),
@@ -36,13 +44,17 @@ impl Scan {
             Self::FloorTilesFour => "floor-tiles-04",
             Self::Terrazzo => "terrazzo-tiles",
             Self::Granite => "granite-tile-03",
+            Self::RusticStoneWall => "rustic-stone-wall-02",
         }
     }
 
     const fn repeats_down(self) -> f32 {
         match self {
             Self::Marble => 0.7,
-            Self::MarbleTiles | Self::FloorTilesTwo | Self::FloorTilesFour => 1.0,
+            Self::MarbleTiles
+            | Self::FloorTilesTwo
+            | Self::FloorTilesFour
+            | Self::RusticStoneWall => 1.0,
             Self::Terrazzo | Self::Granite => 1.2,
         }
     }
@@ -55,6 +67,15 @@ impl Scan {
             roughness: format!("/textures/{folder}/roughness.webp"),
             repeats_down: self.repeats_down(),
         }
+    }
+}
+
+fn modern_bathroom() -> EnvironmentMaps {
+    EnvironmentMaps {
+        reflections: [0, 1, 2, 3, 4]
+            .map(|level| format!("{BATHROOM_FOLDER}/reflection-{level}.webp")),
+        irradiance: format!("{BATHROOM_FOLDER}/irradiance.webp"),
+        rotation_turns: BATHROOM_SKYLIGHT_TURNS,
     }
 }
 
@@ -92,6 +113,10 @@ pub(crate) fn surfaces() -> AnyView {
     let scan = RwSignal::new(Scan::Marble);
     let finish = RwSignal::new(Finish::Polished);
     let raking = Signal::derive(move || SurfaceEffect::RakingLight(finish.get()));
+    let reflection_finish = RwSignal::new(Finish::Polished);
+    let reflection = Signal::derive(move || {
+        SurfaceEffect::Reflection(reflection_finish.get(), modern_bathroom())
+    });
     view! {
         <div class="space-y-10">
             <div class="space-y-3">
@@ -105,6 +130,15 @@ pub(crate) fn surfaces() -> AnyView {
                 "A low light follows the pointer across the surface. Switch the finish to compare: polished glints, honed softens, leathered lifts the texture.",
                 Some(view! { {move || choices(FINISHES.to_vec(), finish)} }.into_any()),
                 panel(scan, raking),
+            )}
+            {effect_section(
+                "Reflection",
+                "The stone hangs in a sunlit bathroom and is lit only by the room around it. Move the pointer to tilt the slab and sweep the skylight across it. Polished stone mirrors the room, honed blurs it into a soft sheen.",
+                Some(
+                    view! { {move || choices(REFLECTION_FINISHES.to_vec(), reflection_finish)} }
+                        .into_any(),
+                ),
+                panel(scan, reflection),
             )}
             {effect_section(
                 "Wet Look",

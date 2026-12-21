@@ -17,7 +17,21 @@ pub enum Finish {
     Leathered,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub const REFLECTION_LEVELS: usize = 5;
+
+/// An equirectangular panorama prefiltered for image-based lighting. Every
+/// image stores each channel as `log2(radiance)` mapped from [-10, 7] onto
+/// 0 to 255, losslessly. `reflections` runs from a mirror at roughness 0 to
+/// roughness 1 in even steps, each level half the width of the one before,
+/// and `irradiance` holds cosine-weighted mean radiance.
+#[derive(Clone, Debug, PartialEq)]
+pub struct EnvironmentMaps {
+    pub reflections: [String; REFLECTION_LEVELS],
+    pub irradiance: String,
+    pub rotation_turns: f32,
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub enum SurfaceEffect {
     RakingLight(Finish),
     WetLook,
@@ -25,6 +39,7 @@ pub enum SurfaceEffect {
     Bookmatch,
     Caustics,
     SunlitDust,
+    Reflection(Finish, EnvironmentMaps),
 }
 
 #[component]
@@ -56,8 +71,8 @@ mod scene {
     };
     use super::super::pointer::SmoothedPointer;
     use super::super::surface::{boxed, run, Frame, Scene};
-    use super::super::texture::{Encoding, ImageTexture};
-    use super::{Finish, MaterialMaps, SurfaceEffect};
+    use super::super::texture::{Encoding, ImageTexture, PanoramaTexture};
+    use super::{EnvironmentMaps, Finish, MaterialMaps, SurfaceEffect};
 
     const TRACE_SIZE_PIXELS: i32 = 512;
     const BRUSH_RADIUS: f32 = 0.09;
@@ -66,6 +81,8 @@ mod scene {
     const NORMAL_UNIT: u32 = 1;
     const ROUGHNESS_UNIT: u32 = 2;
     const TRACE_UNIT: u32 = 3;
+    const REFLECTION_UNIT: u32 = 4;
+    const IRRADIANCE_UNIT: u32 = 5;
 
     const TRACE_SHADER: &str = r"#version 300 es
 precision highp float;
@@ -111,8 +128,18 @@ uniform int finish;
 uniform vec2 pointer;
 uniform float pointer_presence;
 uniform float time;
+uniform sampler2D reflection_map;
+uniform sampler2D irradiance_map;
+uniform float environment_turns;
 
 const float PI = 3.14159265;
+const float LOWEST_STOP = -10.0;
+const float HIGHEST_STOP = 7.0;
+const float ROUGHEST_REFLECTION_LEVEL = 4.0;
+const float LEAN_RADIANS = 0.3;
+const float DIELECTRIC_REFLECTANCE = 0.04;
+const float MIRROR_RELIEF = 0.06;
+const float ENVIRONMENT_EXPOSURE = 0.7;
 
 float hash(vec2 cell) {
     cell = fract(cell * vec2(123.34, 456.21));
@@ -209,6 +236,67 @@ vec3 shade(vec3 albedo, vec3 normal, float roughness, vec3 place, vec3 light, fl
     return (diffuse + fresnel * specular) * lit * falloff;
 }
 
+void apply_finish(inout float roughness, inout float relief, inout vec3 albedo) {
+    if (finish == 0) {
+        roughness = mix(roughness, 0.06, 0.85);
+        relief = 0.25;
+    } else if (finish == 1) {
+        roughness = 0.55 + roughness * 0.3;
+        relief = 0.55;
+        albedo = mix(albedo, vec3(dot(albedo, vec3(0.333))), 0.15) * 1.06;
+    } else {
+        roughness = 0.5 + roughness * 0.2;
+        relief = 1.8;
+    }
+}
+
+vec2 panorama_place(vec3 direction) {
+    float longitude = atan(direction.x, -direction.z);
+    float polar = acos(clamp(direction.y, -1.0, 1.0));
+    return vec2(longitude / (2.0 * PI) + 0.5 + environment_turns, polar / PI);
+}
+
+vec3 panorama(sampler2D map, vec3 direction, float level) {
+    vec3 encoded = textureLod(map, panorama_place(direction), level).rgb;
+    return exp2(mix(vec3(LOWEST_STOP), vec3(HIGHEST_STOP), encoded));
+}
+
+vec3 lean(vec3 direction, vec2 angles) {
+    float across_sine = sin(angles.x);
+    float across_cosine = cos(angles.x);
+    vec3 turned = vec3(
+        direction.x * across_cosine + direction.z * across_sine,
+        direction.y,
+        direction.z * across_cosine - direction.x * across_sine
+    );
+    float up_sine = sin(angles.y);
+    float up_cosine = cos(angles.y);
+    return vec3(
+        turned.x,
+        turned.y * up_cosine + turned.z * up_sine,
+        turned.z * up_cosine - turned.y * up_sine
+    );
+}
+
+// Karis's fit to the split-sum environment BRDF:
+// https://www.unrealengine.com/en-US/blog/physically-based-shading-on-mobile
+vec2 environment_brdf(float roughness, float facing) {
+    vec4 fitted = roughness * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04);
+    float grazing = min(fitted.x * fitted.x, exp2(-9.28 * facing)) * fitted.x + fitted.y;
+    return vec2(-1.04, 1.04) * grazing + fitted.zw;
+}
+
+vec3 shade_by_environment(vec3 albedo, vec3 normal, float roughness, vec3 place) {
+    vec3 toward_eye = normalize(vec3(0.0, 0.0, 2.2) - place);
+    vec3 reflected = reflect(-toward_eye, normal);
+    float facing = max(dot(normal, toward_eye), 0.0001);
+    vec2 response = environment_brdf(roughness, facing);
+    vec3 specular = panorama(reflection_map, reflected, roughness * ROUGHEST_REFLECTION_LEVEL)
+        * (DIELECTRIC_REFLECTANCE * response.x + response.y);
+    vec3 diffuse = albedo * (1.0 - DIELECTRIC_REFLECTANCE) * panorama(irradiance_map, normal, 0.0);
+    return (diffuse + specular) * ENVIRONMENT_EXPOSURE;
+}
+
 void main() {
     float aspect = resolution.x / max(resolution.y, 1.0);
     vec2 place = (surface - 0.5) * vec2(aspect, 1.0);
@@ -239,16 +327,11 @@ void main() {
     if (effect == 0) {
         light_height = 0.18;
         power = 5.0;
+        apply_finish(roughness, relief, albedo);
+    } else if (effect == 6) {
+        apply_finish(roughness, relief, albedo);
         if (finish == 0) {
-            roughness = mix(roughness, 0.06, 0.85);
-            relief = 0.25;
-        } else if (finish == 1) {
-            roughness = 0.55 + roughness * 0.3;
-            relief = 0.55;
-            albedo = mix(albedo, vec3(dot(albedo, vec3(0.333))), 0.15) * 1.06;
-        } else {
-            roughness = 0.5 + roughness * 0.2;
-            relief = 1.8;
+            relief = MIRROR_RELIEF;
         }
     } else if (effect == 1) {
         roughness = mix(0.6 + roughness * 0.25, 0.04, trace);
@@ -283,8 +366,17 @@ void main() {
 
     vec3 normal = normalize(vec3(tangent_normal.xy * relief, 1.0));
     vec3 position = vec3(place, 0.0);
-    vec3 lit = shade(albedo, normal, max(roughness, 0.03), position, vec3(light_place, light_height), power);
+    vec3 lit = vec3(0.0);
     vec3 ambient = albedo * 0.18;
+    if (effect == 6) {
+        vec2 wandering_lean = vec2(sin(time * 0.23), sin(time * 0.31) * 0.6);
+        vec2 held_lean = (vec2(pointer.x, 1.0 - pointer.y) - 0.5) * 2.0;
+        vec2 angles = mix(wandering_lean, held_lean, pointer_presence) * LEAN_RADIANS;
+        lit = shade_by_environment(albedo, lean(normal, angles), roughness, position);
+        ambient = vec3(0.0);
+    } else {
+        lit = shade(albedo, normal, max(roughness, 0.03), position, vec3(light_place, light_height), power);
+    }
     if (effect == 4) {
         lit += albedo * caustics(place, time) * vec3(0.85, 0.97, 1.05) * 1.4;
         lit *= vec3(0.86, 0.97, 1.03);
@@ -398,6 +490,45 @@ void main() {
         pointer: Option<WebGlUniformLocation>,
         pointer_presence: Option<WebGlUniformLocation>,
         time: Option<WebGlUniformLocation>,
+        environment_maps: [Option<WebGlUniformLocation>; 2],
+        environment_turns: Option<WebGlUniformLocation>,
+    }
+
+    struct Environment {
+        reflections: PanoramaTexture,
+        irradiance: PanoramaTexture,
+        rotation_turns: f32,
+    }
+
+    impl Environment {
+        fn load(gl: &Gl, maps: &EnvironmentMaps) -> Result<Self, GpuProblem> {
+            Ok(Self {
+                reflections: PanoramaTexture::load(gl, &maps.reflections)?,
+                irradiance: PanoramaTexture::load(gl, std::slice::from_ref(&maps.irradiance))?,
+                rotation_turns: maps.rotation_turns,
+            })
+        }
+
+        fn loaded(&self) -> bool {
+            self.reflections.loaded() && self.irradiance.loaded()
+        }
+
+        fn bind(&self, gl: &Gl, uniforms: &Uniforms) {
+            let units = [REFLECTION_UNIT, IRRADIANCE_UNIT];
+            let textures = [&self.reflections.texture, &self.irradiance.texture];
+            for ((unit, texture), location) in
+                units.iter().zip(textures).zip(&uniforms.environment_maps)
+            {
+                bind_texture_unit(gl, *unit, texture);
+                gl.uniform1i(location.as_ref(), i32::try_from(*unit).unwrap_or_default());
+            }
+            gl.uniform1f(uniforms.environment_turns.as_ref(), self.rotation_turns);
+        }
+
+        fn release(&self, gl: &Gl) {
+            self.reflections.release(gl);
+            self.irradiance.release(gl);
+        }
     }
 
     struct MaterialScene {
@@ -407,12 +538,13 @@ void main() {
         normal: ImageTexture,
         roughness: ImageTexture,
         trace: Trace,
+        environment: Option<Environment>,
         effect: SurfaceEffect,
         repeats_down: f32,
         pointer: SmoothedPointer,
     }
 
-    const fn effect_index(effect: SurfaceEffect) -> i32 {
+    const fn effect_index(effect: &SurfaceEffect) -> i32 {
         match effect {
             SurfaceEffect::RakingLight(_) => 0,
             SurfaceEffect::WetLook => 1,
@@ -420,24 +552,28 @@ void main() {
             SurfaceEffect::Bookmatch => 3,
             SurfaceEffect::Caustics => 4,
             SurfaceEffect::SunlitDust => 5,
+            SurfaceEffect::Reflection(..) => 6,
         }
     }
 
-    const fn finish_index(effect: SurfaceEffect) -> i32 {
+    const fn finish_index(effect: &SurfaceEffect) -> i32 {
         match effect {
             SurfaceEffect::RakingLight(Finish::Polished)
+            | SurfaceEffect::Reflection(Finish::Polished, _)
             | SurfaceEffect::WetLook
             | SurfaceEffect::Polishing
             | SurfaceEffect::Bookmatch
             | SurfaceEffect::Caustics
             | SurfaceEffect::SunlitDust => 0,
-            SurfaceEffect::RakingLight(Finish::Honed) => 1,
-            SurfaceEffect::RakingLight(Finish::Leathered) => 2,
+            SurfaceEffect::RakingLight(Finish::Honed)
+            | SurfaceEffect::Reflection(Finish::Honed, _) => 1,
+            SurfaceEffect::RakingLight(Finish::Leathered)
+            | SurfaceEffect::Reflection(Finish::Leathered, _) => 2,
         }
     }
 
     impl MaterialScene {
-        fn new(gl: &Gl, maps: &MaterialMaps, effect: SurfaceEffect) -> Result<Self, GpuProblem> {
+        fn new(gl: &Gl, maps: &MaterialMaps, effect: &SurfaceEffect) -> Result<Self, GpuProblem> {
             let program = Program::full_screen(gl, MATERIAL_SHADER)?;
             let uniforms = Uniforms {
                 maps: ["colour_map", "normal_map", "roughness_map", "trace_map"]
@@ -449,6 +585,9 @@ void main() {
                 pointer: program.uniform(gl, "pointer"),
                 pointer_presence: program.uniform(gl, "pointer_presence"),
                 time: program.uniform(gl, "time"),
+                environment_maps: ["reflection_map", "irradiance_map"]
+                    .map(|name| program.uniform(gl, name)),
+                environment_turns: program.uniform(gl, "environment_turns"),
             };
             let fading_per_second = match effect {
                 SurfaceEffect::WetLook => DRYING_PER_SECOND,
@@ -456,16 +595,29 @@ void main() {
                 | SurfaceEffect::Polishing
                 | SurfaceEffect::Bookmatch
                 | SurfaceEffect::Caustics
-                | SurfaceEffect::SunlitDust => 0.0,
+                | SurfaceEffect::SunlitDust
+                | SurfaceEffect::Reflection(..) => 0.0,
+            };
+            let environment = match effect {
+                SurfaceEffect::Reflection(_, environment) => {
+                    Some(Environment::load(gl, environment)?)
+                }
+                SurfaceEffect::RakingLight(_)
+                | SurfaceEffect::WetLook
+                | SurfaceEffect::Polishing
+                | SurfaceEffect::Bookmatch
+                | SurfaceEffect::Caustics
+                | SurfaceEffect::SunlitDust => None,
             };
             Ok(Self {
                 colour: ImageTexture::load(gl, &maps.colour, Encoding::Colour)?,
                 normal: ImageTexture::load(gl, &maps.normal, Encoding::Data)?,
                 roughness: ImageTexture::load(gl, &maps.roughness, Encoding::Data)?,
                 trace: Trace::new(gl, fading_per_second)?,
+                environment,
                 program,
                 uniforms,
-                effect,
+                effect: effect.clone(),
                 repeats_down: maps.repeats_down,
                 pointer: SmoothedPointer::centred(),
             })
@@ -506,14 +658,17 @@ void main() {
                 gl.uniform1i(location.as_ref(), i32::try_from(*unit).unwrap_or_default());
             }
             let uniforms = &self.uniforms;
+            if let Some(environment) = &self.environment {
+                environment.bind(gl, uniforms);
+            }
             gl.uniform2f(
                 uniforms.resolution.as_ref(),
                 f32::from(u16::try_from(frame.width_pixels).unwrap_or(u16::MAX)),
                 f32::from(u16::try_from(frame.height_pixels).unwrap_or(u16::MAX)),
             );
             gl.uniform1f(uniforms.repeats_down.as_ref(), self.repeats_down);
-            gl.uniform1i(uniforms.effect.as_ref(), effect_index(self.effect));
-            gl.uniform1i(uniforms.finish.as_ref(), finish_index(self.effect));
+            gl.uniform1i(uniforms.effect.as_ref(), effect_index(&self.effect));
+            gl.uniform1i(uniforms.finish.as_ref(), finish_index(&self.effect));
             gl.uniform2f(
                 uniforms.pointer.as_ref(),
                 self.pointer.across,
@@ -531,17 +686,24 @@ void main() {
             self.normal.release(gl);
             self.roughness.release(gl);
             self.trace.release(gl);
+            if let Some(environment) = &self.environment {
+                environment.release(gl);
+            }
         }
 
         fn complete(&self) -> bool {
-            self.colour.loaded() && self.normal.loaded() && self.roughness.loaded()
+            let environment_loaded = self.environment.as_ref().is_none_or(Environment::loaded);
+            self.colour.loaded()
+                && self.normal.loaded()
+                && self.roughness.loaded()
+                && environment_loaded
         }
     }
 
     pub(super) fn start(canvas: NodeRef<Canvas>, maps: MaterialMaps, effect: SurfaceEffect) {
         run(
             canvas,
-            Rc::new(move |gl: &Gl| MaterialScene::new(gl, &maps, effect).map(boxed)),
+            Rc::new(move |gl: &Gl| MaterialScene::new(gl, &maps, &effect).map(boxed)),
         );
     }
 }

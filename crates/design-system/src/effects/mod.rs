@@ -21,7 +21,9 @@ mod texture;
 mod tone;
 
 pub use marble::{FlowingMarble, MarblePalette, MarbleSlab, SlabRecipe};
-pub use material::{Finish, MaterialMaps, MaterialSurface, SurfaceEffect};
+pub use material::{
+    EnvironmentMaps, Finish, MaterialMaps, MaterialSurface, SurfaceEffect, REFLECTION_LEVELS,
+};
 pub use spheres::{Glow, GlowingSpheres, ELECTRIC_BLUE, NIGHT_BACKGROUND};
 pub use stone::{StoneKind, StoneSurface};
 pub use tone::Rgb;
