@@ -53,8 +53,9 @@ mod tests {
     #[test]
     fn every_vertex_lies_on_the_unit_sphere() {
         let mesh = unit_sphere(12, 18);
-        for point in mesh.positions.chunks_exact(3) {
-            let radius = (point[0] * point[0] + point[1] * point[1] + point[2] * point[2]).sqrt();
+        let (points, _remainder) = mesh.positions.as_chunks::<3>();
+        for &[x, y, z] in points {
+            let radius = (x * x + y * y + z * z).sqrt();
             assert!((radius - 1.0).abs() < 1e-5);
         }
     }

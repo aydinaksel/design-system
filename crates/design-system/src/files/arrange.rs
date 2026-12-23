@@ -163,10 +163,7 @@ impl Arranging {
             let Some(from) = draft.iter().position(|file| file.key == key) else {
                 return;
             };
-            name = draft
-                .get(from)
-                .map(|file| file.name.clone())
-                .unwrap_or_default();
+            name = draft.get(from).map_or_default(|file| file.name.clone());
             moved_any = moved(draft, from, target);
         });
         if moved_any {

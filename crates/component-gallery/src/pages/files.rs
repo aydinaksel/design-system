@@ -114,9 +114,7 @@ fn file_columns() -> Vec<Column<StoredFile>> {
         })
         .filterable(),
         Column::text("added_on", "Added On", |file: &StoredFile| {
-            file.added_on
-                .map(|date| date.to_string())
-                .unwrap_or_default()
+            file.added_on.map_or_default(|date| date.to_string())
         })
         .minimum_width_characters(10)
         .sortable(),

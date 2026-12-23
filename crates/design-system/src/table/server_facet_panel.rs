@@ -302,7 +302,7 @@ fn offered_options(facet_values: &LoadedFacetValues, column_key: &str) -> Vec<Mu
     };
     all.iter()
         .find(|values| values.column_key == column_key)
-        .map(|values| {
+        .map_or_default(|values| {
             values
                 .values
                 .iter()
@@ -313,7 +313,6 @@ fn offered_options(facet_values: &LoadedFacetValues, column_key: &str) -> Vec<Mu
                 })
                 .collect()
         })
-        .unwrap_or_default()
 }
 
 #[component]

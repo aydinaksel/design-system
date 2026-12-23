@@ -474,9 +474,7 @@ where
     let row_key = row_key.or_else(|| selection.as_ref().map(RowSelection::row_key));
     let (refreshing, set_refreshing) = signal(false);
     let search_text = ArcRwSignal::new(
-        query
-            .map(|query| query.with_untracked(|query| query.search.clone()))
-            .unwrap_or_default(),
+        query.map_or_default(|query| query.with_untracked(|query| query.search.clone())),
     );
     let columns: Arc<[Column<Row>]> = columns.into();
     let column_filters: ArcRwSignal<ClientColumnFilters> = ArcRwSignal::new(HashMap::new());
@@ -825,9 +823,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
 
     fn row_cells(&self, row: &Row, changes: Option<&RowChangeTracker<Row>>) -> AnyView {
         let state = self.clone();
-        let changed_columns = changes
-            .map(|tracker| tracker.changed_columns(row))
-            .unwrap_or_default();
+        let changed_columns = changes.map_or_default(|tracker| tracker.changed_columns(row));
         let row = row.clone();
         (move || {
             state
@@ -876,8 +872,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
         let extra = self
             .row_class
             .as_ref()
-            .map(|class_for_row| class_for_row(row))
-            .unwrap_or_default();
+            .map_or_default(|class_for_row| class_for_row(row));
         let target = self.row_target(row);
         if let Some(selection) = self.selection.clone() {
             return self.selectable_row(selection, row, cells, &extra, target);
@@ -1089,9 +1084,7 @@ impl<Row: Clone + Send + Sync + 'static> TableState<Row> {
                     {format!("{selected_count} selected")}
                     <button
                         type="button"
-                        class=format!(
-                            "text-accent-600 cursor-pointer rounded-sm hover:underline focus-ring",
-                        )
+                        class="text-accent-600 cursor-pointer rounded-sm hover:underline focus-ring".to_string()
                         on:click=move |_| selection.clear()
                     >
                         "Clear"

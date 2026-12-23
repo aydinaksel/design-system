@@ -351,8 +351,7 @@ fn line_cells(form: &LineForm<StoneLineDraft>) -> Vec<LineCell> {
         draft.with(|line| {
             positive_thousandths(&line.quantity)
                 .zip(pence(&line.unit_price))
-                .map(|(quantity, price)| pounds(line_total_pence(quantity, price)))
-                .unwrap_or_default()
+                .map_or_default(|(quantity, price)| pounds(line_total_pence(quantity, price)))
         })
     });
     vec![

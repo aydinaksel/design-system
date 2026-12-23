@@ -177,8 +177,7 @@ fn finish_label(code: &str) -> String {
     FINISHES
         .iter()
         .find(|(value, _)| *value == code)
-        .map(|(_, label)| (*label).to_owned())
-        .unwrap_or_default()
+        .map_or_default(|(_, label)| (*label).to_owned())
 }
 
 pub(crate) fn form_section() -> AnyView {

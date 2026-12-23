@@ -295,7 +295,7 @@ mod tests {
 
     #[test]
     fn an_empty_term_matches_nothing() {
-        assert!(spans("Marble", "").is_empty());
+        assert_eq!(spans("Marble", ""), Vec::<(u32, u32)>::new());
     }
 
     #[test]

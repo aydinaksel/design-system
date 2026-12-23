@@ -206,8 +206,7 @@ impl UploadRules {
             let mut letters = phrase.chars();
             let capitalized: String = letters
                 .next()
-                .map(|first| first.to_uppercase().chain(letters).collect())
-                .unwrap_or_default();
+                .map_or_default(|first| first.to_uppercase().chain(letters).collect());
             if self.accepted.len() == 1 {
                 format!("{capitalized} only")
             } else {

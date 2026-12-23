@@ -219,9 +219,7 @@ pub(super) fn name_view(
     let head = head.to_owned();
     let kept_ending = format!(
         "{ending}{}",
-        extension
-            .map(|extension| format!(".{extension}"))
-            .unwrap_or_default(),
+        extension.map_or_default(|extension| format!(".{extension}")),
     );
     view! {
         <span node_ref=anchor class=format!("flex min-w-0 {text_class}")>

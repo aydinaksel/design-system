@@ -155,9 +155,7 @@ pub fn Textarea(
             aria-invalid=move || invalid.get().to_string()
             placeholder=placeholder
             rows=rows
-            class=format!(
-                "form-control field-sizing-content max-h-80 resize-y supports-[field-sizing:content]:resize-none",
-            )
+            class="form-control field-sizing-content max-h-80 resize-y supports-[field-sizing:content]:resize-none".to_string()
             style=format!("min-height: calc({rows}lh + {TEXTAREA_PADDING_AND_BORDER})")
             prop:value=move || value.get()
             prop:disabled=move || disabled.get()

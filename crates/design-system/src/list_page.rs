@@ -25,7 +25,7 @@ pub fn ListPage(
     children: Children,
 ) -> impl IntoView {
     let actions_menu = move || {
-        let entries = actions.map(|actions| actions.run(())).unwrap_or_default();
+        let entries = actions.map_or_default(|actions| actions.run(()));
         (!entries.is_empty())
             .then(|| view! { <DropdownMenu label=ACTIONS_LABEL entries=entries /> })
     };

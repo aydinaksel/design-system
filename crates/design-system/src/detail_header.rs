@@ -114,7 +114,7 @@ pub fn DetailHeader(
     };
     let actions_menu = move || {
         let mut entries = copy_entries(identifier, identifier_kind);
-        let extra = actions.map(|actions| actions.run(())).unwrap_or_default();
+        let extra = actions.map_or_default(|actions| actions.run(()));
         if !extra.is_empty() {
             entries.push(MenuEntry::Separator);
             entries.extend(extra);

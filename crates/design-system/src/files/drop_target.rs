@@ -21,12 +21,11 @@ fn set_drop_effect(event: &DragEvent, effect: &str) {
 }
 
 pub(super) fn files_in(list: Option<web_sys::FileList>) -> Vec<web_sys::File> {
-    list.map(|list| {
+    list.map_or_default(|list| {
         (0..list.length())
             .filter_map(|index| list.get(index))
             .collect()
     })
-    .unwrap_or_default()
 }
 
 pub(super) fn offer_drop(event: &DragEvent, accepting: bool) {

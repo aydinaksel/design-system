@@ -161,10 +161,7 @@ impl PageSession {
 
     #[must_use]
     pub fn errors(&self) -> Vec<String> {
-        self.errors
-            .lock()
-            .map(|errors| errors.clone())
-            .unwrap_or_default()
+        self.errors.lock().map_or_default(|errors| errors.clone())
     }
 
     #[must_use]

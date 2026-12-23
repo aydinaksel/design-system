@@ -102,8 +102,7 @@ impl<Row: Clone + Send + Sync + 'static> FacetRow<Row> {
         self.column_filters.with(|filters| {
             filters
                 .get(&index)
-                .map(|selected| selected.iter().cloned().collect())
-                .unwrap_or_default()
+                .map_or_default(|selected| selected.iter().cloned().collect())
         })
     }
 

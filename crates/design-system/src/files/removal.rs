@@ -77,12 +77,7 @@ impl Removals {
     }
 
     pub(super) fn dialog(self, queue: UploadQueue) -> AnyView {
-        let name = move || {
-            self.confirming
-                .get()
-                .map(|file| file.name)
-                .unwrap_or_default()
-        };
+        let name = move || self.confirming.get().map_or_default(|file| file.name);
         view! {
             <ConfirmDialog
                 open=self.confirm_open

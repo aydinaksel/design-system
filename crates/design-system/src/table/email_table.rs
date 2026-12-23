@@ -49,9 +49,8 @@ pub fn email_table_html<Row: Send + Sync + 'static>(
     }
     html.push_str("</tr></thead><tbody>");
     for row in rows {
-        let background = row_background(row)
-            .map(|colour| format!("background:{colour};"))
-            .unwrap_or_default();
+        let background =
+            row_background(row).map_or_default(|colour| format!("background:{colour};"));
         html.push_str("<tr>");
         for column in columns {
             let text = column.plain_text_of(row).unwrap_or_default();

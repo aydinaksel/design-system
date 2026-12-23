@@ -510,8 +510,7 @@ mod tests {
         let large = Laying::Roman(ModuleUnit::Grande)
             .size_shares()
             .first()
-            .map(|share| share.pieces_per_square_metre)
-            .unwrap_or_default();
+            .map_or_default(|share| share.pieces_per_square_metre);
         assert!((large - 2.0 / 3.24).abs() < 1e-9, "{large}");
     }
 

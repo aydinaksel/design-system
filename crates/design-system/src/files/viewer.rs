@@ -175,7 +175,7 @@ fn viewer_dialog(
         }
         _ => {}
     };
-    let title = Signal::derive(move || current.get().map(|file| file.name).unwrap_or_default());
+    let title = Signal::derive(move || current.get().map_or_default(|file| file.name));
     let description = Signal::derive(move || {
         let place = position
             .get()

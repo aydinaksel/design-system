@@ -204,8 +204,7 @@ impl<Row: Send + Sync + 'static> Column<Row> {
             }),
             render: Arc::new(move |row| {
                 accessor(row)
-                    .map(crate::formatting::format_quantity)
-                    .unwrap_or_default()
+                    .map_or_default(crate::formatting::format_quantity)
                     .into_any()
             }),
         }

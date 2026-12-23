@@ -96,8 +96,7 @@ impl Placement {
         };
         let minimum_width = self
             .minimum_width
-            .map(|width| format!(";min-width:{width}px"))
-            .unwrap_or_default();
+            .map_or_default(|width| format!(";min-width:{width}px"));
         format!("{vertical};left:{}px{minimum_width}", self.left)
     }
 }
