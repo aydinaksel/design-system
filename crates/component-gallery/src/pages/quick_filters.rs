@@ -49,8 +49,7 @@ pub async fn load_stone_filter_values(
         crate::fake_data::generated::facets(crate::fake_data::StoneView::All, &table_query)
             .into_iter()
             .find(|facet| facet.column_key == column_key)
-            .map(|facet| facet.values)
-            .unwrap_or_default(),
+            .map_or_default(|facet| facet.values),
     )
 }
 

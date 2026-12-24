@@ -98,8 +98,7 @@ pub mod generated {
         Local::now()
             .date_naive()
             .checked_add_signed(TimeDelta::days(offset_days))
-            .map(|date| date.format("%Y-%m-%d").to_string())
-            .unwrap_or_default()
+            .map_or_default(|date| date.format("%Y-%m-%d").to_string())
     }
 
     fn cycled<Value: Copy + Default>(values: &[Value], position: usize) -> Value {
@@ -300,8 +299,7 @@ pub mod generated {
             let finish_total: u64 = counted
                 .iter()
                 .find(|facet| facet.column_key == "finish")
-                .map(|facet| facet.values.iter().map(|value| value.row_count).sum())
-                .unwrap_or_default();
+                .map_or_default(|facet| facet.values.iter().map(|value| value.row_count).sum());
 
             assert_eq!(materials, Some(5));
             assert_eq!(finish_total, 24);
