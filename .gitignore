@@ -4,3 +4,4 @@
 __pycache__/
 /crates/browser-tests/webdriver.json
 /examples
+/.pre-commit-config.yaml

@@ -8,11 +8,16 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     flake-utils.url = "github:numtide/flake-utils";
+    git-hooks = {
+      url = "github:cachix/git-hooks.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
     {
       nixpkgs,
+      git-hooks,
       rust-overlay,
       flake-utils,
       ...
@@ -53,9 +58,29 @@
             exec nix develop --command cargo leptos watch -p component-gallery
           '';
         };
+        formatting = git-hooks.lib.${system}.run {
+          src = ./.;
+          hooks.rustfmt = {
+            enable = true;
+            packageOverrides = {
+              cargo = rustToolchain;
+              rustfmt = rustToolchain;
+            };
+          };
+        };
+
+        useBlameIgnoreFile = ''
+          if [ -f .git-blame-ignore-revs ]; then
+            git config --local blame.ignoreRevsFile .git-blame-ignore-revs
+          fi
+        '';
+
       in
       {
+        checks.formatting = formatting;
+
         devShells.default = pkgs.mkShell {
+          shellHook = formatting.shellHook + useBlameIgnoreFile;
           nativeBuildInputs = [
             rustToolchain
             pkgs.cargo-leptos
